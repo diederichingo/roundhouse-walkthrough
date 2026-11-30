@@ -462,3 +462,26 @@ k4 / k3 figures used exactly:
 
 **Not modelled (k3 items, consistent with the earlier skip):** flitch plates; shed west-end cuts (USP-SW 155 mm / UTP-S 4 654 mm at wall face x = 4 446 at y = −2 550); IW-ES 3 188 mm (was 3 183 in k2); brace-head infill triangles at E-E / EX-W / EX-S.
 
+
+## v1z5 (30 Nov 2026): aligned to rev 2026-11-30l. Live check against Timber v16, Connections rev v, Materials rev l1.
+
+Tom confirmed the sizes and gave the go on rev l (30 Nov, 22:07 Lisbon). Frame, head plate and roof stay where they were in space; the clay floor is now level with the ground, so AFF numbers that belong to the frame rise 180 mm. Counters, the clay ledge and taps stay as heights above the walking floor.
+
+**Building (exact figures from rev l / geometry_l / params_b):**
+- 75 cm overhang all around, including the shed. Roof 15.5 × 11.5 m, end posts at y = ±5 550, roof edge ±5 750. East SE/NE braces stay. Brace count 34. CHECK: this k4 brace set is still the right stiffness for the confirmed overhang (engineer).
+- Clay floor on a gravel bed, level with the ground. Weather sill at the outside doors, flush with that floor. No ramp and no 180 mm step. Plinth top 400 mm AFF. Inner plinth top 200 mm AFF (confirmed). Head line 2 555, windows 580–2 480, kitchen window 1 380–2 480 (sash stayed in space), high window 2 780–3 970, shed plate 3 030. Roof underside AFF: S 3 490 / C 4 104 / N 4 718. Centre post P6 is 180 mm longer (3 684); other sawn posts unchanged. CHECK: drainage at the weather sill.
+- Shed N wall set back 150 mm (y = −150), 50 mm hook gap from the E-post south face. UTP-N (3 860) housed 30 mm into the south faces of the E and E-ext posts, 2 × Ø8 × 100. UTP-E 2 580 unchanged. Shed door stays 800 clear × 2 100.
+- Shed slab 19.40 m², 100 mm thick on 120 mm gravel, poured with the house, level with the clay floor, plus a 150 cm N / 50 cm E strip past the back door. 20 Ø12 × 600 dowels at 400 mm c/c, no mesh. (Dowels not modelled.)
+- Garden doors: RO 1 900 × 2 490 under HP-20 (the 2 490 includes the 65 mm packer). Two leaves 885, H 2 320 / 2 305, carpenter frame 55 / 15 / 55 / 30. Leaf 57 mm (CHECK fabricator) with Timber’s TH-20 rebate 60 × 15. Opens outward; south leaf at 90° reaches about 20 cm past the roof edge. HP-20 lintel is the existing 150 × 100 C24 head plate, 1 975 mm; four Ø8 lintel screws dropped.
+- Back door: 1 280 × 2 440 inside measure, framed, no side light, hinged on the E post (south jamb), opens outward onto the shed wall.
+- Atelier windows: bay 9 door, 10 cob, 11–13 windows, 14 cob.
+- Inner wall: 12 × Ø80 poles (confirmed) at 600 mm c/c, one mesh layer and clay, own 400 × 400 footing, full height to the T&G with a 10 mm strip + tape. P1, IW-ES, upper studs and closing plates dropped. Walkway 1 136 mm stays. Wall 6.75 m (extension 2.77 m). CHECK: poles-to-T&G construction and the extended-wall footing. Clay ledge 150 thick, 1 200 AFF, living-room side only.
+- Closets: 100 × 50 frames to the T&G (CHECK Els), including 4 return-end studs. Atelier 2 000 × 1 600; bedroom wardrobe 600 mm deep along the curve; coat closet 400 mm (Els, confirmed).
+- L kitchen 3 500 × 600; hob return 1 200 (200 E / 400 W, confirmed) on the N wall under window 15; sink at the south end of the 3 500 leg. Counter 900. Woman ~60 in red at the hob. Drain at 2% under the counter to a N-wall sleeve above the plinth (confirmed).
+- Wood stove: generic 600 mm cast-iron with a 150 mm flue through the roof at (x −400, y +750). No member is cut. CHECK: clearances and heat shield until a model is chosen (500 mm to the centre post with a shield, or 1 200 without); CHECK flashing.
+- Plinth vents (Hannah 17×17 / hole 14.5×14): LV-A bay 10, LV-K bay 16, LV-B bay 3 plus a transfer grille, LV-U in the shed plinth, all at 130 AFF. High stacks stay (AFF +180). F1 stays high in bay 5 at 2 880 AFF. LV-L1/L2 are dropped. CHECK: the ~340 mm bay-16 cob piece is tight for the sleeve.
+- T1 / T2 stay at 600 AFF.
+
+**Kept from v1z4 / Control:** Stand/Sit, Couch view, joystick look and the Look toggle, outward garden doors, bed 1.40 × 2.00, woman ~40 in leopard print in the bathroom, living room with couch and table only.
+
+**ASSUMED / questions:** leaf 57 mm and the TH-20 rebate (fabricator); closet frames (Els); stove model and clearances; weather-sill drainage; HP-20 deflection (engineer, tight at 88% of L/300); brace stiffness for the 750 mm overhang (engineer); poles-to-T&G construction; LV-K sleeve in the tight cob piece; timber grade C24 / 1.2 kN/m² for the light checks; snow and wind are not an EN 1991 design (engineer). Flitch plates are still not modelled.

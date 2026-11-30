@@ -238,8 +238,8 @@ export function furnishInterior(ctx) {
   addHud('1.40 x 2.00 m', bedCx, BED_H + 0.18, bedCz, ['heights', 'bedroom']);
 
   // ——— Kitchen figure: woman ~60, 1.80 m, slim, white hair, red dress ———
-  // At the freestanding cooker (west of the peninsula, under window 15), facing north.
-  const kX = -1.07, kZ = -3.72;
+  // At the hob on the 1 200 return, under window 15, facing north.
+  const kX = -0.65, kZ = -3.85;
   const kFig = addWoman(houseGroup, mats, {
     height: 1.80, skin: mats.skinA, hair: mats.hairWhite, cloth: mats.red, shoe: mats.shoeDark,
     slim: true, age: 60, hairStyle: 'bob'
@@ -304,7 +304,7 @@ export const VIEW_CAMS = {
     cam: { x: 5.6, y: 1.55, z: 0.6, tx: 8.4, ty: 2.0, tz: 2.0 }
   },
   'kitchen-peninsula': {
-    label: 'Kitchen peninsula',
+    label: 'L kitchen (3 500 × 600, hob return)',
     cam: { x: 2.0, y: 2.3, z: -0.7, tx: -0.7, ty: 0.9, tz: -3.8 }
   },
   'inner-wall': {
