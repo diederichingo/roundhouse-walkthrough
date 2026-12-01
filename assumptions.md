@@ -718,3 +718,15 @@ No change to the curved wall extent or to closet C1 geometry (Control confirmed 
 ## v1z14 (1 Dec 2026): Smooth is the default on phones
 
 No geometry change. Quality Smooth is now the default on coarse-pointer / narrow screens as well as desktop. Phone Smooth is the middle setting: 2× MSAA + FXAA at a pixel-ratio cap of 1.25 (v1z13 used 1.5 on phone Smooth). Fast stays in the toolbar as a lighter fallback (canvas MSAA only, same 1.25 cap, no composer). Un-pinned Smooth still drops to Fast once if mean render time stays above 33 ms; that auto-drop does not write localStorage. A stored `rh-quality` choice is respected when it was an explicit user tap (`rh-quality-explicit`, or a v1z13 stored Smooth). A flagless stored `fast` is cleared, because that was the automatic v1z13 phone default and should not override Smooth; the user can tap Fast again.
+
+## v1z15 (1 Dec 2026, evening): fit-and-finish (door reveals and tight frames)
+
+No design-size change. Rev n dimensions are kept (garden leaves 885 / 2 320 / 2 305, RO 1 900 × 2 490, carpenter frame 55 / 55 / 30, 65 mm packer; back door 1 280 × 2 440, hinged on the E post).
+
+**Garden doors:** the two 885 mm leaves were hung from the post-to-post edges of the bay (~1 915 mm between post faces). Together with an 8 mm inset on each leaf that left a 161 mm meeting gap. They are now hung inside the issued 1 900 mm RO, on the 30 mm sill, and meet on the centreline with a 3 mm reveal. 55 mm carpenter jambs, 55 mm head tight above the taller (south) leaf, 65 mm packer, and a closer 1 mm shy of the 2 555 head line fill the opening. Wall-thick timber packers close the leftover to the posts (2 mm shy of the jambs so the shared plane does not z-fight). South leaf 2 320 / north leaf 2 305 were previously swapped; they are now on the correct jambs.
+
+**Back door, bath door, shed door:** the default leaf inset is 3 mm (was 8 mm) so the latch edge is a 2–3 mm reveal, not a visible slot. The back-door 1 280 leaf stays hinged on the south (E-post) jamb; the head sits 3 mm above the leaf with a closer to the head line; a north packer closes any leftover to the post.
+
+**Not in this pass:** closet C1’s cobInner fill and P2 are unchanged (identification only; see the v1z14 bedroom-entry note). No doors were invented for C1 (Q5b still open).
+**Flicker (desktop walk, midday summer, 0.2° yaw; official scorer, 22:53–22:57 WET):** all PASS, all zero-move 0.000. Motion: kitchen 0.278, living 0.388, garden doors 0.261, atelier 0.898, bathroom 0.344, bedroom 0.400, bath door 0.428.
+

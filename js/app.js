@@ -1,5 +1,5 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z14. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z15. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
  * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z14';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z15';
 
-const APP_VERSION = '1z14';
+const APP_VERSION = '1z15';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -1338,49 +1338,96 @@ function buildModel() {
     const p = polar(mid, R);
     const t = mid * DEG;
     const nx = Math.sin(t), nz = Math.cos(t);
-    const clearW = (a1 - a0) * DEG * R;
-    const openingH = 2.555; // head line AFF (frame stayed in space)
+    // Post-to-post arc at the wall CL. The issued opening is s.clear (mm),
+    // not this arc — hanging leaves from the bay edges left a ~336 mm meeting
+    // gap in the garden pair and a ~188 mm latch gap at the back door.
+    const bayW = (a1 - a0) * DEG * R;
+    const roW = s.clear != null ? mm(s.clear) : bayW;
+    const openingH = 2.555; // head line AFF
     const unitH = kind === 'gardendoor' ? 2.320 : 2.440;
     const frameD = kind === 'gardendoor' ? 0.057 : 0.070; // garden leaf 57 mm (CHECK fabricator)
+    const jambT = kind === 'gardendoor' ? 0.055 : 0.070;
+    const sillH = kind === 'gardendoor' ? 0.030 : 0;
+    const REVEAL = 0.003; // 3 mm meeting / latch reveal
     const group = new THREE.Group();
     group.position.set(p.x, 0, p.y);
     group.rotation.y = Math.atan2(nx, nz);
-    // threshold, jambs and head so the opening reads as a door
-    const doorFrame = [
-      addBox(group, clearW, 0.040, WALL_T, materials.timber, 0, 0.020, 0),
-      addBox(group, 0.070, openingH, 0.070, materials.timber, -clearW / 2 + 0.035, openingH / 2, 0),
-      addBox(group, 0.070, openingH, 0.070, materials.timber,  clearW / 2 - 0.035, openingH / 2, 0),
-      addBox(group, clearW, 0.070, 0.070, materials.timber, 0, openingH - 0.035, 0)
-    ];
-    doorFrame.forEach((m) => { m.userData.viewLayer = 'opening'; });
+    const tagOpening = (m) => { m.userData.viewLayer = 'opening'; return m; };
+    // Threshold across the bay (covers the packers). 40 mm, already used.
+    tagOpening(addBox(group, bayW, 0.040, WALL_T, materials.timber, 0, 0.020, 0));
+
     if (kind === 'gardendoor') {
       // Rev l: two leaves 885, H 2320 (south, slightly shorter roof) / 2305 (north).
       // Carpenter frame 55 / side, 15 gap, 55 head, 30 sill; 65 mm packer in the 2490 RO.
-      const w1 = 0.885, w2 = 0.885;
-      const d1 = makeDoorLeaf(w1, 2.320, frameD, 'out', +1);
-      const d2 = makeDoorLeaf(w2, 2.305, frameD, 'out', -1);
-      d1.pivot.position.set(-clearW / 2, 0.030, 0); // 30 mm sill, flush weather dorpel
-      d2.pivot.position.set( clearW / 2, 0.030, 0);
+      // Local +X runs toward the south jamb (W post). The 1 900 RO is centred in
+      // the bay; packers close the leftover to the posts (wall-thick, no slit).
+      const pack = Math.max(0, (bayW - roW) / 2);
+      if (pack > 0.004) {
+        const pw = pack - 0.002; // 2 mm shy of the jamb so the shared plane does not z-fight
+        tagOpening(addBox(group, pw, openingH, WALL_T, materials.timber, -roW / 2 - 0.002 - pw / 2, openingH / 2, 0));
+        tagOpening(addBox(group, pw, openingH, WALL_T, materials.timber,  roW / 2 + 0.002 + pw / 2, openingH / 2, 0));
+      }
+      tagOpening(addBox(group, jambT, openingH, frameD, materials.timber, -roW / 2 + jambT / 2, openingH / 2, 0));
+      tagOpening(addBox(group, jambT, openingH, frameD, materials.timber,  roW / 2 - jambT / 2, openingH / 2, 0));
+      // Head tight above the taller (south) leaf, then the 65 mm packer, then a
+      // closer up to 1 mm shy of the head line so the opening does not slit.
+      const leafTop = sillH + 2.320;
+      const headBot = leafTop + REVEAL;
+      const headH = 0.055;
+      const packH = 0.065;
+      tagOpening(addBox(group, roW, headH, frameD, materials.timber, 0, headBot + headH / 2, 0));
+      tagOpening(addBox(group, roW, packH, frameD, materials.timber, 0, headBot + headH + packH / 2, 0));
+      const closerBot = headBot + headH + packH;
+      const closerTop = openingH - 0.001;
+      if (closerTop > closerBot + 0.004) {
+        tagOpening(addBox(group, roW, closerTop - closerBot, frameD, materials.timber, 0, (closerBot + closerTop) / 2, 0));
+      }
+      // North leaf 2305 at local −X; south leaf 2320 at local +X (was swapped).
+      const meet = 2 * 0.885 + REVEAL;
+      const dNorth = makeDoorLeaf(0.885, 2.305, frameD, 'out', +1, 0);
+      const dSouth = makeDoorLeaf(0.885, 2.320, frameD, 'out', -1, 0);
+      dNorth.pivot.position.set(-meet / 2, sillH, 0);
+      dSouth.pivot.position.set( meet / 2, sillH, 0);
       // makeDoorLeaf('out') rotates toward local −Z in this frame (local +Z is
       // outward). Flip the signs so both leaves swing toward +Z, i.e. outside.
-      d1.sign = -d1.dir;
-      d2.sign = -d2.dir;
-      group.add(d1.pivot, d2.pivot);
+      dNorth.sign = -dNorth.dir;
+      dSouth.sign = -dSouth.dir;
+      group.add(dNorth.pivot, dSouth.pivot);
       doors.push({
-        name: 'Garden doors', kind, group, leaves: [d1, d2], open: false,
-        a0, a1, p, nx, nz, inward: false, clearW, openingH
+        name: 'Garden doors', kind, group, leaves: [dNorth, dSouth], open: false,
+        a0, a1, p, nx, nz, inward: false, clearW: roW, openingH
       });
     } else {
       // Rev l back door: 1280 × 2440 inside measure, framed, no side light.
       // Hinged on the E post (south jamb, local −X), opens outward, folds onto the shed N wall.
+      // Keep the hinge on the south side of the bay so it stays on the E post.
       const leafW = 1.280;
-      const leaf = makeDoorLeaf(leafW, unitH, frameD, 'out', +1);
-      leaf.pivot.position.set(-clearW / 2, 0, 0);
+      const hingeX = -bayW / 2 + jambT;
+      tagOpening(addBox(group, jambT, openingH, frameD, materials.timber, -bayW / 2 + jambT / 2, openingH / 2, 0));
+      const northJambC = hingeX + leafW + REVEAL + jambT / 2;
+      tagOpening(addBox(group, jambT, openingH, frameD, materials.timber, northJambC, openingH / 2, 0));
+      const northPackW = (bayW / 2) - (northJambC + jambT / 2);
+      if (northPackW > 0.002) {
+        tagOpening(addBox(group, northPackW, openingH, WALL_T, materials.timber, bayW / 2 - northPackW / 2, openingH / 2, 0));
+      }
+      const leafTop = unitH;
+      const headBot = leafTop + REVEAL;
+      const headH = 0.070;
+      const frameW = leafW + REVEAL + 2 * jambT;
+      const frameC = hingeX + (leafW + REVEAL) / 2;
+      tagOpening(addBox(group, frameW, headH, frameD, materials.timber, frameC, headBot + headH / 2, 0));
+      const closerBot = headBot + headH;
+      const closerTop = openingH - 0.001;
+      if (closerTop > closerBot + 0.004) {
+        tagOpening(addBox(group, frameW, closerTop - closerBot, frameD, materials.timber, frameC, (closerBot + closerTop) / 2, 0));
+      }
+      const leaf = makeDoorLeaf(leafW, unitH, frameD, 'out', +1, REVEAL);
+      leaf.pivot.position.set(hingeX, 0, 0);
       leaf.sign = -leaf.dir; // swing toward local +Z (outward)
       group.add(leaf.pivot);
       doors.push({
         name: 'Back door', kind, group, leaves: [leaf], open: false,
-        a0, a1, p, nx, nz, inward: false, clearW, openingH
+        a0, a1, p, nx, nz, inward: false, clearW: roW, openingH
       });
     }
     houseGroup.add(group);
@@ -1397,11 +1444,11 @@ function buildModel() {
     return g;
   }
 
-  function makeDoorLeaf(w, h, depth, swing, dir = 1) {
+  function makeDoorLeaf(w, h, depth, swing, dir = 1, inset = 0.003) {
     const pivot = new THREE.Group();
     const leaf = new THREE.Group();
     // dir +1: leaf occupies +X from the hinge; dir −1: occupies −X (the other jamb).
-    const inset = 0.008;
+    // Default 3 mm latch / meeting reveal (was 8 mm, which read as a gap).
     const leafW = Math.max(0.05, w - inset);
     addBox(leaf, leafW, h, depth, materials.door, dir * leafW / 2, h / 2, 0);
     // Meeting stile so a pair of leaves reads as two doors, not one slab.
