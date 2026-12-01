@@ -730,3 +730,16 @@ No design-size change. Rev n dimensions are kept (garden leaves 885 / 2 320 / 2 
 **Not in this pass:** closet C1’s cobInner fill and P2 are unchanged (identification only; see the v1z14 bedroom-entry note). No doors were invented for C1 (Q5b still open).
 **Flicker (desktop walk, midday summer, 0.2° yaw; official scorer, 22:53–22:57 WET):** all PASS, all zero-move 0.000. Motion: kitchen 0.278, living 0.388, garden doors 0.261, atelier 0.898, bathroom 0.344, bedroom 0.400, bath door 0.428.
 
+## v1z16 (1 Dec 2026, late evening): C1 curtain, hollow closet, indoor plinth flicker
+
+No design-size change. Closet C1 carcass, P2 west skin, and the issued 1 060 / 891 curtain line stay as in rev n.
+
+**Els's curtain (gordijn voor de kast):** the existing bowed fabric curtain from the round wall’s living-face end to P2 north is now operable. Tap or click it (same picker as the doors, `pickDoor`) to slide it open and closed. It gathers toward P2 to about 30 % of the rail. Labelled "Els's curtain". No second curtain was added on the carcass face — this is the issued curtain in front of C1.
+
+**C1 hollow (finish stand-in):** the cobInner volume fill is removed so C1 reads as an open timber closet, not a solid clay mass. The timber carcass (sides, back, bulkhead at 2 100 AFF, corner studs) is unchanged. Three 22 mm timber shelves at 450 / 950 / 1 450 AFF are labelled ASSUMED shelves. Wardrobe fill is unchanged.
+
+**P2 west skin:** stays in place, still built with `partitionToSoffit` (100 mm frame + 25 mm cobInner skins), the same finish as P3 and the other partitions. It no longer reads as a pair of clay slabs once C1 is hollowed.
+
+**Indoor plinth flicker (bathroom and bedroom):** the house plinth’s inner face now starts 8 mm above the indoor floor (the exterior ring is still 2 mm above grade). The earth floor is inset 6 mm from the plinth inner face. The inner-wall stone ribbon starts at 8 mm AFF. Partition DPCs sit 2 mm under the floor. Stone / earth polygonOffset is stronger (3 / 2). Indoors, the camera near plane is 45 mm (120 mm outdoors) so the floor/plinth at your feet is not clipped.
+**Flicker (phone 390×844, Smooth, midday summer, 0.2° yaw, official scorer, 23:04–23:10 WET):** bathroom plinth (east outer band, from inside) 3.841 FAIL → 0.521 PASS. Bedroom inner-wall plinth 0.247 PASS → 0.246 PASS.
+

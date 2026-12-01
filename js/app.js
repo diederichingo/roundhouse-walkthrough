@@ -1,5 +1,5 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z15. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z16. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
  * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z15';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z16';
 
-const APP_VERSION = '1z15';
+const APP_VERSION = '1z16';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -46,7 +46,8 @@ const CLOSET_C1 = {
   edgeInset: { 0: 0.020, 1: 0.020, 2: 0.020, 3: 0.020 },
   studInset: 0.026,
   sharedInset: 0.080,
-  note: 'east trimmed to P2 west face (issued 2.258 is the P2 CL); open face and 2100 AFF bulkhead CHECK Els'
+  note: 'east trimmed to P2 west face (issued 2.258 is the P2 CL); open face and 2100 AFF bulkhead CHECK Els',
+  hollow: true
 };
 // 1000 mm between jamb CLs, 900 mm clear. Hinged west, 90° CW into the bathroom.
 // Issued open tip (2.792, −0.859) is the 1000 mm CL swing (model 90° CW is 1 mm off).
@@ -210,6 +211,7 @@ let sunWriting = false;
 let sunControlFocused = false;
 let houseGroup, clashGroup, labelGroup, measureGroup;
 let doors = [];
+let curtains = [];
 let posts = [];
 let colliders = []; // {type:'circle'|'aabb'|'arc'|'post', ...}
 let mode = 'orbit';
@@ -445,11 +447,11 @@ function makeMaterials() {
   });
   materials.stone = new THREE.MeshStandardMaterial({
     map: textures.stone, color: 0xb7b3ab, roughness: 0.96, metalness: 0.0,
-    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+    polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 3
   });
   materials.earth = new THREE.MeshStandardMaterial({
     map: textures.earth, color: 0xc4a882, roughness: 1, metalness: 0,
-    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+    polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2
   });
   materials.ground = new THREE.MeshStandardMaterial({
     map: textures.ground, color: 0x8fa06a, roughness: 1, metalness: 0,
@@ -1008,7 +1010,7 @@ function buildModel() {
   ground.castShadow = false;
 
   // Earth floor inside the house
-  const floorGeo = new THREE.CircleGeometry(rPlIn - 0.002, 64);
+  const floorGeo = new THREE.CircleGeometry(rPlIn - 0.006, 64);
   floorGeo.rotateX(-Math.PI / 2);
   const floor = new THREE.Mesh(floorGeo, materials.earth);
   floor.position.y = 0.002;
@@ -1060,8 +1062,14 @@ function buildModel() {
       mergedPl.shift();
     }
   }
+  // Indoor inner face starts 6 mm above the floor so it does not share a
+  // plane with the earth floor (was a flickering plinth band from inside).
+  // Exterior ring is unchanged (2 mm above grade).
+  const rPlMid = (rPlIn + rPlOut) / 2;
+  const plinthYIn = 0.008;
   mergedPl.forEach(([a0, a1]) => {
-    houseGroup.add(ringBand(rPlIn, rPlOut, a0, a1, plinthY0, PL_TOP, materials.stone, 10, null, false));
+    houseGroup.add(ringBand(rPlMid, rPlOut, a0, a1, plinthY0, PL_TOP, materials.stone, 10, null, false));
+    houseGroup.add(ringBand(rPlIn, rPlMid, a0, a1, plinthYIn, PL_TOP, materials.stone, 10, null, false));
   });
   // close last vertex member (S post has its own pad)
   // Ring-post and cob under posts: small plinth sectors already from adjacent segs.
@@ -2527,7 +2535,7 @@ function buildModel() {
     }
   }
   // 400 × 400 stone plinth, top 200 AFF, not tied to the ring.
-  buildRibbon(arcPts, 0.400, IW_PLINTH - GRADE - 0.002, materials.stone, GRADE + 0.002);
+  buildRibbon(arcPts, 0.400, IW_PLINTH - 0.008, materials.stone, 0.008);
   // Clay + mesh skins (~50 mm each face) and a light clay core, plinth to T&G − 10 mm.
   ribbonToSoffit(offsetArc(arcPts, 0.075), 0.050, IW_PLINTH, materials.cob, 0.010, onAtelierOpenFace);
   ribbonToSoffit(offsetArc(arcPts, -0.075), 0.050, IW_PLINTH, materials.cobInner, 0.010, onAtelierOpenFace);
@@ -2622,7 +2630,7 @@ function buildModel() {
       const seg = Math.hypot(x1 - x0, z1 - z0);
       if (seg < 0.01) continue;
       // DPC + sole
-      addBox(houseGroup, seg, 0.003, 0.100, materials.dpc, mx, 0.0015, mz).rotation.y = ang;
+      addBox(houseGroup, seg, 0.003, 0.100, materials.dpc, mx, -0.002, mz).rotation.y = ang;
       addBox(houseGroup, seg, 0.050, 0.100, materials.timber, mx, 0.025, mz).rotation.y = ang;
       const y1 = yTng;
       const yFrameTop = yTng - 0.010;
@@ -2746,6 +2754,28 @@ function buildModel() {
     // If a back edge was omitted because a partition is already there, close any
     // short leftover past the partition (C2 east of P3 at x = 4.636–4.712).
     if (typeof spec.closeRemainder === 'function') spec.closeRemainder(wallToSoffit, pts, openI);
+    // Finish stand-in (v1z16): hollow C1 so it reads as an open timber closet,
+    // not a solid clay mass. Carcass size is unchanged. 3 shelves are ASSUMED.
+    if (spec.hollow) {
+      const xs = pts.map((q) => q.x), zs = pts.map((q) => q.z);
+      const x0 = Math.min(...xs) + 0.045, x1 = Math.max(...xs) - 0.045;
+      // Open face is north (world −Z). Sit the boards 50 mm in from the open
+      // face and 45 mm in from the closed back.
+      const zOpen = Math.min(...zs), zBack = Math.max(...zs);
+      const z0 = zOpen + 0.050, z1 = zBack - 0.045;
+      const boardT = 0.022;
+      [0.45, 0.95, 1.45].forEach((y) => {
+        const sh = addBox(houseGroup, x1 - x0, boardT, z1 - z0, materials.timber,
+          (x0 + x1) / 2, y, (z0 + z1) / 2);
+        tagLayer(sh, 'furniture');
+      });
+      furnishingLabels.push({
+        text: 'ASSUMED shelves',
+        x: (x0 + x1) / 2, y: 1.00, z: (z0 + z1) / 2,
+        groups: ['heights', 'bedroom']
+      });
+      return;
+    }
     // Volume fill: 80 mm in from the open face so the opening stays clear,
     // 25 mm in from closed timber edges so the fill does not sit inside them,
     // and extra inset from omitted / shared walls (P3 is a 100 mm frame + skins).
@@ -3272,6 +3302,9 @@ function buildModel() {
       const midZ = rail[Math.floor(rail.length / 2)].z;
       const railY = ceilingCloseAFF(midZ) - 0.030;
       const clothH = railY - 0.020;
+      const clothGroup = new THREE.Group();
+      houseGroup.add(clothGroup);
+      const segs = [];
       for (let i = 0; i < rail.length - 1; i++) {
         const a = rail[i], b = rail[i + 1];
         const len = a.distanceTo(b);
@@ -3280,13 +3313,56 @@ function buildModel() {
         rod.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
         tagLayer(rod, 'furniture');
         // 8 mm cloth, slightly off the rail line (not coplanar with a neighbour panel).
-        const cloth = addBox(houseGroup, len * 0.995, clothH, 0.008, materials.curtain,
+        const cloth = addBox(clothGroup, len * 0.995, clothH, 0.008, materials.curtain,
           midp.x, railY - clothH / 2, midp.z);
         cloth.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
         cloth.castShadow = false;
         cloth.receiveShadow = false;
         tagLayer(cloth, 'furniture');
+        segs.push({
+          t0: i / (rail.length - 1), t1: (i + 1) / (rail.length - 1),
+          len: len * 0.995, mesh: cloth
+        });
       }
+      function posOnRail(tt) {
+        const nSeg = rail.length - 1;
+        const u = Math.max(0, Math.min(1, tt)) * nSeg;
+        const i0 = Math.min(nSeg - 1, Math.floor(u));
+        const f = u - i0;
+        return rail[i0].clone().lerp(rail[i0 + 1], f);
+      }
+      const midRail = rail[Math.floor(rail.length / 2)];
+      const curtain = {
+        name: "Els's curtain",
+        kind: 'curtain',
+        open: false,
+        amount: 0,
+        target: 0,
+        group: clothGroup,
+        segs,
+        stackWidth: 0.30, // gathered length along the rail when open
+        apply(a) {
+          const span = 1 - a * (1 - this.stackWidth);
+          const u0 = 1 - span; // gather toward P2 (east / end B)
+          segs.forEach((s) => {
+            const pa = posOnRail(u0 + s.t0 * span);
+            const pb = posOnRail(u0 + s.t1 * span);
+            const mid = pa.clone().add(pb).multiplyScalar(0.5);
+            const lenNow = pa.distanceTo(pb);
+            s.mesh.position.set(mid.x, railY - clothH / 2, mid.z);
+            s.mesh.rotation.y = -Math.atan2(pb.z - pa.z, pb.x - pa.x);
+            s.mesh.scale.x = s.len > 1e-4 ? Math.max(0.04, lenNow * 0.98 / s.len) : 0.04;
+            s.mesh.scale.z = 1 + a * 1.15; // slightly thicker when bunched
+          });
+        }
+      };
+      curtain.apply(0);
+      curtains.push(curtain);
+      furnishingLabels.push({
+        text: "Els's curtain",
+        x: midRail.x, y: railY - 0.18, z: midRail.z,
+        groups: ['heights', 'bedroom']
+      });
     })();
 
     // --- Item 7 (v1y shed): upper closing to the main roof, 20 mm slip; N wall stops under the y = 0 purlin ---
@@ -5139,6 +5215,35 @@ function tickDoors(dt) {
   });
 }
 
+function toggleCurtain(c) {
+  c.open = !c.open;
+  c.target = c.open ? 1 : 0;
+}
+
+function tickCurtains(dt) {
+  curtains.forEach((c) => {
+    const tgt = c.target || 0;
+    const cur = c.amount || 0;
+    const next = cur + Math.sign(tgt - cur) * Math.min(Math.abs(tgt - cur), 2.2 * dt);
+    if (next !== cur) {
+      c.amount = next;
+      c.apply(next);
+    }
+  });
+}
+
+const CAM_NEAR_OUT = 0.12;
+const CAM_NEAR_IN = 0.045;
+function syncCameraNear() {
+  if (!camera) return;
+  const indoor = Math.hypot(camera.position.x, camera.position.z) <= 4.85;
+  const near = indoor ? CAM_NEAR_IN : CAM_NEAR_OUT;
+  if (Math.abs(camera.near - near) > 0.0005) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
+}
+
 /* ---------- picking: doors, measure ---------- */
 function ndcFromEvent(e) {
   const r = canvas.getBoundingClientRect();
@@ -5151,12 +5256,14 @@ function pickDoor(e) {
   raycaster.setFromCamera(pointer, camera);
   const objs = [];
   doors.forEach((d) => d.leaves.forEach((leaf) => objs.push(leaf.pivot)));
+  curtains.forEach((c) => { if (c.group) objs.push(c.group); });
   const hits = raycaster.intersectObjects(objs, true);
-  if (hits.length) {
-    const obj = hits[0].object;
-    const d = doors.find((dd) => dd.leaves.some((l) => l.pivot === obj || l.pivot.children.includes(obj) || isChild(l.pivot, obj)));
-    if (d) { toggleDoor(d); return true; }
-  }
+  if (!hits.length) return false;
+  const obj = hits[0].object;
+  const c = curtains.find((cc) => cc.group && isChild(cc.group, obj));
+  if (c) { toggleCurtain(c); return true; }
+  const d = doors.find((dd) => dd.leaves.some((l) => l.pivot === obj || l.pivot.children.includes(obj) || isChild(l.pivot, obj)));
+  if (d) { toggleDoor(d); return true; }
   return false;
 }
 function isChild(root, obj) {
@@ -5711,6 +5818,8 @@ function onResize() {
 function frame() {
   const dt = Math.min(0.05, clock.getDelta());
   tickDoors(dt);
+  tickCurtains(dt);
+  syncCameraNear();
   tickFly(dt);
   if (mode === 'orbit' && !fly) orbit.update();
   else if (mode === 'walk') updateWalk(dt);
@@ -5826,6 +5935,18 @@ window.__roundhouse = {
       });
     });
   },
+  snapCurtain(open = true) {
+    curtains.forEach((c) => {
+      c.open = !!open;
+      c.target = c.open ? 1 : 0;
+      c.amount = c.target;
+      c.apply(c.amount);
+    });
+  },
+  getCurtains: () => curtains.map((c) => ({
+    name: c.name, kind: c.kind, open: c.open, amount: c.amount, target: c.target
+  })),
+  toggleCurtain: (i = 0) => { if (curtains[i]) toggleCurtain(curtains[i]); return curtains[i] && curtains[i].open; },
   getDoors: () => doors.map((d) => ({
     name: d.name, kind: d.kind, open: d.open, inward: !!d.inward, clearW: d.clearW,
     leaves: d.leaves.map((leaf) => {
