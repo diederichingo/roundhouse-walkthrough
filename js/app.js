@@ -1,12 +1,18 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z11. Rev n (Els 10:47 sketch) plus flicker and slab fixes.
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z12. Rev n plus closet C1 and an AA pass for edge shimmer.
  * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z11';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z12';
 
-const APP_VERSION = '1z11';
+const APP_VERSION = '1z12';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -26,6 +32,21 @@ const WARDROBE = {
   omitEdges: [0], // south edge sits on P3
   sharedInset: 0.080,
   note: 'rev n: 400 × 1386, open face north; E end 100 clear of the back-door jamb'
+};
+// Closet C1 (Roundhouse 12:56): issued NE (2.258, 0.015) NW (0.742, 0.015)
+// SW (0.742, −0.470) SE (2.258, −0.470), 1516 × 485, open face north toward the
+// curtain. The issued east side is the P2 centreline; the east end is trimmed
+// to P2's west skin (x = 2.183) and then 2 mm off so the faces are not coplanar.
+// North and south edges are also 2 mm in (curtain/P2 line and the bed head).
+// 40 mm walls are inset so their outer faces sit on this trimmed box.
+const CLOSET_C1 = {
+  corners: [[0.742, -0.468], [2.181, -0.468], [2.181, 0.013], [0.742, 0.013]],
+  openDir: [0, 1],
+  omitEdges: [],
+  edgeInset: { 0: 0.020, 1: 0.020, 2: 0.020, 3: 0.020 },
+  studInset: 0.026,
+  sharedInset: 0.080,
+  note: 'east trimmed to P2 west face (issued 2.258 is the P2 CL); open face and 2100 AFF bulkhead CHECK Els'
 };
 // 1000 mm between jamb CLs, 900 mm clear. Hinged west, 90° CW into the bathroom.
 // Issued open tip (2.792, −0.859) is the 1000 mm CL swing (model 90° CW is 1 mm off).
@@ -379,8 +400,9 @@ function makeMaterials() {
   });
   // Fade high-frequency grain / board lines when the UV footprint is large
   // (distance or a glancing angle) so they do not alias into flicker.
-  function applyLodFade(mat, lo, hi) {
-    // fwidth fades high-frequency grain; glancing fade flattens edge-on walls.
+  function applyLodFade(mat, lo, hi, glance0 = 0.40, glance1 = 0.78) {
+    // fwidth fades high-frequency grain; glancing fade flattens edge-on surfaces
+    // so thin high-contrast edges do not crawl under a 0.2° yaw or a 1.5 cm orbit.
     mat.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader
         .replace(
@@ -390,34 +412,36 @@ function makeMaterials() {
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
+           float lodFade = 0.0;
            #ifdef USE_MAP
            float lodFw = max(fwidth(vMapUv.x), fwidth(vMapUv.y));
-           float lodFade = smoothstep(${lo.toFixed(4)}, ${hi.toFixed(4)}, lodFw);
+           lodFade = smoothstep(${lo.toFixed(4)}, ${hi.toFixed(4)}, lodFw);
+           #endif
            #ifndef FLAT_SHADED
            vec3 lodN = normalize(vNormal);
            #ifdef DOUBLE_SIDED
            lodN *= (float(gl_FrontFacing) * 2.0 - 1.0);
            #endif
            float lodGlaze = 1.0 - abs(dot(lodN, normalize(vViewPosition)));
-           lodFade = max(lodFade, smoothstep(0.55, 0.85, lodGlaze));
+           lodFade = max(lodFade, smoothstep(${glance0.toFixed(2)}, ${glance1.toFixed(2)}, lodGlaze));
            #endif
-           diffuseColor.rgb = mix(diffuseColor.rgb, lodAlbedo, lodFade);
-           #endif`
+           diffuseColor.rgb = mix(diffuseColor.rgb, lodAlbedo, lodFade);`
         )
         .replace(
           '#include <lights_fragment_end>',
           `#include <lights_fragment_end>
-           reflectedLight.directSpecular *= 0.15;
-           reflectedLight.indirectSpecular *= 0.15;`
+           reflectedLight.directSpecular *= 0.10;
+           reflectedLight.indirectSpecular *= 0.10;`
         );
     };
   }
   materials.timber = new THREE.MeshStandardMaterial({
-    map: textures.timber, color: 0xd2a878, roughness: 0.68, metalness: 0.0
+    map: textures.timber, color: 0xd2a878, roughness: 0.88, metalness: 0.0
   });
   // Intended 15 mm fit gap fill: shims + sill tape (not an open void).
   materials.sillTape = new THREE.MeshStandardMaterial({
-    color: 0x3a342c, roughness: 0.85, metalness: 0.0
+    color: 0x8a8070, roughness: 0.95, metalness: 0.0,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
   });
   materials.stone = new THREE.MeshStandardMaterial({
     map: textures.stone, color: 0xb7b3ab, roughness: 0.9, metalness: 0.0
@@ -465,13 +489,14 @@ function makeMaterials() {
   });
   materials.clashLine = new THREE.MeshBasicMaterial({ color: 0xff6b5a });
   materials.measure = new THREE.MeshBasicMaterial({ color: 0xffd56a });
-  applyLodFade(materials.tng, 0.0007, 0.0045);
+  applyLodFade(materials.tng, 0.0007, 0.0045, 0.35, 0.75);
   applyLodFade(materials.cob, 0.0040, 0.0200);
   applyLodFade(materials.cobInner, 0.0040, 0.0200);
   applyLodFade(materials.limeOuter, 0.0040, 0.0200);
-  applyLodFade(materials.timber, 0.0040, 0.0200);
-  applyLodFade(materials.stone, 0.0040, 0.0200);
-  applyLodFade(materials.earth, 0.0040, 0.0200);
+  applyLodFade(materials.timber, 0.0030, 0.0160, 0.32, 0.72);
+  applyLodFade(materials.stone, 0.0030, 0.0160, 0.32, 0.72);
+  applyLodFade(materials.earth, 0.0020, 0.0120, 0.28, 0.68);
+  applyLodFade(materials.sillTape, 0.0040, 0.0200, 0.28, 0.68);
   applyLodFade(materials.ground, 0.0040, 0.0200);
   applyLodFade(materials.door, 0.0040, 0.0200);
   applyLodFade(materials.roof, 0.0100, 0.0400);
@@ -1792,7 +1817,11 @@ function buildModel() {
       tHoriz = leg;
     }
     const length = Math.hypot(tHoriz, leg);
-    const m = addBox(houseGroup, 0.100, 0.100, length, materials.timber, 0, 0, 0);
+    const m = new THREE.Mesh(new RoundedBoxGeometry(0.100, 0.100, length, 2, 0.003), materials.timber);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    classifyByMaterial(m, materials.timber);
+    houseGroup.add(m);
     // Place centre of brace, then rotate
     if (alongBeam) {
       // in Y-Z plane (up-north)
@@ -2083,6 +2112,20 @@ function buildModel() {
   const TNG_T = 0.020;
   const ROOF_INS_T = 0.150;
   const JOIST_W = 0.050, JOIST_D = 0.200;
+  // 3 mm edge bevel on the 50 × 200 section — smoothing only, not a size change.
+  const JOIST_BEVEL = 0.003;
+  function placeJoistMesh(x, y, z, len) {
+    const geo = new RoundedBoxGeometry(JOIST_W, JOIST_D, len, 2, JOIST_BEVEL);
+    const m = new THREE.Mesh(geo, materials.timber);
+    m.position.set(x, y, z);
+    m.rotation.x = 7 * DEG;
+    m.castShadow = false;
+    m.receiveShadow = true;
+    m.userData.ceilingJoist = true;
+    classifyByMaterial(m, materials.timber);
+    houseGroup.add(m);
+    return m;
+  }
   const CEIL_GAP = 0.001; // rev j: tight to the linings (was 20 mm, then 2 mm in v1q)
   const rCeil = rIn - CEIL_GAP;
   const BEAM_HALF = 0.110;
@@ -2315,11 +2358,7 @@ function buildModel() {
     const planLen = b - a;
     const slopeLen = planLen / Math.cos(7 * DEG);
     const sof = tngSoffitFFL(-midZ) + TNG_T; // flush with purlin soffit
-    const m = addBox(houseGroup, JOIST_W, JOIST_D, slopeLen, materials.timber,
-      x, sof + (JOIST_D / 2) * Math.cos(7 * DEG), midZ);
-    m.rotation.x = 7 * DEG;
-    m.castShadow = false;
-    m.userData.ceilingJoist = true;
+    placeJoistMesh(x, sof + (JOIST_D / 2) * Math.cos(7 * DEG), midZ, slopeLen);
   }
 
   // House: 16 lines at 609 mm, purlin bays 1–6, plus short lookouts in eave caps 0 and 7.
@@ -2340,8 +2379,7 @@ function buildModel() {
       if (b - a < 0.05) return;
       const midZ = (a + b) / 2, slopeLen = (b - a) / Math.cos(7 * DEG);
       const sof = tngSoffitFFL(-midZ) + TNG_T;
-      const m = addBox(houseGroup, JOIST_W, JOIST_D, slopeLen, materials.timber, x, sof + (JOIST_D / 2) * Math.cos(7 * DEG), midZ);
-      m.rotation.x = 7 * DEG; m.castShadow = false; m.userData.ceilingJoist = true;
+      placeJoistMesh(x, sof + (JOIST_D / 2) * Math.cos(7 * DEG), midZ, slopeLen);
     }
     for (let x = 5.40; x < ux1 - 0.20; x += 0.60) {
       const zA = Math.max(zN, x < houseFaceX(zS) ? Math.sqrt(Math.max(0, rOut * rOut - x * x)) + 0.05 : zN);
@@ -2587,7 +2625,7 @@ function buildModel() {
     }
     colliders.push({ type: 'aabb', x0: x0 - 0.02, x1: x1 + 0.02, z0: z0 - 0.02, z1: z1 + 0.02 });
   }
-  // Closets: only the rev n wardrobe is built. C1 behind the curtain is not modelled.
+  // Closets: rev n wardrobe and C1 behind the curtain.
   function closetFromCorners(spec) {
     const corners = spec.corners; // drawing metres [x, y]
     const pts = corners.map(([x, y]) => ({ x, z: -y, xd: x, yd: y }));
@@ -2633,7 +2671,12 @@ function buildModel() {
       const prev = (i + n - 1) % n;
       if (!(omit.has(i) && omit.has(prev))) {
         const y1 = ceilingCloseAFF(pts[i].z) - 0.010;
-        if (y1 > 0.1) addBox(houseGroup, 0.050, y1, 0.050, materials.timber, pts[i].x, y1 / 2, pts[i].z);
+        if (y1 > 0.1) {
+          const si = spec.studInset || 0;
+          const px = pts[i].x - (outD[prev].ox + outD[i].ox) * si;
+          const pz = pts[i].z + (outD[prev].oy + outD[i].oy) * si;
+          addBox(houseGroup, 0.050, y1, 0.050, materials.timber, px, y1 / 2, pz);
+        }
       }
     }
     // If a back edge was omitted because a partition is already there, close any
@@ -2670,8 +2713,19 @@ function buildModel() {
     houseGroup.add(fill);
   }
   // Coat cupboard, atelier closet and the 1600 × 600 bedroom closet are removed in rev n.
-  // C1 behind the curtain is not modelled: no corners were issued.
+  if (CLOSET_C1 && CLOSET_C1.corners) closetFromCorners(CLOSET_C1);
   if (WARDROBE && WARDROBE.corners) closetFromCorners(WARDROBE);
+  // C1 open face and 2 100 AFF bulkhead — CHECK Els.
+  furnishingLabels.push({
+    text: 'C1 open face CHECK Els',
+    x: (0.742 + 2.181) / 2, y: 1.10, z: wz(0.013),
+    groups: ['heights', 'bedroom']
+  });
+  furnishingLabels.push({
+    text: '2 100 AFF CHECK Els',
+    x: (0.742 + 2.181) / 2, y: 2.12, z: wz(0.013),
+    groups: ['heights', 'bedroom']
+  });
 
 
   // Rev n bathroom door. W jamb / hinge (2.308, 0.015); E jamb (3.182, 0.500)
@@ -3658,20 +3712,25 @@ function buildModel() {
         sillMm: HW.sill, headMm: HW.head
       };
     }
-    // C1 behind the rev n curtain was named but no corners were issued. Do not
-    // invent it from the stale closetBed trace in geometry.json.
     const closetVsW1 = {
       check: 'Closet C1 behind the curtain',
-      issued: false,
-      note: 'Roundhouse named Closet C1 behind the curtain; no corners were issued. Not modelled.'
+      issued: { ne: [2.258, 0.015], nw: [0.742, 0.015], sw: [0.742, -0.470], se: [2.258, -0.470], size: [1.516, 0.485] },
+      modelled: CLOSET_C1.corners,
+      note: 'East trimmed to P2 west skin (x=2.183) plus 2 mm; issued east was the P2 centreline. Open face and 2100 AFF CHECK Els.'
     };
+    const cap = IW_N.bedFace, p2n = P2_WALL.a;
+    const clearToCl = Math.hypot(p2n[0] - cap[0], p2n[1] - cap[1]);
+    const p2West = p2n[0] - 0.075;
+    const clearToWest = Math.hypot(p2West - cap[0], p2n[1] - cap[1]);
     const curtain = {
-      check: 'Rev n fabric curtain, living-face end to P2 north, bowed through (2.065, 0.519)',
+      check: 'Rev n fabric curtain: 1060 mm curtain line; 891 mm clear opening from bedroom-face end cap to P2 north',
       from: { x: CURTAIN_N.a[0], y: CURTAIN_N.a[1] },
       bow: { x: CURTAIN_N.bow[0], y: CURTAIN_N.bow[1] },
       to: { x: CURTAIN_N.b[0], y: CURTAIN_N.b[1] },
       issuedClearMm: Math.round(CURTAIN_N.issuedClear * 1000),
-      note: 'Soft slightly translucent fabric, not coplanar with the wall end or P2. Issued clear 891 mm.'
+      measuredToP2ClMm: Math.round(clearToCl * 1000),
+      measuredToP2WestFaceMm: Math.round(clearToWest * 1000),
+      note: 'Roundhouse (12:56): 1060 is the curtain line; 891 is the clear opening from (1.709, 0.718) to P2 north. Flag if walk-through width < 800.'
     };
     // Utility door vs back door, 219 mm in the drawings. Door head confirmed 2 140 (rev h).
     const utilDoor = {
@@ -5125,13 +5184,14 @@ async function init() {
   camera.lookAt(START_CAM.tx, START_CAM.ty, START_CAM.tz);
 
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(PIXEL_RATIO_CAP, window.devicePixelRatio || 1));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
+  setupAA();
 
   amb = new THREE.AmbientLight(0xfff1e0, 0.55);
   scene.add(amb);
@@ -5440,11 +5500,74 @@ function bindUI() {
   joyEl.addEventListener('pointercancel', () => { joyPtr = null; resetJoy(); });
 }
 
+const PIXEL_RATIO_CAP = 2;
+let aaEnabled = true;
+let aaMethod = 'default-msaa';
+let aaSamples = 0;
+let composer = null, fxaaPass = null;
+let fpsSink = null;
+
+function aaWanted() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const v = (q.get('aa') || '').toLowerCase();
+    if (v === 'off' || v === '0' || v === 'false') return false;
+  } catch (e) { /* ignore */ }
+  return true;
+}
+
+function setupAA() {
+  aaEnabled = aaWanted();
+  const gl = renderer.getContext();
+  const is2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  const maxS = is2 ? (gl.getParameter(gl.MAX_SAMPLES) || 0) : 0;
+  aaSamples = Math.min(4, maxS);
+  if (!aaEnabled) {
+    aaMethod = 'default-msaa';
+    composer = null;
+    fxaaPass = null;
+    return;
+  }
+  aaMethod = aaSamples > 0 ? ('msaa' + aaSamples + '+fxaa') : 'fxaa';
+  const pr = renderer.getPixelRatio();
+  const w = window.innerWidth, h = window.innerHeight;
+  const rt = new THREE.WebGLRenderTarget(Math.max(1, Math.round(w * pr)), Math.max(1, Math.round(h * pr)), {
+    type: THREE.HalfFloatType,
+    samples: aaSamples,
+    depthBuffer: true
+  });
+  composer = new EffectComposer(renderer, rt);
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new OutputPass());
+  // FXAA last, on LDR sRGB, as in the three.js r170 FXAA example.
+  fxaaPass = new ShaderPass(FXAAShader);
+  fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, w * pr), 1 / Math.max(1, h * pr));
+  composer.addPass(fxaaPass);
+}
+
+function resizeAA() {
+  if (!aaEnabled || !composer) return;
+  const pr = renderer.getPixelRatio();
+  const w = window.innerWidth, h = window.innerHeight;
+  composer.setPixelRatio(pr);
+  composer.setSize(w, h);
+  if (fxaaPass) fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, w * pr), 1 / Math.max(1, h * pr));
+}
+
+function renderFrame() {
+  if (aaEnabled && composer) composer.render();
+  else renderer.render(scene, camera);
+}
+
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / Math.max(1, h);
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(PIXEL_RATIO_CAP, window.devicePixelRatio || 1));
   renderer.setSize(w, h, false);
+  resizeAA();
 }
 
 function frame() {
@@ -5454,7 +5577,10 @@ function frame() {
   if (mode === 'orbit' && !fly) orbit.update();
   else if (mode === 'walk') updateWalk(dt);
   projectHud();
-  renderer.render(scene, camera);
+  const t0 = performance.now();
+  renderFrame();
+  const renderMs = performance.now() - t0;
+  if (fpsSink) fpsSink(renderMs);
 }
 
 init().catch((err) => {
@@ -5464,7 +5590,44 @@ init().catch((err) => {
 
 // Expose a tiny hook for Playwright tests
 window.__roundhouse = {
-  ready: () => !!G && !!renderer,
+  ready: () => !!G && !!renderer && !!orbit && document.getElementById('loading')?.classList.contains('done'),
+  renderer,
+  getAA: () => ({
+    enabled: aaEnabled,
+    method: aaMethod,
+    samples: aaSamples,
+    fxaa: !!(aaEnabled && fxaaPass),
+    pixelRatio: renderer ? renderer.getPixelRatio() : null,
+    pixelRatioCap: PIXEL_RATIO_CAP
+  }),
+  sampleFps(seconds = 3) {
+    return new Promise((resolve) => {
+      const dts = [];
+      const tEnd = performance.now() + Math.max(0.5, seconds) * 1000;
+      const prev = fpsSink;
+      fpsSink = (renderMs) => {
+        dts.push(renderMs);
+        if (performance.now() >= tEnd) {
+          fpsSink = prev;
+          const n = dts.length;
+          if (!n) { resolve({ n: 0, error: 'no frames' }); return; }
+          const sum = dts.reduce((a, b) => a + b, 0);
+          const mean = sum / n;
+          const sorted = dts.slice().sort((a, b) => a - b);
+          const p95 = sorted[Math.min(n - 1, Math.floor(n * 0.95))];
+          resolve({
+            n,
+            meanMs: +mean.toFixed(2),
+            p95Ms: +p95.toFixed(2),
+            fps: +(1000 / Math.max(mean, 0.001)).toFixed(1),
+            minFps: +(1000 / Math.max(sorted[n - 1], 0.001)).toFixed(1),
+            method: 'render',
+            aa: window.__roundhouse.getAA()
+          });
+        }
+      };
+    });
+  },
   getShedSlab: () => shedSlabInfo,
   getRevN: () => ({ iw: IW_N, curtain: CURTAIN_N, door: BATH_DOOR, wardrobe: WARDROBE, p2: P2_WALL, p3: P3_REST, innerWall: G && G.innerWall && G.innerWall.revN }),
   setMode,

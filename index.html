@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#1b1916">
-  <meta name="rh-version" content="1z11">
+  <meta name="rh-version" content="1z12">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Els’s roundhouse — Option B walkthrough · v1z11</title>
+  <title>Els’s roundhouse — Option B walkthrough · v1z12</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=1z11">
+  <link rel="stylesheet" href="css/style.css?v=1z12">
   <script>
   (function () {
-    var EXPECTED = '1z11';
+    var EXPECTED = '1z12';
     try {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (rs) {
@@ -50,7 +50,7 @@
         <h1>Els’s roundhouse, Penamacor
           <span>Option B walkthrough · not for construction</span>
         </h1>
-        <span id="verBadge" class="ver-badge" title="Walkthrough version">v1z11</span>
+        <span id="verBadge" class="ver-badge" title="Walkthrough version">v1z12</span>
       </div>
       <div class="modes" role="group" aria-label="View mode">
         <button id="btnOrbit" aria-pressed="true">Orbit</button>
@@ -128,7 +128,7 @@
       <input id="sunSlider" type="range" min="0" max="1439" value="840">
       <div id="sunReadout">—</div>
       <p class="sun-hint">Starts at Midday Summer. The Time button sets Morning, Midday, Afternoon or Night in Summer or Winter. The slider still runs a full-day study.</p>
-      <p class="sun-hint" id="closetProposal">v1z11 is rev n from Els’s 10:47 sketch: new round-wall end, fabric curtain, bathroom door and wardrobe. Closet C1 behind the curtain was named but not dimensioned, so it is not modelled.</p>
+      <p class="sun-hint" id="closetProposal">v1z12 is rev n plus C1 and an anti-aliasing pass. Closet C1 sits behind the curtain, open face north (CHECK Els), east side trimmed to P2’s west face. The curtain line is 1 060 mm; the 891 mm clear opening is from the round wall’s bedroom-face end cap to P2 north.</p>
 
       <p id="raiseNote" class="raise-note">Chosen Option B — 16.5 × 12.4 m roof, 1.5 m east overhang, roof raised 200 mm. Plan rev 2026-11-26j2.</p>
 
@@ -186,7 +186,7 @@
         <li>Roof sandwich panels 60 mm thick (covering thickness still to pick with the supplier, typically 40–60 mm).</li>
         <li>Level site; no outdoor solar array or flashings. Indoor battery and inverter (sizes ASSUMED) sit on the utility west wall with 1 m clear in front. North eave has no gutter yet.</li>
         <li>South gutter (ASSUMED): 150 mm half-round, hung on rise-and-fall brackets from the flush south eave purlin (roof edge unchanged). Fall 3 mm/m to three 100 mm downpipes at the SW corner post (x = −5.00 m), the SE corner post (x = +5.00 m) and the SE-ext post (x = +9.00 m), all clear of windows and doors. A crown at x = 0 (solid south cob, between the living and bedroom windows) and a shorter crown at x = +7.00 m.</li>
-        <li>v1z11 is rev n (Els’s 10:47 sketch) plus the flicker and shed-slab fixes: the round wall ends at the curtain (11 poles, 6.000 m); the atelier closet is removed; a bowed fabric curtain runs from the living-face end to P2 north; the bathroom door is 1 000 mm between jambs, 900 mm clear, hinged west, opening 90° into the bathroom; the wardrobe is 400 × 1 386 mm, open face north, 100 mm clear of the back-door jamb. Closet C1 behind the curtain is not modelled (no corners issued). Kitchen and stove are unchanged from rev m.</li>
+        <li>v1z12 folds in closet C1 (issued 1 516 × 485, east trimmed to P2’s west face so it does not sit on the centreline) and an anti-aliasing pass for phone edge shimmer, on top of v1z11 rev n. Open face of C1 and the 2 100 AFF bulkhead are CHECK Els. Kitchen and stove are unchanged from rev m.</li>
         <li>Partitions P1–P3 run full height to the T&amp;G (P1 2.17 m, T&amp;G 3 506; P2 2.85 m, T&amp;G 3 506–3 156; P3 1.62 m, T&amp;G 3 515): 100 × 50 studs, skins at most 25 mm each face, no footing (CHECK Tom). Closets have sides to the T&amp;G and a framed bulkhead from 2 100 to the T&amp;G (positions CHECK Els). The bathroom curtain rail stays at 2 200 mm. Bed 450 mm; fixtures 400 mm. The 1 100 mm kitchen shelf is a worktop and is not raised.</li>
         <li>Garden door leaves split 56 / 44, opening out (rev g item 3); back-door leaf 70 % of the clear opening, opening out. Utility door 800 mm clear / 880 mm rough opening, hinged east, opening out; leaf 2 100 mm, rough head / UDH underside 2 140, UDH 150 × 100 (top 2 240), two cripple studs 150 × 50 × 310, 40 mm linings (rev h).</li>
         <li>Typical windows are fixed glass (opening type not drawn). The high window is a factory unit: frame, mullion, two top-hung outward sashes, hinge butts and a compact winder gearbox on the unit (rev h). Window 1 has a 90° restrictor stay on the west jamb (interior, galvanised), about 65 mm clear of the S brace (CHECK).</li>
@@ -217,10 +217,16 @@
   {
     "imports": {
       "three": "./vendor/three.module.js",
-      "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
+      "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js",
+      "three/addons/postprocessing/EffectComposer.js": "./vendor/addons/postprocessing/EffectComposer.js",
+      "three/addons/postprocessing/RenderPass.js": "./vendor/addons/postprocessing/RenderPass.js",
+      "three/addons/postprocessing/ShaderPass.js": "./vendor/addons/postprocessing/ShaderPass.js",
+      "three/addons/postprocessing/OutputPass.js": "./vendor/addons/postprocessing/OutputPass.js",
+      "three/addons/shaders/FXAAShader.js": "./vendor/addons/shaders/FXAAShader.js",
+      "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/addons/geometries/RoundedBoxGeometry.js"
     }
   }
   </script>
-  <script type="module" src="js/app.js?v=1z11"></script>
+  <script type="module" src="js/app.js?v=1z12"></script>
 </body>
 </html>

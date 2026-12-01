@@ -689,3 +689,16 @@ Coordinates from Roundhouse 12:23, metres, house-centre origin, +x E, +y N. Kitc
 **Window sills (flicker):** the garden-window sill-tape band stops 2 mm below the frame; a 20 mm interior sill board sits 1 mm below the frame soffit, 80 mm proud inward.
 
 **Living-room couch (ASSUMED):** still the v1z10 1.023 m south shift; re-checked against the shortened wall and the new curtain.
+
+
+## v1z12 (1 Dec 2026): closet C1, 891 opening, anti-aliasing pass
+
+**Curtain clear opening (Roundhouse 12:56):** 1 060 mm is the curtain line (living-face end to P2 north). 891 mm is the clear opening from the round wall’s bedroom-face end cap (1.709, 0.718) to P2 north. Measured: 892 mm to the P2 north centreline, 848 mm to P2’s west skin (x = 2.183). Both ≥ 800 mm.
+
+**Closet C1:** issued corners NE (2.258, 0.015) NW (0.742, 0.015) SW (0.742, −0.470) SE (2.258, −0.470), 1 516 × 485 mm, open face north toward the curtain, framed to 2 100 AFF with a bulkhead closed up to the ceiling (same as the earlier B-06 closets). The issued east side is the P2 centreline; the east end is trimmed to P2’s west skin (x = 2.183, 100 mm frame + 25 mm skins) and then 2 mm off so the faces are not coplanar. North and south edges are also 2 mm in (the curtain/P2 line and the bed head). Open face and 2 100 AFF height are CHECK Els.
+
+**Anti-aliasing:** EffectComposer path (three.js r170): 4× MSAA half-float render target, OutputPass (ACES + sRGB), then FXAA on the LDR image. The canvas `antialias` flag stays on as the `?aa=off` fallback. Pixel-ratio cap is 2 for phones. No design sizes were changed.
+
+**Edge softening (no design-size change):** 3 mm bevels on the 50 × 200 ceiling joists and the 100 × 100 knee braces (RoundedBoxGeometry). Lod fade now also flattens glancing surfaces that have no map, and starts earlier on the clay floor, timber, stone, T&G and sill tape. Timber roughness 0.68 → 0.88 (less sharp specular on joist and jamb edges). Sill tape 0x3a342c → 0x8a8070 with polygonOffset, so the band under the garden windows is closer in contrast to the cob. No TAA (zero-move must stay 0.000).
+
+**Flicker (official 99-pair, 13:33:42–13:52:48 WET):** 4 FAIL, 2 WARN, 93 PASS, zero-move 0.000 on all three viewports. Stove orbit FAILs are now PASS (1.029 / 1.359). Residuals that stay over 2.306 are geometric parallax of silhouettes, which MSAA/FXAA and a 3 mm bevel do not remove: phone walk roof midday 3.048 / night 2.519 (inner-wall and brace edges against the T&G), desktop orbit bathroom midday 2.625 / night 2.509. Kitchen orbit WARNs 1.801 / 1.902. A silhouette-rim mix was tried and reverted (it widened the roof scores). Phone render cost is ~12–16 ms with or without the composer path (well above a 30 fps budget).
