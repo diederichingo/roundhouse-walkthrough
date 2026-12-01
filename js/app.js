@@ -1,53 +1,61 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough v1z9. Visual fix for z-fighting / shimmer; closet and bathroom coordinates unchanged.
- * Static three.js site. Dimensions from the B-sheets / geometry.json.
- * Not for construction.
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z10. Rev m clash fixes; kitchen is the corrected 2026-12-01m L.
+ * Kitchen is the corrected 2026-12-01m L. Not for construction.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z9';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z10';
 
-const APP_VERSION = '1z9';
-// Stove / flue, v1z7 final (option B, nudged 1.25 mm to Control's figures).
-// Centre and flue at drawing (−1.21875, +0.250). 'A' keeps the unshifted rear-outlet layout.
-const FLUE_OPTION = 'B';
-const STOVE_B = { cx: -1.21875, cy: 0.250, x0: -1.51875, x1: -0.91875, y0: -0.050, y1: 0.550 };
+const APP_VERSION = '1z10';
 
-// v1z7 closets — Roundhouse rev l LOCAL, proposal for Els to confirm.
-// Corners are drawing metres (x east, y north), y = −world z.
+// Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
+// Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
+const STOVE_M = {
+  cx: -1.295, cy: -1.227, h: 1.000,
+  ovalL: 0.500, ovalW: 0.400,
+  footprint: [[-1.033, -1.043], [-1.174, -1.523], [-1.558, -1.410], [-1.417, -0.930]],
+  flue: { x: -1.21875, y: -1.249 }
+};
+
+// Rev m closets — proposal for Els to confirm.
+// Corners are drawing metres (x east, y north), y = −world z, stored CCW.
+// Atelier closet unchanged: P0 / P1 on the living face; body in the atelier.
+// Open face ASSUMED: the long back (P2–P3, 2085 mm) into the room.
 const ATELIER_CLOSET = {
-  // True 1600 × 600 rectangle. Open face on the bedroom face of the inner wall;
-  // body 600 mm into the bedroom. Proposal for Els to confirm.
-  // Order: open/atelier, open/post, back/post, back/atelier.
-  corners: [[2.023, 0.708], [0.464, 0.348], [0.599, -0.237], [2.158, 0.124]],
-  openDir: [-0.225, 0.974],
-  note: 'proposal for Els to confirm'
-};
-const COAT_CLOSET = {
-  // Bay 10, just inside the back door to the left (north of the door, from inside). Unchanged from v1z7.
-  corners: [[4.654, 1.450], [4.249, 2.390], [3.900, 2.194], [4.272, 1.331]],
-  openDir: [-0.92, -0.40],
-  note: 'proposal for Els to confirm'
-};
-// C2: north of P3, east of the bathroom door. Open face ASSUMED north into the atelier.
-const C2_CLOSET = {
-  corners: [[3.258, 0.091], [4.712, 0.091], [4.712, 0.500], [3.258, 0.500]],
+  corners: [[1.486, 0.902], [1.429, 1.418], [-0.629, 1.085], [0.034, 0.286]],
   openDir: [0, 1],
-  // Edge 0 (south) is the P3 centreline — do not rebuild that wall.
-  omitEdges: [0],
-  // Edge 3 (west) shares the east jamb / open-leaf plane at x = 3.258; shift 2 mm into the closet.
-  edgeInset: { 3: 0.002 },
+  omitEdges: [3], // P1–P0 sits on the inner-wall living face; do not rebuild that skin
   sharedInset: 0.080,
-  note: 'proposal for Els to confirm; open face assumed north'
+  note: 'proposal for Els to confirm; open face assumed P2–P3 into the atelier'
 };
-// Door in the existing P3 line (y = 0.091). Hinge east at (3.258, 0.091); swings north.
+// Wardrobe shortened, 400 deep, open face north. South edge is P3 (omit).
+const WARDROBE = {
+  corners: [[3.224, 0.100], [4.569, 0.100], [4.569, 0.500], [3.224, 0.500]],
+  openDir: [0, 1],
+  omitEdges: [0],
+  sharedInset: 0.080,
+  note: 'proposal for Els to confirm; open face north; south edge omitted (P3)'
+};
+// Bathroom door. ASSUMED diagonal reading: W jamb / hinge (2.308, 0.100) on P3,
+// east end (3.224, 0.500) at the wardrobe NW (not on P3). Leaf ~1000 mm, opens
+// 90° CW into the bathroom, open tip (2.708, −0.817). See assumptions.
 const BATH_DOOR = {
-  y: 0.091, x0: 2.258, x1: 3.258, clearW: 1.00, openingH: 2.100,
-  hinge: 'east', hingeX: 3.258, openTip: [3.258, 1.091]
+  hinge: [2.308, 0.100],
+  closedTip: [3.224, 0.500],
+  openTip: [2.708, -0.817],
+  clearW: 1.000,
+  openingH: 2.100
 };
-const P3_STUB = { a: [2.258, 0.015], b: [2.258, 0.091] };
-const P3_REST = { a: [3.258, 0.091], b: [4.636, 0.091] };
-const SINK_BOWL = { x: -1.050, y: 2.500 };
+const P2_WALL = { a: [2.258, 0.100], b: [2.258, -2.833] };
+const P3_REST = { a: [3.224, 0.100], b: [4.636, 0.100] };
+const SINK_BOWL = { x: -1.000, y: 2.500 };
+// Drain: wall sleeve Ø110, sink waste Ø50, invert 489 AFF at x = −1.000 on the N wall.
+const DRAIN_SLEEVE = { x: -1.000, invert: 0.489, dia: 0.110, wasteDia: 0.050 };
+// Corrected rev m L kitchen (2026-12-01m). Long leg 2.50 × 0.60; hob under window 15.
+const KITCHEN_M = {
+  x0: -1.300, x1: -0.700, y0: 2.200, y1: 4.700,
+  hx0: -0.700, hx1: -0.100, hy0: 4.100, hy1: 4.700
+};
 const canvas = document.getElementById('c');
 const loading = document.getElementById('loading');
 
@@ -100,7 +108,9 @@ function applyV1yPlan(G) {
     { tag: 'HV-W', bay: 22, th: 294.15, aff: 2980, kind: 'high vent', room: 'living, west upper closing' },
     { tag: 'HV-E', bay: 13, th: 159.04, aff: 3080, kind: 'high vent', room: 'east-north upper closing' },
     { tag: 'SV-E', bay: null, th: null, aff: 2480, kind: 'shed vent', x: 9.000, y: -0.740, room: 'above the shed east door' },
-    { tag: 'F1', bay: 5, th: 52.22, aff: 2880, kind: 'shower fan / lined vent', room: 'high in bay 5 (physical height unchanged)' }
+    { tag: 'F1', bay: 5, th: 52.22, aff: 2880, kind: 'shower fan / lined vent', room: 'high in bay 5 (physical height unchanged)' },
+    { tag: 'CA-S', bay: 26, th: null, aff: 130, kind: 'stove air', x: -0.760, y: -4.942, dia: 0.100, room: 'combustion air Ø100, 130 AFF, bay 26 (rev m fix)' },
+    { tag: 'LV-L', bay: 26, th: null, aff: 130, kind: 'low inlet', x: -0.413, y: -4.983, room: 'bay 26 south plinth, low inlet (rev m fix), 350 mm from CA-S' }
   ];
 }
 const LAT = 40.17;
@@ -1858,6 +1868,43 @@ function buildModel() {
     open: false, inward: false, clearW: doorW, openingH: doorH, x: ux1, z0: dZ0, z1: dZ1
   });
 
+  // Rev m mounting frames 150 × 50 (positions ASSUMED even spacing; keep the east door clear).
+  // South wall: 6 uprights × 3.030 and 4 horizontals × 2.550.
+  // East wall by the door: 4 uprights × 3.030 and 4 horizontals × 1.400.
+  (function shedFrames() {
+    // Rev m fix: 150 × 50 mounting frames. Station origins ASSUMED (see assumptions):
+    // S wall — 2.550 m run at the east end of the south interior, stations from the
+    //   west end of that run: 75 / 555 / 1035 / 1515 / 1995 / 2475 mm (480 c/c).
+    // E wall — stations from the south wall line (y = −2.550) going north:
+    //   75 / 491.7 / 908.3 / 1325 mm, all in the south pier, door kept clear.
+    const tW = 0.150, tT = 0.050, hU = 3.030;
+    const y0 = PL_TOP, y1 = Math.min(plateTop, y0 + hU);
+    const ym = (y0 + y1) / 2, h = y1 - y0;
+    const zS = uZSouth - uHalf - tT / 2;
+    const runS = 2.550;
+    const xRun0 = (ux1 - uHalf) - runS; // west end of the 2.550 m module
+    const sUprights = [0.075, 0.555, 1.035, 1.515, 1.995, 2.475];
+    sUprights.forEach((s) => {
+      addBox(houseGroup, tW, h, tT, materials.timber, xRun0 + s, ym, zS);
+    });
+    for (let i = 0; i < 4; i++) {
+      const y = y0 + 0.20 + (h - 0.40) * (i / 3);
+      addBox(houseGroup, runS, tW, tT, materials.timber, xRun0 + runS / 2, y, zS);
+    }
+    const xE = ux1 - uHalf - tT / 2;
+    const eUprights = [0.075, 0.4917, 0.9083, 1.325];
+    // world z increases south; stations go north from the south wall line uZSouth.
+    eUprights.forEach((s) => {
+      addBox(houseGroup, tT, h, tW, materials.timber, xE, ym, uZSouth - s);
+    });
+    // 4 horizontals × 1.400 in the south pier (ASSUMED stacked).
+    const zH0 = uZSouth - 1.400, zH1 = uZSouth, zHm = (zH0 + zH1) / 2;
+    for (let i = 0; i < 4; i++) {
+      const y = y0 + 0.20 + (h - 0.40) * (i / 3);
+      addBox(houseGroup, tT, tW, 1.400, materials.timber, xE, y, zHm);
+    }
+  })();
+
   // East strip (at grade)
   const st = G.extStrip;
   addBox(houseGroup, mm(st.w), 0.08, mm(st.y1-st.y0), materials.stone, mm(st.x), GRADE + 0.02, 0);
@@ -2208,15 +2255,9 @@ function buildModel() {
     return ceilingCloseAFF(z);
   }
   function onAtelierOpenFace(x, z) {
-    // Gap the inner wall on the atelier closet's open face (proposal for Els).
-    if (!ATELIER_CLOSET || !ATELIER_CLOSET.corners) return false;
-    const a = ATELIER_CLOSET.corners[0], b = ATELIER_CLOSET.corners[1];
-    const px = x, py = -z;
-    const ex = b[0] - a[0], ey = b[1] - a[1];
-    const L2 = ex * ex + ey * ey || 1;
-    const u = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / L2));
-    const qx = a[0] + u * ex, qy = a[1] + u * ey;
-    return Math.hypot(px - qx, py - qy) < 0.40;
+    // Rev m: the atelier closet sits against the living face and opens into the
+    // atelier, so the inner wall is continuous (no bedroom-face opening).
+    return false;
   }
   function ribbonToSoffit(loop, thickness, y0, mat, slip = 0.010, skipFn = null) {
     for (let i = 0; i < loop.length - 1; i++) {
@@ -2358,15 +2399,15 @@ function buildModel() {
       z0: Math.min(az,bz)-0.08, z1: Math.max(az,bz)+0.08 });
   }
   F.partitions.forEach((p) => {
-    // v1z8: the old continuous P3 (shower / closet wall at y ≈ 0.091, x 3.015–4.636)
-    // is rebuilt below with a door opening, a short stub and the remaining run.
+    // P2 and P3 are rebuilt from the rev m fix coordinates below.
     if (/shower\s*\/\s*closet/i.test(p.name || '')) return;
+    if (/bathroom\s*\/\s*bed/i.test(p.name || '')) return;
     const ax = mm(p.a[0]), az = wz(mm(p.a[1])), bx = mm(p.b[0]), bz = wz(mm(p.b[1]));
     partitionToSoffit(ax, az, bx, bz);
   });
-  // New P3 stub (P2 north end to the west jamb) and remaining P3 (east jamb to the round wall).
-  // Walls are centrelines with a 100 mm frame.
-  partitionToSoffit(P3_STUB.a[0], wz(P3_STUB.a[1] + 0.002), P3_STUB.b[0], wz(P3_STUB.b[1]));
+  // P2: (2.258, 0.100) to (2.258, −2.833). Ends 2 mm south of P3 / the west jamb at y = 0.100.
+  partitionToSoffit(P2_WALL.a[0], wz(P2_WALL.a[1] - 0.002), P2_WALL.b[0], wz(P2_WALL.b[1]));
+  // P3 remaining under the wardrobe: (3.224, 0.100) to (4.636, 0.100).
   partitionToSoffit(P3_REST.a[0], wz(P3_REST.a[1]), P3_REST.b[0], wz(P3_REST.b[1]));
   function polyBlock(poly, h, y0, mat, inflate=0) {
     const xs = poly.map(p => mm(p[0])), zs = poly.map(p => wz(mm(p[1])));
@@ -2490,35 +2531,35 @@ function buildModel() {
     houseGroup.add(fill);
   }
   if (ATELIER_CLOSET && ATELIER_CLOSET.corners) closetFromCorners(ATELIER_CLOSET);
-  if (COAT_CLOSET && COAT_CLOSET.corners) closetFromCorners(COAT_CLOSET);
-  if (C2_CLOSET && C2_CLOSET.corners) {
-    C2_CLOSET.closeRemainder = function (wall, pts) {
-      // P3 ends at x = 4.636; C2 continues to 4.712. A 2 mm north offset breaks coplanarity.
-      wall(4.636, wz(0.093), 4.712, wz(0.093), 0.040, materials.timber, 0);
-    };
-    closetFromCorners(C2_CLOSET);
-  }
+  // Coat cupboard (bay 10) and the 1600 × 600 bedroom closet are removed in rev m.
+  if (WARDROBE && WARDROBE.corners) closetFromCorners(WARDROBE);
 
 
-  // Bathroom door, 1000 clear / 1000 leaf, in the P3 line at y = 0.091, x 2.258–3.258.
-  // Hinge on the east jamb at (3.258, 0.091). Swings north into the atelier.
-  // The y = 0 light partition from v1z7 is dropped. Partition frames are the jambs.
+  // Rev m fix bathroom door (ASSUMED diagonal reading). Hinge on the W jamb
+  // (2.308, 0.100) on P3; closed to the wardrobe NW (3.224, 0.500); 90° CW into
+  // the bathroom (south), open tip (2.708, −0.817). Leaf 1000 mm. The old
+  // atelier-swinging diagonal door is removed.
   (function bathDoor() {
     const D = BATH_DOOR;
-    const z = wz(D.y);
-    const x0 = D.x0, x1 = D.x1, clearW = D.clearW, openingH = D.openingH;
+    const hx = D.hinge[0], hz = wz(D.hinge[1]);
+    const tx = D.closedTip[0], tz = wz(D.closedTip[1]);
+    const dx = tx - hx, dz = tz - hz;
+    const clearW = D.clearW, openingH = D.openingH;
     const group = new THREE.Group();
-    group.position.set((x0 + x1) / 2, 0, z);
-    // Local +X runs west after rotY=π; local +Z is north (atelier, world −Z).
-    group.rotation.y = Math.PI;
-    addBox(group, clearW, 0.070, 0.100, materials.timber, 0, openingH - 0.035, 0);
+    group.position.set(hx, 0, hz);
+    // Local +X along the closed leaf toward the wardrobe NW.
+    group.rotation.y = Math.atan2(-dz, dx);
+    addBox(group, clearW - 0.016, 0.070, 0.040, materials.timber, clearW / 2, openingH - 0.035, 0);
     const leaf = makeDoorLeaf(clearW, openingH - 0.010, 0.040, 'in', +1);
-    leaf.pivot.position.set(-clearW / 2, 0, 0);
+    // sign −1: negative rotation.y carries the leaf toward local +Z (south, into the bathroom).
+    leaf.sign = -1;
+    leaf.pivot.position.set(0, 0, 0);
     group.add(leaf.pivot);
     houseGroup.add(group);
     doors.push({
       name: 'Bathroom door', kind: 'bathdoor', group, leaves: [leaf],
-      open: false, inward: true, clearW, openingH, x0, x1, z, yN: D.y
+      open: false, inward: true, clearW, openingH,
+      hinge: D.hinge, closedTip: D.closedTip, openTip: D.openTip
     });
   })();
   // Bed is built in furnishInterior (1.40 × 2.00 m mattress, ~480 mm high).
@@ -2606,37 +2647,36 @@ function buildModel() {
       });
     })();
 
-    // --- L kitchen: long leg 2 500 × 600 (v1z6, Tom; rev l was 3 500), hob return
-    // 1 200 (200 E / 400 W) on the N wall under window 15; sink at the new south end.
-    // Rev l shows a sink, so the bowl stays (it was removed as a box in v1z2, then
-    // put back in v1z5 from rev l) and moves with the shortened leg. Counter 900. ---
+    // --- Rev m L kitchen (corrected 2026-12-01m): long leg 2 500 × 600 along
+    // x −1.300 to −0.700, y 2.200 to 4.700; hob 600 × 600 at x −0.700 to −0.100,
+    // y 4.100 to 4.700, under window 15, aligned with the W face of the N post.
+    // Sink (−1.000, 2.500). Counter 900. North face inset 2 mm from the cob wall. ---
     const COUNTER_H = 0.900;
-    const KL = G.kitchenL || {};
-    const pX0 = mm(KL.x0 || -1350), pX1 = mm(KL.x1 || -750);
-    const pZ0 = wz(mm(KL.y_wall || 4700)), pZ1 = wz(mm(KL.y0 || 2200)); // N wall to south end
+    const KM = KITCHEN_M;
+    const northInset = 0.002; // v1z9: do not sit coplanar with the y = 4.700 cob wall
+    const pX0 = KM.x0, pX1 = KM.x1;
+    const pZ0 = wz(KM.y1 - northInset), pZ1 = wz(KM.y0);
     const legW = pX1 - pX0, legL = Math.abs(pZ1 - pZ0);
     const carcass = addBox(houseGroup, legW, 0.850, legL, materials.timber, (pX0 + pX1) / 2, 0.425, (pZ0 + pZ1) / 2);
     tagLayer(carcass, 'furniture');
-    const top = addBox(houseGroup, legW + 0.04, 0.050, legL + 0.02, materials.white, (pX0 + pX1) / 2, 0.875, (pZ0 + pZ1) / 2);
+    const top = addBox(houseGroup, legW + 0.02, 0.050, legL + 0.02, materials.white, (pX0 + pX1) / 2, 0.875, (pZ0 + pZ1) / 2);
     tagLayer(top, 'furniture');
     colliders.push({ type: 'aabb', x0: pX0, x1: pX1, z0: Math.min(pZ0, pZ1), z1: Math.max(pZ0, pZ1) });
-    // Return 1200 × 600 on the N wall (x −1.350 to −0.150, y 4.100–4.700).
-    const rX0 = mm(KL.x0_ret || -1350), rX1 = mm(KL.x1_ret || -150);
-    const rZ0 = wz(mm(KL.y_wall || 4700)), rZ1 = wz(mm(KL.y0_ret || 4100));
+    const rX0 = KM.hx0, rX1 = KM.hx1;
+    const rZ0 = wz(KM.hy1 - northInset), rZ1 = wz(KM.hy0);
     const retW = rX1 - rX0, retD = Math.abs(rZ1 - rZ0);
     const retC = addBox(houseGroup, retW, 0.850, retD, materials.timber, (rX0 + rX1) / 2, 0.425, (rZ0 + rZ1) / 2);
     tagLayer(retC, 'furniture');
-    const retTop = addBox(houseGroup, retW + 0.04, 0.050, retD + 0.02, materials.white, (rX0 + rX1) / 2, 0.875, (rZ0 + rZ1) / 2);
+    const retTop = addBox(houseGroup, retW + 0.02, 0.050, retD + 0.02, materials.white, (rX0 + rX1) / 2, 0.875, (rZ0 + rZ1) / 2);
     tagLayer(retTop, 'furniture');
     colliders.push({ type: 'aabb', x0: rX0, x1: rX1, z0: Math.min(rZ0, rZ1), z1: Math.max(rZ0, rZ1) });
-    // Sink bowl centre at Roundhouse's figure (−1.050, 2.500), 300 mm in from the south end.
     const sinkX = SINK_BOWL.x, sinkZ = wz(SINK_BOWL.y);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 20), materials.metal);
     bowl.position.set(sinkX, 0.82, sinkZ);
     tagLayer(bowl, 'furniture');
     houseGroup.add(bowl);
-    // Hob on the return: 200 E / 400 W of the 1 200, so x −0.950 to −0.350.
-    const hX0 = -0.950, hX1 = -0.350, hZ0 = rZ0, hZ1 = rZ1;
+    // Hob occupies the whole short leg, under window 15.
+    const hX0 = rX0, hX1 = rX1, hZ0 = rZ0, hZ1 = rZ1;
     const stX = (hX0 + hX1) / 2, stZ = (hZ0 + hZ1) / 2;
     for (const [dx, dz] of [[-0.14, -0.12], [0.14, -0.12], [-0.14, 0.12], [0.14, 0.12]]) {
       const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.070, 0.070, 0.008, 16), materials.metal);
@@ -2648,6 +2688,36 @@ function buildModel() {
       tagLayer(cap, 'furniture');
       houseGroup.add(cap);
     }
+    // Drain sleeve through the N wall at x = −1.000, invert 489 AFF (Ø110 ASSUMED).
+    (function drainSleeve() {
+      const DS = DRAIN_SLEEVE;
+      const rSleeve = DS.dia / 2;
+      const rPipe = (DS.wasteDia || 0.050) / 2;
+      const yC = DS.invert + rSleeve;
+      const px = DS.x;
+      const pz = -Math.sqrt(Math.max(0, R * R - px * px)); // wall CL
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(rSleeve, rSleeve, 0.400, 16), materials.gutter);
+      sleeve.rotation.x = Math.PI / 2;
+      sleeve.position.set(px, yC, pz);
+      sleeve.castShadow = false;
+      tagLayer(sleeve, 'skin');
+      houseGroup.add(sleeve);
+      // Run under the long leg, 2% fall toward the sleeve, from the sink to the inner skin.
+      const zSink = wz(SINK_BOWL.y);
+      const zIn = -Math.sqrt(Math.max(0, rIn * rIn - px * px));
+      const yTrap = 0.540; // typical trap outlet, ASSUMED, to match the 2% / 489 invert note
+      const dy = yC - yTrap, dzp = zIn - zSink;
+      const len = Math.hypot(dy, dzp);
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(rPipe, rPipe, len, 12), materials.metal);
+      pipe.position.set(px, (yTrap + yC) / 2, (zSink + zIn) / 2);
+      pipe.quaternion.setFromUnitVectors(
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(0, dy, dzp).normalize()
+      );
+      tagLayer(pipe, 'furniture');
+      houseGroup.add(pipe);
+      out.drainSleeve = { x: px, invert: DS.invert, dia: DS.dia, assumedDia: true, yC, zCL: pz, zInner: zIn };
+    })();
     out.counterBox = { x0: pX0, x1: pX1, z0: Math.min(pZ0, pZ1), z1: Math.max(pZ0, pZ1) };
     out.returnBox = { x0: rX0, x1: rX1, z0: Math.min(rZ0, rZ1), z1: Math.max(rZ0, rZ1) };
     out.stoveBox = { x0: hX0, x1: hX1, z0: Math.min(hZ0, hZ1), z1: Math.max(hZ0, hZ1), w: 0.600, d: 0.600, h: COUNTER_H };
@@ -2657,27 +2727,43 @@ function buildModel() {
       { name: 'hob', ...out.stoveBox, top: COUNTER_H }
     ];
 
-    // Wood stove + 150 mm flue at the north end of the round wall (clearances CHECK until a model is chosen).
-    // PROVISIONAL option B (FLUE_OPTION, Tom): stove 320 mm west, top outlet at drawing (−1219, +250).
-    // Set FLUE_OPTION to 'A' to restore the unshifted stove with a rear (east) outlet at (−609, +250).
+    // Rev m wood stove: 500 × 400 oval, 1000 high, at (−0.684, −0.500), oriented
+    // to the issued footprint. The given corners (~519 × 416) are drawn as a 20 mm
+    // hearth so the pole / wall overlap is visible. Flue Ø150 at (−0.609, −0.537).
     (function woodStove() {
-      const S = G.stove || { x0: -1200, x1: -600, y0: -50, y1: 550, cx: -900, cy: 250 };
-      const optionB = String(FLUE_OPTION || 'A').toUpperCase() === 'B';
-      const Bpos = STOVE_B;
-      const x0 = optionB ? Bpos.x0 : mm(S.x0);
-      const x1 = optionB ? Bpos.x1 : mm(S.x1);
-      const z0 = wz(optionB ? Bpos.y1 : mm(S.y1)), z1 = wz(optionB ? Bpos.y0 : mm(S.y0));
-      const cx = optionB ? Bpos.cx : (x0 + x1) / 2, cz = optionB ? wz(Bpos.cy) : (z0 + z1) / 2;
-      const body = addBox(houseGroup, 0.600, 0.720, 0.600, materials.metal, cx, 0.360, cz);
+      const S = STOVE_M;
+      const cx = S.cx, cz = wz(S.cy);
+      const fp = S.footprint;
+      const s0x = fp[1][0] - fp[0][0], s0y = fp[1][1] - fp[0][1];
+      const longAng = Math.atan2(s0y, s0x); // drawing xy
+      // World long axis of a drawing vector (dx, dy) is (dx, −dy).
+      const rotY = Math.atan2(s0y, s0x); // cylinder default long radius along +X
+      // Footprint hearth (issued corners), 20 mm high.
+      const shape = new THREE.Shape();
+      fp.forEach((pt, i) => { if (i === 0) shape.moveTo(pt[0], pt[1]); else shape.lineTo(pt[0], pt[1]); });
+      shape.closePath();
+      const hearthGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.020, bevelEnabled: false });
+      const hearth = new THREE.Mesh(hearthGeo, materials.stone);
+      hearth.rotation.x = -Math.PI / 2;
+      hearth.position.y = 0.001;
+      hearth.castShadow = false;
+      tagLayer(hearth, 'furniture');
+      houseGroup.add(hearth);
+      // Nominal 500 × 400 oval body, 1000 high, at the stated centre.
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(S.ovalL / 2, S.ovalL / 2, S.h - 0.030, 32), materials.metal);
+      body.scale.z = S.ovalW / S.ovalL;
+      body.position.set(cx, (S.h - 0.030) / 2, cz);
+      body.rotation.y = rotY;
       tagLayer(body, 'furniture');
-      const top = addBox(houseGroup, 0.620, 0.030, 0.620, materials.metal, cx, 0.735, cz);
-      tagLayer(top, 'furniture');
-      // Drawing (x, y) with y = −world z. Option A: mid joist bay, just outside the
-      // east face. Option B: top outlet after a 320 mm west shift of the stove.
-      const fyN = optionB ? Bpos.cy : 0.250;
-      const fx = optionB ? Bpos.cx : -0.609;
-      const fz = wz(fyN);
-      const flueBot = 0.750;
+      houseGroup.add(body);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(S.ovalL / 2 + 0.008, S.ovalL / 2 + 0.008, 0.030, 32), materials.metal);
+      cap.scale.z = (S.ovalW + 0.016) / (S.ovalL + 0.016);
+      cap.position.set(cx, S.h - 0.015, cz);
+      cap.rotation.y = rotY;
+      tagLayer(cap, 'furniture');
+      houseGroup.add(cap);
+      const fyN = S.flue.y, fx = S.flue.x, fz = wz(fyN);
+      const flueBot = S.h;
       const flueTop = coverFFL(fyN) + 0.40;
       const flueH = flueTop - flueBot;
       const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.090, 0.040, 14), materials.metal);
@@ -2688,8 +2774,17 @@ function buildModel() {
       flue.position.set(fx, flueBot + flueH / 2, fz);
       tagLayer(flue, 'furniture');
       houseGroup.add(flue);
-      colliders.push({ type: 'aabb', x0, x1, z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
-      out.woodStove = { option: optionB ? 'B' : 'A', cx, cz, flue: { x: fx, z: fz, yN: fyN }, clearShielded: 0.500, clearUnshielded: 1.200 };
+      const xs = fp.map((p) => p[0]), ys = fp.map((p) => p[1]);
+      colliders.push({
+        type: 'aabb',
+        x0: Math.min(...xs), x1: Math.max(...xs),
+        z0: Math.min(...ys.map((y) => wz(y))), z1: Math.max(...ys.map((y) => wz(y)))
+      });
+      out.woodStove = {
+        rev: 'm', cx, cz, yN: S.cy, h: S.h,
+        flue: { x: fx, z: fz, yN: fyN },
+        footprint: fp
+      };
     })();
 
     // --- Item 6: high window, two top-hung outward sashes ---
@@ -2766,8 +2861,12 @@ function buildModel() {
       let px, pz, nx, nz;
       if (v.th == null && v.x != null) {
         px = v.x; pz = wz(v.y);
-        nx = 0; nz = (v.tag === 'LV-U' ? -1 : 1);
         if (v.tag === 'LV-U') { nx = 0; nz = 1; } // through the shed S-ish plinth; use +Z as a stand-in
+        else {
+          // Radial through the house ring (rev m bay-26 vents sit on the wall CL).
+          const Lr = Math.hypot(px, pz) || 1;
+          nx = px / Lr; nz = pz / Lr;
+        }
       } else {
         const p = polar(v.th, R);
         const tt = v.th * DEG;
@@ -2775,9 +2874,10 @@ function buildModel() {
         px = p.x; pz = p.y;
       }
       const y = mm(v.aff);
-      const isPlinth = v.kind === 'low inlet';
+      const isStoveAir = v.kind === 'stove air' || v.tag === 'SA-S' || v.tag === 'CA-S';
+      const isPlinth = v.kind === 'low inlet' || isStoveAir;
       const L = isPlinth ? 0.400 : 0.250;
-      const r = isPlinth ? 0.070 : 0.050; // Hannah hole ~14.5 × 14
+      const r = isStoveAir ? ((v.dia || 0.100) / 2) : (isPlinth ? 0.070 : 0.050);
       const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 16), materials.gutter);
       sleeve.rotation.z = Math.PI / 2;
       sleeve.rotation.y = Math.atan2(nx, nz);

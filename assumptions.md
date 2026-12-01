@@ -605,3 +605,53 @@ Fix (positions and sizes unchanged): do not rebuild C2’s south wall on top of 
 
 The 8 mm short leaf tip, the 900 mm clear between 100 mm frames, and C2’s assumed north opening were not changed (they need a design decision).
 
+
+
+## Rev m clash check (1 Dec 2026, local, not published)
+
+Built on v1z9 in a local copy only. Closets, wardrobe and the bathroom door remain a proposal for Els to confirm. The live site stays at v1z9 until Control asks for a v1z10 publish.
+
+**Kitchen (corrected 2026-12-01m):** L with the long leg 2 500 × 600 along x −1.300 to −0.700, y 2.200 to 4.700. Gas hob x −0.700 to −0.100, y 4.100 to 4.700, under window 15, aligned with the W face of the N post. Sink bowl (−1.000, 2.500). Drain sleeve invert 489 AFF at x = −1.000 on the N wall (sleeve diameter Ø110 ASSUMED). Counter 900 mm (confirmed). North face of the worktop is inset 2 mm from the y = 4.700 cob wall (v1z9 no-coplanar rule). The woman in red stays at the cooker.
+
+**Stove:** oval 500 × 400 × 1 000 H at (−0.684, −0.500). The issued footprint corners are drawn as a 20 mm hearth; they measure ~519 × 416 mm (reported, not resized). Orientation is the issued quad (ASSUMED, not a different axis). Flue Ø150 straight up at (−0.609, −0.537).
+
+**Atelier closet:** corners as issued, body in the atelier, P0/P1 on the living face of the inner wall. Open face ASSUMED: the long back P2–P3 (2 085 mm) into the room. The wall-side edge is omitted and the fill is inset (v1z9 rule). The inner wall is continuous (no bedroom-face opening). The 1 600 × 600 bedroom closet is removed.
+
+**Wardrobe:** (4.712, 0.500) (2.500, 0.500) (2.500, 0.100) (4.712, 0.100), to the ceiling. Open face ASSUMED north into the room. South edge omitted (P3); fill inset 80 mm.
+
+**Bathroom door:** diagonal from (2.500, 0.500) to (1.486, 0.902), hinged at (1.486, 0.902), 90° into the atelier, open tip (1.888, 1.916). Leaf 1 091 mm from the issued ends (not silently cut to 1 000).
+
+**P3:** the old door cut is closed. The wall is taken along y = 0.100 under the wardrobe (9 mm north of the old 0.091 centreline, ASSUMED so the wardrobe south line and P3 coincide). No second opening from the new door into the bathroom (south of P3) was given, so none was invented.
+
+**Removed:** bay 10 coat cupboard; overnight 1 600 × 600 bedroom closet.
+
+**Vents:** low inlet bay 26 at (−0.476, −4.977) and stove air Ø100 at (−0.389, −4.985), both 130 AFF.
+
+**Shed frames:** 150 × 50 mounting frames. South wall: 6 uprights × 3.030 and 4 horizontals × 2.550. East wall by the door: 4 × 3.030 and 4 × 1.400. Upright positions were not given — even spacing is ASSUMED; the east door opening is kept clear.
+
+**Round wall:** existing geometry already matches the issued 6.754 m run and endpoints; 12 poles unchanged.
+
+
+
+## v1z10 (1 Dec 2026): rev m clash fixes
+
+Published after Roundhouse’s 09:58 clash fixes. Closets, wardrobe and the bathroom door remain a proposal for Els to confirm. Kitchen is the corrected 2026-12-01m L (unchanged from the 09:27 layout).
+
+**Stove:** exact 500 × 400 oval, 1 000 high, centre (−1.295, −1.227), issued corners used as the hearth. Flue Ø150 mid-bay between joists i=5 and i=6, straight up at (−1.21875, −1.249).
+
+**Bathroom door (ASSUMED reading):** the issued jambs were (2.308, 0.100) and (3.224, 0.500), with a note that both should lie on P3 at y = 0.100. Treating (3.224, 0.500) as a typo for (3.224, 0.100) gives a 916 mm leaf on P3 and an open tip 400 mm off the issued (2.708, −0.817). The issued open tip and the 1 000 mm length both match a diagonal leaf from the W jamb (2.308, 0.100) on P3 to the wardrobe NW (3.224, 0.500), hinged west, opening 90° clockwise into the bathroom. That is the reading modelled. The east end is therefore not on P3.
+
+**P2 / P3:** P2 is (2.258, 0.100)–(2.258, −2.833). P3 remaining is (3.224, 0.100)–(4.636, 0.100).
+
+**Wardrobe:** (4.569, 0.500) (3.224, 0.500) (3.224, 0.100) (4.569, 0.100), 400 mm deep, open face north. South edge omitted (P3).
+
+**Atelier closet:** unchanged. The old atelier-swinging diagonal bathroom door is removed.
+
+**Vents:** CA-S (−0.760, −4.942) and LV-L (−0.413, −4.983), 130 AFF.
+
+**Shed frames:** 150 × 50. South-wall uprights at 75 / 555 / 1035 / 1515 / 1995 / 2475 mm along a 2 550 mm run at the east end of the south interior (stations from the west end of that run, ASSUMED). East-wall uprights at 75 / 491.7 / 908.3 / 1325 mm from the south wall line going north, in the south pier (ASSUMED); the east door is kept clear.
+
+**Drain:** sink waste Ø50, wall sleeve Ø110, invert 489 AFF at x = −1.000 on the N wall.
+
+**Living-room couch (ASSUMED):** the couch and coffee table are set dressing, not from the drawings. They were shifted 1.023 m south (world z 1.60 → 2.623) so they do not sit on the relocated stove, with a 300 mm gap to the stove’s south face. The garden-door path stays north of the couch.
+

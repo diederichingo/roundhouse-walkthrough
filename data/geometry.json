@@ -574,7 +574,7 @@
     },
     {
       "kind": "cob",
-      "note": "300 mm cob pier: curtain (bathroom door) and partition end here \u2014 CHECK with Els",
+      "note": "300 mm cob pier: curtain (bathroom door) and partition end here — CHECK with Els",
       "clear": 300,
       "chord": 450.0,
       "phi": 5.15836210329675,
@@ -1567,7 +1567,7 @@
       "opens": "into the atelier",
       "note": "Slanted door into the atelier; curtain to the bedroom (bay 3 cob pier, as k4)."
     },
-    "closetShowerNote": "v1z6: leftover closetShower (x 3.02\u20134.71, y 0.09\u20130.50) is not in rev l and blocked the back-door entry. It is not modelled. The coordinates are kept only as a record. Atelier and coat closet positions are unchanged and provisional (ATELIER_CLOSET / COAT_CLOSET in app.js)."
+    "closetShowerNote": "v1z6: leftover closetShower (x 3.02–4.71, y 0.09–0.50) is not in rev l and blocked the back-door entry. It is not modelled. The coordinates are kept only as a record. Atelier and coat closet positions are unchanged and provisional (ATELIER_CLOSET / COAT_CLOSET in app.js)."
   },
   "heights": {
     "cover_ffl_south_wall": 3110,
@@ -2253,24 +2253,24 @@
     "thickness": 150
   },
   "kitchenL": {
-    "x0": -1350.0,
-    "x1": -750.0,
+    "x0": -1300.0,
+    "x1": -700.0,
     "y_wall": 4700.0,
     "y0": 2200.0,
-    "x0_ret": -1350.0,
-    "x1_ret": -150.0,
+    "x0_ret": -700.0,
+    "x1_ret": -100.0,
     "y0_ret": 4100.0,
-    "x0_st": -750.0,
-    "x1_st": -150.0,
+    "x0_st": -700.0,
+    "x1_st": -100.0,
     "y0_st": 4100.0,
     "stove": 600.0,
     "width": 600.0,
     "length": 2500.0,
-    "return_mm": 1200.0,
+    "return_mm": 600.0,
     "assumed_length": false,
-    "sink": "south end of the 2 500 leg (moved in v1z6; was the south end of the 3 500 leg)",
-    "drain": "sloping pipe under the counter to a sleeve through the N wall, above the plinth (2% still works on the shortened 2 500 mm leg)",
-    "note": "L kitchen long leg shortened in v1z6 (Tom, 1 Dec 2026) from rev l\u2019s 3 500 to 2 500 \u00d7 600; north-wall end and hob return 1 200 (200 E / 400 W, confirmed) unchanged. Sink stays (rev l shows one at the far south end) and moves to the new south end at y = 2 200. Drain at 2% under the counter to a N-wall sleeve above the plinth still works: run about 2 561 mm from the south end to the inner skin (x = \u22121 050), drop 51 mm; typical trap outlet 540 mm AFF, sleeve invert 489 mm AFF, still above the 400 mm plinth top. If the bowl sits 300 mm in, run 2 261 mm, drop 45 mm, sleeve 495 mm AFF. Rev l\u2019s 3 561 / 71 / 469 figures were for the 3 500 mm leg and no longer apply. Hot / cold and gas from the shed (ducts during the build). Biogas pit and pipe sized later."
+    "sink": "south end of the 2 500 leg, bowl centre (−1.000, 2.500)",
+    "drain": "sloping pipe under the counter to a sleeve through the N wall at x = −1.000, invert 489 AFF, above the plinth",
+    "note": "Corrected rev m L (2026-12-01m): long leg x −1.300 to −0.700, y 2.200 to 4.700; hob x −0.700 to −0.100, y 4.100 to 4.700, under window 15, aligned with the W face of the N post. Sink (−1.000, 2.500). Drain sleeve invert 489 AFF at x = −1.000 on the N wall. Replaces both earlier kitchen versions."
   },
   "stove": {
     "x0": -1200.0,

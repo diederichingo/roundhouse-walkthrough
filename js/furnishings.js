@@ -238,8 +238,8 @@ export function furnishInterior(ctx) {
   addHud('1.40 x 2.00 m', bedCx, BED_H + 0.18, bedCz, ['heights', 'bedroom']);
 
   // ——— Kitchen figure: woman ~60, 1.80 m, slim, white hair, red dress ———
-  // At the hob on the 1 200 return, under window 15, facing north.
-  const kX = -0.65, kZ = -3.85;
+  // At the rev m hob (x −0.700 to −0.100, y 4.100 to 4.700), under window 15, facing north.
+  const kX = -0.40, kZ = -3.80;
   const kFig = addWoman(houseGroup, mats, {
     height: 1.80, skin: mats.skinA, hair: mats.hairWhite, cloth: mats.red, shoe: mats.shoeDark,
     slim: true, age: 60, hairStyle: 'bob'
@@ -262,26 +262,29 @@ export function furnishInterior(ctx) {
 
   // ——— Living room, SW bay, south of the garden-door path ———
   // Two-seat couch 1600 × 850 × 800 and coffee table 900 × 500 × 400 only. No chairs.
-  // Couch 50 mm south so the walkway to the garden doors is 800 mm, and 70 mm west of
-  // the first v1h position so the south end stays off the curved wall.
+  // ASSUMED shift: the grouping is moved 1.023 m south (world z 1.60 → 2.623) so it
+  // does not sit on the relocated rev m stove (footprint south y = −1.523). 300 mm
+  // gap from the stove to the couch north face. Garden-door path stays north of the
+  // couch and remains ≥ 800 mm. South end still inside the curved wall.
+  const couchZ = 2.623, tableZ = 2.623;
   const couch = addCouch(houseGroup, mats, 1.60, 0.85, 0.80);
-  couch.position.set(-1.420, 0, 1.60);
+  couch.position.set(-1.420, 0, couchZ);
   couch.rotation.y = -Math.PI / 2; // back to +X (curved wall), front to −X (garden)
 
   const table = addCoffeeTable(houseGroup, mats, 0.90, 0.50, 0.40);
-  table.position.set(-2.245, 0, 1.60);
+  table.position.set(-2.245, 0, tableZ);
   table.rotation.y = -Math.PI / 2; // 900 along Z, 500 along X
 
-  aabbCollider(colliders, -1.420 - 0.425, -1.420 + 0.425, 1.60 - 0.80, 1.60 + 0.80);
-  aabbCollider(colliders, -2.245 - 0.25, -2.245 + 0.25, 1.60 - 0.45, 1.60 + 0.45);
+  aabbCollider(colliders, -1.420 - 0.425, -1.420 + 0.425, couchZ - 0.80, couchZ + 0.80);
+  aabbCollider(colliders, -2.245 - 0.25, -2.245 + 0.25, tableZ - 0.45, tableZ + 0.45);
 
   return {
     kitchenPerson: { x: kX, z: kZ, height: 1.80 },
     bathroomPerson: { x: bX, z: bZ, height: 1.70 },
     bed: { x0: bedX0, x1: bedX1, z0: bedZ0, z1: bedZ1, w: bedW, l: bedL, h: BED_H },
     living: {
-      couch: { x: -1.420, z: 1.60, w: 1.60, d: 0.85, h: 0.80, back: -0.995, front: -1.845, north: 0.80 },
-      table: { x: -2.245, z: 1.60, w: 0.90, d: 0.50, h: 0.40 }
+      couch: { x: -1.420, z: 2.623, w: 1.60, d: 0.85, h: 0.80, back: -0.995, front: -1.845, north: 1.823 },
+      table: { x: -2.245, z: 2.623, w: 0.90, d: 0.50, h: 0.40 }
     }
   };
 }
@@ -304,7 +307,7 @@ export const VIEW_CAMS = {
     cam: { x: 5.6, y: 1.55, z: 0.6, tx: 8.4, ty: 2.0, tz: 2.0 }
   },
   'kitchen-peninsula': {
-    label: 'L kitchen (2 500 × 600, hob return)',
+    label: 'L kitchen (2 500 × 600, hob under window 15)',
     cam: { x: 2.0, y: 2.3, z: -0.7, tx: -0.7, ty: 0.9, tz: -3.8 }
   },
   'inner-wall': {
@@ -325,14 +328,14 @@ export const VIEW_CAMS = {
   },
   living: {
     label: 'Living room',
-    cam: { x: -3.90, y: 1.70, z: 0.30, tx: -2.30, ty: 0.40, tz: 1.60 }
+    cam: { x: -3.90, y: 1.70, z: 0.80, tx: -2.30, ty: 0.40, tz: 2.62 }
   },
   // ASSUMED: the living-room couch (centre −1.42, z 1.60) sits in the SW bay
   // facing west toward the garden, not against the south curved wall. This
   // viewpoint sits on that couch at 1.15 m, looking south to windows 24/25.
   'couch-view': {
     label: 'Couch view (ASSUMED)',
-    walk: { x: -1.42, z: 1.60, yaw: Math.PI, pitch: 0.06 },
+    walk: { x: -1.42, z: 2.623, yaw: Math.PI, pitch: 0.06 },
     sit: true
   },
   bedroom: {
