@@ -1,13 +1,13 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough v1z7. Closets and bathroom door from Roundhouse rev l LOCAL (proposal for Els to confirm).
+ * Els's roundhouse, Penamacor — Option B walkthrough v1z8. Closets and bathroom door from Roundhouse's corrected coordinates (proposal for Els to confirm).
  * Static three.js site. Dimensions from the B-sheets / geometry.json.
  * Not for construction.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z7';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z8';
 
-const APP_VERSION = '1z7';
+const APP_VERSION = '1z8';
 // Stove / flue, v1z7 final (option B, nudged 1.25 mm to Control's figures).
 // Centre and flue at drawing (−1.21875, +0.250). 'A' keeps the unshifted rear-outlet layout.
 const FLUE_OPTION = 'B';
@@ -16,20 +16,33 @@ const STOVE_B = { cx: -1.21875, cy: 0.250, x0: -1.51875, x1: -0.91875, y0: -0.05
 // v1z7 closets — Roundhouse rev l LOCAL, proposal for Els to confirm.
 // Corners are drawing metres (x east, y north), y = −world z.
 const ATELIER_CLOSET = {
-  // 1600 along the curve × 600 into the bedroom; replaces the old 60 wardrobe.
-  // The given corners form a trapezoid: atelier face 1635 mm, back 1160 mm, depth ~800 mm
-  // from the atelier/living face (= 200 mm wall + 600 mm from the bedroom face).
-  corners: [[1.682, 0.917], [0.141, 0.370], [0.620, -0.270], [1.713, 0.117]],
-  openDir: [-0.33, 0.94],
+  // True 1600 × 600 rectangle. Open face on the bedroom face of the inner wall;
+  // body 600 mm into the bedroom. Proposal for Els to confirm.
+  // Order: open/atelier, open/post, back/post, back/atelier.
+  corners: [[2.023, 0.708], [0.464, 0.348], [0.599, -0.237], [2.158, 0.124]],
+  openDir: [-0.225, 0.974],
   note: 'proposal for Els to confirm'
 };
 const COAT_CLOSET = {
-  // Bay 10, just inside the back door to the left (north of the door, from inside).
+  // Bay 10, just inside the back door to the left (north of the door, from inside). Unchanged from v1z7.
   corners: [[4.654, 1.450], [4.249, 2.390], [3.900, 2.194], [4.272, 1.331]],
   openDir: [-0.92, -0.40],
   note: 'proposal for Els to confirm'
 };
-const BATH_DOOR = { y: 0, x0: 2.80, x1: 3.80, clearW: 1.00, openingH: 2.100, hinge: 'east' };
+// C2: north of P3, east of the bathroom door. Open face ASSUMED north into the atelier.
+const C2_CLOSET = {
+  corners: [[3.258, 0.091], [4.712, 0.091], [4.712, 0.500], [3.258, 0.500]],
+  openDir: [0, 1],
+  note: 'proposal for Els to confirm; open face assumed north'
+};
+// Door in the existing P3 line (y = 0.091). Hinge east at (3.258, 0.091); swings north.
+const BATH_DOOR = {
+  y: 0.091, x0: 2.258, x1: 3.258, clearW: 1.00, openingH: 2.100,
+  hinge: 'east', hingeX: 3.258, openTip: [3.258, 1.091]
+};
+const P3_STUB = { a: [2.258, 0.015], b: [2.258, 0.091] };
+const P3_REST = { a: [3.258, 0.091], b: [4.636, 0.091] };
+const SINK_BOWL = { x: -1.050, y: 2.500 };
 const canvas = document.getElementById('c');
 const loading = document.getElementById('loading');
 
@@ -2198,7 +2211,7 @@ function buildModel() {
     const L2 = ex * ex + ey * ey || 1;
     const u = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / L2));
     const qx = a[0] + u * ex, qy = a[1] + u * ey;
-    return Math.hypot(px - qx, py - qy) < 0.30;
+    return Math.hypot(px - qx, py - qy) < 0.40;
   }
   function ribbonToSoffit(loop, thickness, y0, mat, slip = 0.010, skipFn = null) {
     for (let i = 0; i < loop.length - 1; i++) {
@@ -2340,9 +2353,16 @@ function buildModel() {
       z0: Math.min(az,bz)-0.08, z1: Math.max(az,bz)+0.08 });
   }
   F.partitions.forEach((p) => {
+    // v1z8: the old continuous P3 (shower / closet wall at y ≈ 0.091, x 3.015–4.636)
+    // is rebuilt below with a door opening, a short stub and the remaining run.
+    if (/shower\s*\/\s*closet/i.test(p.name || '')) return;
     const ax = mm(p.a[0]), az = wz(mm(p.a[1])), bx = mm(p.b[0]), bz = wz(mm(p.b[1]));
     partitionToSoffit(ax, az, bx, bz);
   });
+  // New P3 stub (P2 north end to the west jamb) and remaining P3 (east jamb to the round wall).
+  // Walls are centrelines with a 100 mm frame.
+  partitionToSoffit(P3_STUB.a[0], wz(P3_STUB.a[1]), P3_STUB.b[0], wz(P3_STUB.b[1]));
+  partitionToSoffit(P3_REST.a[0], wz(P3_REST.a[1]), P3_REST.b[0], wz(P3_REST.b[1]));
   function polyBlock(poly, h, y0, mat, inflate=0) {
     const xs = poly.map(p => mm(p[0])), zs = poly.map(p => wz(mm(p[1])));
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
@@ -2435,28 +2455,20 @@ function buildModel() {
   }
   if (ATELIER_CLOSET && ATELIER_CLOSET.corners) closetFromCorners(ATELIER_CLOSET);
   if (COAT_CLOSET && COAT_CLOSET.corners) closetFromCorners(COAT_CLOSET);
+  if (C2_CLOSET && C2_CLOSET.corners) closetFromCorners(C2_CLOSET);
 
-  // Bathroom door, 1000 wide, in a light E–W partition on y = 0, x 2.80–3.80.
-  // Opens into the atelier. Hinge on the east jamb is ASSUMED (not in the brief).
+  // Bathroom door, 1000 clear / 1000 leaf, in the P3 line at y = 0.091, x 2.258–3.258.
+  // Hinge on the east jamb at (3.258, 0.091). Swings north into the atelier.
+  // The y = 0 light partition from v1z7 is dropped. Partition frames are the jambs.
   (function bathDoor() {
     const D = BATH_DOOR;
     const z = wz(D.y);
     const x0 = D.x0, x1 = D.x1, clearW = D.clearW, openingH = D.openingH;
-    // Light wall from the existing bathroom/bed partition (x ≈ 2.258) to the west jamb.
-    const xPart = (F.partitions || []).find((q) => /bathroom\s*\/\s*bed/i.test(q.name || ''));
-    const xWest = xPart ? mm(xPart.a[0]) : 2.258;
-    if (x0 - xWest > 0.05) wallToSoffit(xWest, z, x0, z, 0.080, materials.timber, 0);
-    if (x0 - xWest > 0.05) {
-      colliders.push({ type: 'aabb', x0: xWest - 0.04, x1: x0 + 0.04, z0: z - 0.06, z1: z + 0.06 });
-    }
     const group = new THREE.Group();
     group.position.set((x0 + x1) / 2, 0, z);
     // Local +X runs west after rotY=π; local +Z is north (atelier, world −Z).
     group.rotation.y = Math.PI;
-    addBox(group, 0.070, openingH, 0.080, materials.timber, -clearW / 2 + 0.035, openingH / 2, 0);
-    addBox(group, 0.070, openingH, 0.080, materials.timber,  clearW / 2 - 0.035, openingH / 2, 0);
-    addBox(group, clearW, 0.070, 0.080, materials.timber, 0, openingH - 0.035, 0);
-    // East jamb is local X = −0.5; leaf runs toward local +X (world west). Swing 'in' → local +Z (atelier).
+    addBox(group, clearW, 0.070, 0.100, materials.timber, 0, openingH - 0.035, 0);
     const leaf = makeDoorLeaf(clearW, openingH - 0.010, 0.040, 'in', +1);
     leaf.pivot.position.set(-clearW / 2, 0, 0);
     group.add(leaf.pivot);
@@ -2574,8 +2586,8 @@ function buildModel() {
     const retTop = addBox(houseGroup, retW + 0.04, 0.050, retD + 0.02, materials.white, (rX0 + rX1) / 2, 0.875, (rZ0 + rZ1) / 2);
     tagLayer(retTop, 'furniture');
     colliders.push({ type: 'aabb', x0: rX0, x1: rX1, z0: Math.min(rZ0, rZ1), z1: Math.max(rZ0, rZ1) });
-    // Sink bowl at the south end of the 2 500 leg (rev l shows a sink; moved with the leg).
-    const sinkX = (pX0 + pX1) / 2, sinkZ = pZ1 + 0.25 * Math.sign(pZ0 - pZ1);
+    // Sink bowl centre at Roundhouse's figure (−1.050, 2.500), 300 mm in from the south end.
+    const sinkX = SINK_BOWL.x, sinkZ = wz(SINK_BOWL.y);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 20), materials.metal);
     bowl.position.set(sinkX, 0.82, sinkZ);
     tagLayer(bowl, 'furniture');

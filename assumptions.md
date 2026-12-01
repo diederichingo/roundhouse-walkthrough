@@ -571,3 +571,27 @@ The brief says 1 600 along the curve × 600 into the bedroom. The given corners 
 
 **Time button on the phone (Tom, 01:09, Chrome on Android, Walk mode):** picking Summer/Winter or Morning/Midday/Afternoon/Night did not change the light. Cause: `applySun()` re-read the `<input type="date">` / `<input type="time">` fields after the preset wrote them, and Chrome on Android overwrites those fields with the phone clock (here 1 Dec 2026, 01:09) and fires `change`, so the sun snapped back to “now”. Fix: the Time preset is the source of truth; scripted writes are re-asserted and clock `change` events are ignored unless the user is editing the date/time/slider.
 
+
+
+## v1z8 (1 Dec 2026): corrected closet, bathroom and sink coordinates — proposal for Els to confirm
+
+Roundhouse sent corrected drawing-metre corners (x east, y north, y = −world z) for the five v1z7 issues. They are modelled as given and still labelled as a proposal for Els. Drive was not touched. The kitchen 2 500 mm leg, stove option B and the Time sun study stay as in v1z7.
+
+**ATELIER_CLOSET** (true 1 600 × 600 rectangle): corners (2.023, 0.708), (0.464, 0.348), (0.599, −0.237), (2.158, 0.124). Open face dir (−0.225, +0.974). The open face sits on the bedroom face of the inner wall (CL − 100 mm); the body is 600 mm into the bedroom. The 200 mm inner wall is gapped along that face so the closet opens toward the atelier; poles 1–3 stay in the wall. Coat closet unchanged.
+
+The given sides measure 1 600.0 mm (open), 1 600.3 mm (back), 600.4 mm (post) and 599.4 mm (atelier). Used as given.
+
+**Centre post clearance:** the post-side edge is **410 mm** from the post’s north-east corner (faces at x = 0.100 and y = 0.100), matching the stated 410 mm. Closet not moved.
+
+**Bathroom:** the v1z7 door and light partition on y = 0, x 2.80–3.80, are dropped. The door sits in the existing P3 line at y = 0.091, opening (2.258, 0.091) to (3.258, 0.091), 1 000 mm leaf, hinge east at (3.258, 0.091), swinging north; the open leaf reaches (3.258, 1.091). New P3 stub (2.258, 0.015)–(2.258, 0.091); remaining P3 (3.258, 0.091)–(4.636, 0.091). P2 unchanged. Shower and the bay-3 curtain unchanged. Walls are centrelines with a 100 mm frame.
+
+**Clear width:** centreline-to-centreline opening is 1 000 mm; the 100 mm frames extend 50 mm into each side, so the gap between frame faces is **900 mm**. The 1 000 mm leaf is modelled as specified (hinge at the east centreline). Not silently widened.
+
+**C2 closet:** (3.258, 0.091), (4.712, 0.091), (4.712, 0.500), (3.258, 0.500). Open face **ASSUMED** north into the atelier (not stated). Its west side shares the door’s east jamb centreline (x = 3.258). The open leaf therefore lies against C2’s west face for the first 409 mm of the 1 000 mm swing and extends 591 mm past it into the room. Reported, not moved.
+
+**Open leaf tip:** reaches (3.258, 1.083), 8 mm short of the stated (3.258, 1.091), because the leaf is inset 8 mm from the hinge centreline. Not silently lengthened.
+
+**Bed walking space:** closest approach **285 mm** (bed north edge to the closet back). Clear.
+
+**Sink:** bowl centre at (−1.050, 2.500), 300 mm in from the south end of the 2 500 mm leg (was 250 mm / y = 2.450 in v1z7).
+
