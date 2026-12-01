@@ -568,3 +568,6 @@ The brief says 1 600 along the curve × 600 into the bedroom. The given corners 
 
 **Stove / flue:** centre and flue at drawing (−1.21875, +0.250), footprint x −1.51875 to −0.91875, y −0.050 to +0.550. A 1.25 mm east nudge from v1z6 option B. Still mid joist bay; no member is cut.
 
+
+**Time button on the phone (Tom, 01:09, Chrome on Android, Walk mode):** picking Summer/Winter or Morning/Midday/Afternoon/Night did not change the light. Cause: `applySun()` re-read the `<input type="date">` / `<input type="time">` fields after the preset wrote them, and Chrome on Android overwrites those fields with the phone clock (here 1 Dec 2026, 01:09) and fires `change`, so the sun snapped back to “now”. Fix: the Time preset is the source of truth; scripted writes are re-asserted and clock `change` events are ignored unless the user is editing the date/time/slider.
+

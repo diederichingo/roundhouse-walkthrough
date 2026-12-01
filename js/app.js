@@ -119,6 +119,10 @@ const ORBIT_DAMPING = 0.10;
 let G; // geometry.json
 let scene, camera, renderer, orbit, sunLight, hemi, fill, sunHelper, moonLight, interiorLights;
 let timeSeason = 'summer', timePeriod = 'midday';
+let sunSource = 'preset'; // 'preset' (Time menu) or 'manual' (date / time / slider)
+let sunIntent = { date: '2026-06-21', time: '13:31' };
+let sunWriting = false;
+let sunControlFocused = false;
 let houseGroup, clashGroup, labelGroup, measureGroup;
 let doors = [];
 let posts = [];
@@ -3929,15 +3933,47 @@ function solarNoonTime(dateStr) {
   return best.time;
 }
 
+function wallDate(date, time) {
+  const [yy, mm_, dd] = String(date || '').split('-').map(Number);
+  const [hh, mi] = String(time || '').split(':').map(Number);
+  if (!yy || !mm_ || !dd || hh == null || Number.isNaN(hh)) return null;
+  const local = new Date(yy, mm_ - 1, dd, hh, mi || 0, 0);
+  if (Number.isNaN(local.getTime())) return null;
+  const timeNorm = `${String(hh).padStart(2, '0')}:${String(mi || 0).padStart(2, '0')}`;
+  return { date, time: timeNorm, local };
+}
+
 function writeSunInputs(date, time) {
+  sunIntent = { date, time };
   const dateEl = document.getElementById('sunDate');
   const timeEl = document.getElementById('sunTime');
   const slider = document.getElementById('sunSlider');
-  if (dateEl) dateEl.value = date;
-  if (timeEl) timeEl.value = time;
-  if (slider) {
-    const [h, m] = time.split(':').map(Number);
-    slider.value = String(h * 60 + (m || 0));
+  sunWriting = true;
+  try {
+    if (dateEl) dateEl.value = date;
+    if (timeEl) timeEl.value = time;
+    if (slider) {
+      const [h, m] = time.split(':').map(Number);
+      slider.value = String(h * 60 + (m || 0));
+    }
+  } finally {
+    sunWriting = false;
+  }
+  // Chrome on Android often resets type=date / type=time to the phone clock after a
+  // scripted write. Re-assert after the browser has had a turn.
+  [0, 50, 200, 800].forEach((ms) => setTimeout(guardSunInputs, ms));
+}
+
+function guardSunInputs() {
+  if (sunSource !== 'preset' || sunWriting || sunControlFocused) return;
+  const dateEl = document.getElementById('sunDate');
+  const timeEl = document.getElementById('sunTime');
+  const dateNow = dateEl && dateEl.value;
+  const timeNow = timeEl && timeEl.value;
+  if (!sunIntent.date || !sunIntent.time) return;
+  const timeShort = (timeNow || '').slice(0, 5);
+  if (dateNow !== sunIntent.date || (timeShort && timeShort !== sunIntent.time.slice(0, 5))) {
+    writeSunInputs(sunIntent.date, sunIntent.time);
   }
 }
 
@@ -3946,9 +3982,10 @@ function setTimePreset(season, period, { apply = true } = {}) {
   if (SUN_PERIODS[period]) timePeriod = period;
   const date = SUN_SEASONS[timeSeason].date;
   const time = SUN_PERIODS[timePeriod].time || solarNoonTime(date);
+  sunSource = 'preset';
   writeSunInputs(date, time);
   syncTimeMenu();
-  if (apply) return applySun();
+  if (apply) return applySun(date, time);
 }
 
 function syncTimeMenu() {
@@ -3976,13 +4013,25 @@ function setTimeMenuOpen(open) {
   btn.setAttribute('aria-pressed', String(!!open));
 }
 
-function applySun() {
-  const parsed = parseSunInputs() || { date: '2026-06-21', time: solarNoonTime('2026-06-21'), local: null };
-  if (!parsed.local) {
-    const [yy, mm_, dd] = parsed.date.split('-').map(Number);
-    const [hh, mi] = parsed.time.split(':').map(Number);
-    parsed.local = new Date(yy, mm_ - 1, dd, hh, mi || 0, 0);
+function applySun(dateOverride, timeOverride) {
+  let parsed = null;
+  if (dateOverride && timeOverride) {
+    parsed = wallDate(dateOverride, timeOverride);
+  } else if (sunSource === 'preset' && sunIntent.date && sunIntent.time) {
+    parsed = wallDate(sunIntent.date, sunIntent.time);
+  } else {
+    parsed = parseSunInputs();
+  }
+  if (!parsed || !parsed.local) {
+    const date = '2026-06-21';
+    const time = solarNoonTime(date);
+    parsed = wallDate(date, time);
+    sunSource = 'preset';
+    writeSunInputs(date, time);
+  } else if (dateOverride && timeOverride) {
     writeSunInputs(parsed.date, parsed.time);
+  } else if (sunSource === 'preset') {
+    guardSunInputs();
   }
   const sol = solarPosition(parsed.local);
   sol.date = parsed.date;
@@ -3993,6 +4042,14 @@ function applySun() {
   const y = Math.sin(sol.alt) * dist;
   const z = -Math.cos(sol.az) * Math.cos(sol.alt) * dist;
   sunLight.position.set(x, Math.max(y, 0.8), z);
+  if (sunLight.target) {
+    sunLight.target.position.set(0, 0, 0);
+    sunLight.target.updateMatrixWorld();
+  }
+  if (sunLight.shadow && sunLight.shadow.camera) {
+    sunLight.shadow.camera.updateProjectionMatrix();
+    sunLight.shadow.needsUpdate = true;
+  }
   const up = sol.alt > 0;
   const dusk = Math.max(0, Math.min(1, (sol.altDeg + 6) / 12));
   const night = !up && dusk <= 0.05;
@@ -4854,20 +4911,40 @@ function bindUI() {
   const date = document.getElementById('sunDate');
   const time = document.getElementById('sunTime');
   const slider = document.getElementById('sunSlider');
-  function syncSliderFromTime() {
-    const [h, m] = time.value.split(':').map(Number);
-    slider.value = String(h * 60 + (m || 0));
+  function onSunControlFocus() { sunControlFocused = true; }
+  function onSunControlBlur() { sunControlFocused = false; setTimeout(guardSunInputs, 0); }
+  function onDateTimeChange() {
+    if (sunWriting) return;
+    // Phone browsers often fire change when they overwrite the fields with "now".
+    if (!sunControlFocused && sunSource === 'preset') {
+      writeSunInputs(sunIntent.date, sunIntent.time);
+      applySun(sunIntent.date, sunIntent.time);
+      return;
+    }
+    sunSource = 'manual';
+    const [h, m] = (time.value || '00:00').split(':').map(Number);
+    slider.value = String((h || 0) * 60 + (m || 0));
     applySun();
   }
   function syncTimeFromSlider() {
+    if (sunWriting) return;
+    sunSource = 'manual';
     const v = Number(slider.value);
     const h = String(Math.floor(v / 60)).padStart(2, '0');
     const mi = String(v % 60).padStart(2, '0');
     time.value = `${h}:${mi}`;
-    applySun();
+    applySun(date.value, time.value);
   }
-  date.addEventListener('change', applySun);
-  time.addEventListener('change', syncSliderFromTime);
+  date.addEventListener('focus', onSunControlFocus);
+  time.addEventListener('focus', onSunControlFocus);
+  slider.addEventListener('focus', onSunControlFocus);
+  date.addEventListener('blur', onSunControlBlur);
+  time.addEventListener('blur', onSunControlBlur);
+  slider.addEventListener('blur', onSunControlBlur);
+  date.addEventListener('change', onDateTimeChange);
+  time.addEventListener('change', onDateTimeChange);
+  date.addEventListener('input', onDateTimeChange);
+  time.addEventListener('input', onDateTimeChange);
   slider.addEventListener('input', syncTimeFromSlider);
 
   const btnTime = document.getElementById('btnTime');
@@ -4877,11 +4954,19 @@ function bindUI() {
       e.stopPropagation();
       setTimeMenuOpen(timeMenu.hidden);
     });
-    timeMenu.addEventListener('click', (e) => {
+    function onTimeMenuPick(e) {
       const season = e.target.closest('[data-season]');
       const period = e.target.closest('[data-period]');
+      if (!season && !period) return;
+      e.preventDefault();
+      e.stopPropagation();
       if (season) setTimePreset(season.dataset.season, timePeriod);
       if (period) setTimePreset(timeSeason, period.dataset.period);
+    }
+    timeMenu.addEventListener('click', onTimeMenuPick);
+    timeMenu.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse') return; // click will follow
+      onTimeMenuPick(e);
     });
     document.addEventListener('click', (e) => {
       if (!timeMenu.hidden && !timeMenu.contains(e.target) && e.target !== btnTime) {
@@ -5052,8 +5137,9 @@ window.__roundhouse = {
     syncHudLabels();
   },
   setSun(date, time) {
+    sunSource = 'manual';
     writeSunInputs(date, time);
-    return applySun();
+    return applySun(date, time);
   },
   setTimePreset,
   getTimePreset: () => ({ season: timeSeason, period: timePeriod }),
