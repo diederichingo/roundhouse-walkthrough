@@ -655,3 +655,37 @@ Published after Roundhouse’s 09:58 clash fixes. Closets, wardrobe and the bath
 
 **Living-room couch (ASSUMED):** the couch and coffee table are set dressing, not from the drawings. They were shifted 1.023 m south (world z 1.60 → 2.623) so they do not sit on the relocated stove, with a 300 mm gap to the stove’s south face. The garden-door path stays north of the couch.
 
+## v1z11 (1 Dec 2026, morning): flicker fix and shed slab 19.40 m² (local, then folded into published v1z11)
+
+**Bathroom door:** Roundhouse has confirmed the diagonal is correct (Els wants it angled at the wardrobe end). Closets and wardrobe remain a proposal for Els to confirm.
+
+**Shed slab:** modelled area is now the issued **19.40 m²** (100 mm thick) from `geometry_report_B_rev2026-12-01m.txt` / the rev m bill of materials: shed trapezoid 10.44 (house wall CL at the south wall, x = 4.300, to the x = 5.000 post line at the north wall, east to x = 9.000) + east 50 cm strip 1.20 + link at the door 0.71 (y = −0.150 to 0, x = 4.80 to 9.50) + 150 cm north strip 7.05. The north edge is 1 mm past 1.50 m so the 0.71 rounding lands on 19.40 exactly. 20 Ø12×600 dowels are not modelled. Level with the clay floor.
+
+**Flicker:** the v1z10 check was scanline aliasing on the T&G board lines and shimmer in the wall grain (8 FAIL / 12 WARN), plus a steep night lamp-falloff gradient that crawled under a 0.2° yaw. Fixed without changing design sizes: mipmaps, `LinearMipmapLinearFilter`, anisotropy capped at 8, softer T&G grooves, lod fade of grain at a glancing angle or a large UV footprint, slightly higher shadow `normalBias`, and night lighting that stays even (ambient / hemi / fill, lamps off) so rooms are never black without the lamp-pool crawl.
+
+
+## v1z11 (1 Dec 2026): rev n (Els 10:47 sketch) folded in with the flicker and slab fixes
+
+Coordinates from Roundhouse 12:23, metres, house-centre origin, +x E, +y N. Kitchen and stove are unchanged from rev m.
+
+**Round wall:** same arc, centre (1.789, −1.830), R 2.649, 200 mm thick. Living end CL (−0.193, −3.588) unchanged. Atelier / curtain end CL (1.706, 0.818), living-face end (1.703, 0.918), bedroom-face end (1.709, 0.718). Issued length 6.000 m, full height. 11 poles Ø80 at the issued stations (600 mm c/c). The wall no longer reaches (2.453, 0.734).
+
+**Atelier closet:** removed.
+
+**P2:** (2.258, 0.015) to (2.258, −2.833). Built 2 mm south of the issued north end.
+
+**Curtain:** fabric from the living-face end (1.703, 0.918) to P2 north (2.258, 0.015), bowed through (2.065, 0.519). Issued clear 891 mm. Modelled as a soft, slightly translucent ribbon (opacity 0.62, 8 mm thick) on the circle through those three points, inset 2 mm at each end so it is not coplanar with the wall or P2. Rail just under the T&G; cloth almost to the floor.
+
+**Closet C1:** named as behind the curtain, but no corners were issued. Not modelled. The stale `closetBed` trace in `geometry.json` was not used.
+
+**Bathroom door:** hinge / W jamb (2.308, 0.015), E jamb (3.182, 0.500), 1 000 mm between CLs, 900 mm clear leaf, hinged west, opens 90° south into the bathroom. Issued open tip (2.792, −0.859) is the 1 000 mm CL swing; a computed 90° CW tip is 1 mm off at (2.793, −0.859). Jambs are 50 mm, 2 mm off P2 and the wardrobe.
+
+**P3:** remaining plate starts 2 mm east of x = 3.182, still ends at 4.636, y = 0.100, under the wardrobe (south edge omitted).
+
+**Wardrobe:** 400 × 1 386 mm, open face north, corners (3.182, 0.100) (4.569, 0.100) (4.569, 0.500) (3.182, 0.500). E end is more than 100 mm clear of the back-door jamb (measured, see the clash report).
+
+**Joints:** 1–2 mm offsets at the curtain, P2 north, door jambs and the wardrobe / P3 start. No coplanar faces.
+
+**Window sills (flicker):** the garden-window sill-tape band stops 2 mm below the frame; a 20 mm interior sill board sits 1 mm below the frame soffit, 80 mm proud inward.
+
+**Living-room couch (ASSUMED):** still the v1z10 1.023 m south shift; re-checked against the shortened wall and the new curtain.

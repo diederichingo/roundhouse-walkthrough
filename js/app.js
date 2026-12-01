@@ -1,12 +1,12 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z10. Rev m clash fixes; kitchen is the corrected 2026-12-01m L.
- * Kitchen is the corrected 2026-12-01m L. Not for construction.
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z11. Rev n (Els 10:47 sketch) plus flicker and slab fixes.
+ * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z10';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z11';
 
-const APP_VERSION = '1z10';
+const APP_VERSION = '1z11';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -17,37 +17,45 @@ const STOVE_M = {
   flue: { x: -1.21875, y: -1.249 }
 };
 
-// Rev m closets — proposal for Els to confirm.
-// Corners are drawing metres (x east, y north), y = −world z, stored CCW.
-// Atelier closet unchanged: P0 / P1 on the living face; body in the atelier.
-// Open face ASSUMED: the long back (P2–P3, 2085 mm) into the room.
-const ATELIER_CLOSET = {
-  corners: [[1.486, 0.902], [1.429, 1.418], [-0.629, 1.085], [0.034, 0.286]],
-  openDir: [0, 1],
-  omitEdges: [3], // P1–P0 sits on the inner-wall living face; do not rebuild that skin
-  sharedInset: 0.080,
-  note: 'proposal for Els to confirm; open face assumed P2–P3 into the atelier'
-};
-// Wardrobe shortened, 400 deep, open face north. South edge is P3 (omit).
+// Rev n (Els 10:47 sketch, Roundhouse 12:23). Drawing metres, +x E, +y N.
+// The atelier closet is removed. Closet C1 behind the new curtain was named
+// but no corners were issued — not modelled (flag, do not invent).
 const WARDROBE = {
-  corners: [[3.224, 0.100], [4.569, 0.100], [4.569, 0.500], [3.224, 0.500]],
+  corners: [[3.182, 0.100], [4.569, 0.100], [4.569, 0.500], [3.182, 0.500]],
   openDir: [0, 1],
-  omitEdges: [0],
+  omitEdges: [0], // south edge sits on P3
   sharedInset: 0.080,
-  note: 'proposal for Els to confirm; open face north; south edge omitted (P3)'
+  note: 'rev n: 400 × 1386, open face north; E end 100 clear of the back-door jamb'
 };
-// Bathroom door. ASSUMED diagonal reading: W jamb / hinge (2.308, 0.100) on P3,
-// east end (3.224, 0.500) at the wardrobe NW (not on P3). Leaf ~1000 mm, opens
-// 90° CW into the bathroom, open tip (2.708, −0.817). See assumptions.
+// 1000 mm between jamb CLs, 900 mm clear. Hinged west, 90° CW into the bathroom.
+// Issued open tip (2.792, −0.859) is the 1000 mm CL swing (model 90° CW is 1 mm off).
 const BATH_DOOR = {
-  hinge: [2.308, 0.100],
-  closedTip: [3.224, 0.500],
-  openTip: [2.708, -0.817],
-  clearW: 1.000,
+  hinge: [2.308, 0.015],
+  closedTip: [3.182, 0.500],
+  openTip: [2.792, -0.859],
+  clearW: 0.900,
   openingH: 2.100
 };
-const P2_WALL = { a: [2.258, 0.100], b: [2.258, -2.833] };
-const P3_REST = { a: [3.224, 0.100], b: [4.636, 0.100] };
+const P2_WALL = { a: [2.258, 0.015], b: [2.258, -2.833] };
+const P3_REST = { a: [3.182, 0.100], b: [4.636, 0.100] };
+const CURTAIN_N = {
+  a: [1.703, 0.918], // living-face end of the round wall
+  bow: [2.065, 0.519],
+  b: [2.258, 0.015], // P2 north
+  issuedClear: 0.891
+};
+const IW_N = {
+  cx: 1.789, cy: -1.830, r: 2.649, t: 0.200,
+  living: [-0.193, -3.588],
+  atelier: [1.706, 0.818],
+  livingFace: [1.703, 0.918],
+  bedFace: [1.709, 0.718],
+  poles: [
+    [1.706, 0.818], [1.113, 0.731], [0.555, 0.514], [0.060, 0.178],
+    [-0.346, -0.262], [-0.644, -0.781], [-0.817, -1.354], [-0.858, -1.952],
+    [-0.763, -2.543], [-0.537, -3.098], [-0.193, -3.588]
+  ]
+};
 const SINK_BOWL = { x: -1.000, y: 2.500 };
 // Drain: wall sleeve Ø110, sink waste Ø50, invert 489 AFF at x = −1.000 on the N wall.
 const DRAIN_SLEEVE = { x: -1.000, invert: 0.489, dia: 0.110, wasteDia: 0.050 };
@@ -112,6 +120,34 @@ function applyV1yPlan(G) {
     { tag: 'CA-S', bay: 26, th: null, aff: 130, kind: 'stove air', x: -0.760, y: -4.942, dia: 0.100, room: 'combustion air Ø100, 130 AFF, bay 26 (rev m fix)' },
     { tag: 'LV-L', bay: 26, th: null, aff: 130, kind: 'low inlet', x: -0.413, y: -4.983, room: 'bay 26 south plinth, low inlet (rev m fix), 350 mm from CA-S' }
   ];
+  applyRevN(G);
+}
+function applyRevN(G) {
+  // Rev n inner wall: same arc, 11 poles, stops at the curtain (no longer at 2.453, 0.734).
+  const iw = G.innerWall;
+  const cx = IW_N.cx, cy = IW_N.cy, r = IW_N.r;
+  iw.cx = cx * 1000;
+  iw.cy = cy * 1000;
+  iw.r = r * 1000;
+  iw.nPoles = IW_N.poles.length;
+  iw.poleDia = 80;
+  iw.poleSpacing = 600;
+  iw.thickness = 200;
+  function angOf(p) { return Math.atan2(p[1] - cy, p[0] - cx); }
+  let a0 = angOf(IW_N.atelier), a1 = angOf(IW_N.living);
+  while (a1 < a0) a1 += Math.PI * 2;
+  const n = 80;
+  iw.wallPoly = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + (a1 - a0) * (i / n);
+    iw.wallPoly.push([(cx + r * Math.cos(a)) * 1000, (cy + r * Math.sin(a)) * 1000]);
+  }
+  iw.revN = {
+    length: r * (a1 - a0),
+    a0, a1,
+    livingFace: IW_N.livingFace,
+    bedFace: IW_N.bedFace
+  };
 }
 const LAT = 40.17;
 const LON = -7.17;
@@ -184,6 +220,7 @@ let activeClash = null;
 let activeView = null;
 let hudLabels = [];
 let computedClashes = [];
+let shedSlabInfo = null;
 let headroomOutdoor = null;
 let amb;
 let headroomPlane = null;
@@ -220,6 +257,20 @@ function polar(thetaDeg, r) {
 }
 function lerp(a, b, t) { return a + (b - a) * t; }
 
+function hash2(ix, iy) {
+  let n = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263)) | 0;
+  n = (n ^ (n >>> 13)) * 1274126177;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+function valueNoise(x, y) {
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const fx = x - x0, fy = y - y0;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash2(x0, y0), b = hash2(x0 + 1, y0);
+  const c = hash2(x0, y0 + 1), d = hash2(x0 + 1, y0 + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
 function noiseTexture(size, c0, c1, grain) {
   const c = document.createElement('canvas');
   c.width = c.height = size;
@@ -227,7 +278,9 @@ function noiseTexture(size, c0, c1, grain) {
   const img = ctx.createImageData(size, size);
   const [r0,g0,b0] = c0, [r1,g1,b1] = c1;
   for (let i = 0; i < size * size; i++) {
-    const n = Math.random();
+    const x = i % size, y = (i - x) / size;
+    // Smooth two-octave grain: mipmaps and anisotropy can filter this without shimmer.
+    const n = valueNoise(x / 4, y / 4) * 0.7 + valueNoise(x / 2 + 17.1, y / 2 + 9.3) * 0.3;
     const k = (n * grain + (1 - grain) * 0.5);
     img.data[i*4]   = r0 + (r1-r0)*k;
     img.data[i*4+1] = g0 + (g1-g0)*k;
@@ -237,14 +290,13 @@ function noiseTexture(size, c0, c1, grain) {
   ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
 function tngTexture() {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 128;
+  c.width = 1024; c.height = 256;
   const ctx = c.getContext('2d');
   const boards = 8;
   const h = c.height / boards;
@@ -252,17 +304,21 @@ function tngTexture() {
     const shade = i % 2 ? '#d2ae7a' : '#c8a06e';
     ctx.fillStyle = shade;
     ctx.fillRect(0, i * h, c.width, h);
-    ctx.fillStyle = 'rgba(80,50,24,0.35)';
-    ctx.fillRect(0, (i + 1) * h - 2, c.width, 2);
-    // faint grain
-    ctx.fillStyle = 'rgba(60,35,16,0.08)';
+    // Soft anti-aliased groove so mipmaps do not alias into scanlines.
+    const gy = (i + 1) * h;
+    const grd = ctx.createLinearGradient(0, gy - 5, 0, gy + 1);
+    grd.addColorStop(0, 'rgba(80,50,24,0)');
+    grd.addColorStop(0.55, 'rgba(80,50,24,0.20)');
+    grd.addColorStop(1, 'rgba(80,50,24,0.36)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, gy - 5, c.width, 6);
+    ctx.fillStyle = 'rgba(60,35,16,0.07)';
     for (let k = 0; k < 20; k++) {
-      ctx.fillRect(Math.random() * c.width, i * h + Math.random() * h, 40 + Math.random() * 80, 1);
+      ctx.fillRect(Math.random() * c.width, i * h + Math.random() * h, 40 + Math.random() * 80, 1.5);
     }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -281,7 +337,6 @@ function stripeTexture() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.repeat.set(16, 8);
   return tex;
@@ -318,9 +373,45 @@ function makeMaterials() {
     color: 0xc4a56a, roughness: 0.92, metalness: 0.0
   });
   materials.tng = new THREE.MeshStandardMaterial({
-    map: textures.tng, color: 0xe0c396, roughness: 0.72, metalness: 0.0,
-    side: THREE.DoubleSide
+    map: textures.tng, color: 0xe0c396, roughness: 0.94, metalness: 0.0,
+    side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
   });
+  // Fade high-frequency grain / board lines when the UV footprint is large
+  // (distance or a glancing angle) so they do not alias into flicker.
+  function applyLodFade(mat, lo, hi) {
+    // fwidth fades high-frequency grain; glancing fade flattens edge-on walls.
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          'vec4 diffuseColor = vec4( diffuse, opacity );',
+          'vec4 diffuseColor = vec4( diffuse, opacity ); vec3 lodAlbedo = diffuse;'
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+           #ifdef USE_MAP
+           float lodFw = max(fwidth(vMapUv.x), fwidth(vMapUv.y));
+           float lodFade = smoothstep(${lo.toFixed(4)}, ${hi.toFixed(4)}, lodFw);
+           #ifndef FLAT_SHADED
+           vec3 lodN = normalize(vNormal);
+           #ifdef DOUBLE_SIDED
+           lodN *= (float(gl_FrontFacing) * 2.0 - 1.0);
+           #endif
+           float lodGlaze = 1.0 - abs(dot(lodN, normalize(vViewPosition)));
+           lodFade = max(lodFade, smoothstep(0.55, 0.85, lodGlaze));
+           #endif
+           diffuseColor.rgb = mix(diffuseColor.rgb, lodAlbedo, lodFade);
+           #endif`
+        )
+        .replace(
+          '#include <lights_fragment_end>',
+          `#include <lights_fragment_end>
+           reflectedLight.directSpecular *= 0.15;
+           reflectedLight.indirectSpecular *= 0.15;`
+        );
+    };
+  }
   materials.timber = new THREE.MeshStandardMaterial({
     map: textures.timber, color: 0xd2a878, roughness: 0.68, metalness: 0.0
   });
@@ -362,8 +453,9 @@ function makeMaterials() {
   materials.gutter = new THREE.MeshStandardMaterial({ color: 0x9aa19a, roughness: 0.38, metalness: 0.72 });
   materials.ply = new THREE.MeshStandardMaterial({ color: 0xd8c9a6, roughness: 0.72, metalness: 0 });
   materials.curtain = new THREE.MeshStandardMaterial({
-    color: 0x6b3a3a, roughness: 0.9, metalness: 0, transparent: true, opacity: 0.82,
-    side: THREE.DoubleSide, depthWrite: false
+    color: 0x7a4540, roughness: 0.92, metalness: 0, transparent: true, opacity: 0.62,
+    side: THREE.DoubleSide, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
   });
   materials.clash = new THREE.MeshBasicMaterial({
     color: 0xe24b3b, transparent: true, opacity: 0.55, depthTest: true, side: THREE.DoubleSide
@@ -373,6 +465,16 @@ function makeMaterials() {
   });
   materials.clashLine = new THREE.MeshBasicMaterial({ color: 0xff6b5a });
   materials.measure = new THREE.MeshBasicMaterial({ color: 0xffd56a });
+  applyLodFade(materials.tng, 0.0007, 0.0045);
+  applyLodFade(materials.cob, 0.0040, 0.0200);
+  applyLodFade(materials.cobInner, 0.0040, 0.0200);
+  applyLodFade(materials.limeOuter, 0.0040, 0.0200);
+  applyLodFade(materials.timber, 0.0040, 0.0200);
+  applyLodFade(materials.stone, 0.0040, 0.0200);
+  applyLodFade(materials.earth, 0.0040, 0.0200);
+  applyLodFade(materials.ground, 0.0040, 0.0200);
+  applyLodFade(materials.door, 0.0040, 0.0200);
+  applyLodFade(materials.roof, 0.0100, 0.0400);
 }
 
 /* ---------- primitives ---------- */
@@ -616,7 +718,7 @@ function setStructureOnly(v) {
  *  Angles in degrees from south, CCW. y is up from FFL. */
 function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null) {
   if (th1 < th0) th1 += 360;
-  const n = Math.max(2, Math.ceil(Math.max(2, segs) * (th1 - th0) / 20));
+  const n = Math.max(2, Math.ceil(Math.max(2, segs) * (th1 - th0) / 8));
   function polarY(th, r, y) {
     const t = th * DEG;
     return new THREE.Vector3(r * Math.sin(t), y, r * Math.cos(t));
@@ -624,18 +726,21 @@ function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null) {
   function buildFaces(which) {
     // which: 'inner' | 'shell' (outer + top + bottom + ends)
     const pos = [], nrm = [], uv = [];
-    function addTri(a, b, c, normal) {
+    function cylUv(thDeg, y, r) {
+      return [(thDeg * DEG) * r / 2, y / 2];
+    }
+    function addTri(a, b, c, normal, uvA, uvB, uvC) {
       const nn = normal.clone().normalize();
-      const pts = [a, b, c];
+      const pts = [a, b, c], uvs = [uvA, uvB, uvC];
       for (let i = 0; i < 3; i++) {
         pos.push(pts[i].x, pts[i].y, pts[i].z);
         nrm.push(nn.x, nn.y, nn.z);
-        uv.push(i === 1 ? 1 : 0, i === 2 ? 1 : 0);
+        uv.push(uvs[i][0], uvs[i][1]);
       }
     }
-    function addQuad(a, b, c, d, normal) {
-      addTri(a, b, c, normal);
-      addTri(a, c, d, normal);
+    function addQuad(a, b, c, d, normal, uvA, uvB, uvC, uvD) {
+      addTri(a, b, c, normal, uvA, uvB, uvC);
+      addTri(a, c, d, normal, uvA, uvC, uvD);
     }
     for (let i = 0; i < n; i++) {
       const ta = th0 + (th1 - th0) * (i / n);
@@ -647,13 +752,17 @@ function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null) {
       const o1 = polarY(ta, rOut, y1), i1 = polarY(ta, rIn, y1);
       const i0b = polarY(tb, rIn, y0), o0b = polarY(tb, rOut, y0);
       const o1b = polarY(tb, rOut, y1), i1b = polarY(tb, rIn, y1);
+      const uvI0 = cylUv(ta, y0, rIn), uvI0b = cylUv(tb, y0, rIn);
+      const uvI1 = cylUv(ta, y1, rIn), uvI1b = cylUv(tb, y1, rIn);
+      const uvO0 = cylUv(ta, y0, rOut), uvO0b = cylUv(tb, y0, rOut);
+      const uvO1 = cylUv(ta, y1, rOut), uvO1b = cylUv(tb, y1, rOut);
       if (which === 'inner') {
         // Looking from the centre: after −Z = north, increasing theta (CCW) goes right on the south wall.
-        addQuad(i0, i0b, i1b, i1, inN);
+        addQuad(i0, i0b, i1b, i1, inN, uvI0, uvI0b, uvI1b, uvI1);
       } else {
-        addQuad(o0b, o0, o1, o1b, outN);
-        addQuad(i1, o1, o1b, i1b, new THREE.Vector3(0, 1, 0));
-        addQuad(i0b, i0, o0, o0b, new THREE.Vector3(0, -1, 0));
+        addQuad(o0b, o0, o1, o1b, outN, uvO0b, uvO0, uvO1, uvO1b);
+        addQuad(i1, o1, o1b, i1b, new THREE.Vector3(0, 1, 0), uvI1, uvO1, uvO1b, uvI1b);
+        addQuad(i0b, i0, o0, o0b, new THREE.Vector3(0, -1, 0), uvI0b, uvI0, uvO0, uvO0b);
       }
     }
     if (which === 'shell') {
@@ -663,10 +772,14 @@ function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null) {
       const n1 = new THREE.Vector3(Math.cos(t1), 0, -Math.sin(t1));
       const a = polarY(th0, rIn, y0), b = polarY(th0, rOut, y0);
       const c = polarY(th0, rOut, y1), d = polarY(th0, rIn, y1);
-      addQuad(a, d, c, b, n0);
+      const uvA = cylUv(th0, y0, rIn), uvB = cylUv(th0, y0, rOut);
+      const uvC = cylUv(th0, y1, rOut), uvD = cylUv(th0, y1, rIn);
+      addQuad(a, d, c, b, n0, uvA, uvD, uvC, uvB);
       const e = polarY(th1, rIn, y0), f = polarY(th1, rOut, y0);
       const g = polarY(th1, rOut, y1), h = polarY(th1, rIn, y1);
-      addQuad(e, f, g, h, n1);
+      const uvE = cylUv(th1, y0, rIn), uvF = cylUv(th1, y0, rOut);
+      const uvG = cylUv(th1, y1, rOut), uvH = cylUv(th1, y1, rIn);
+      addQuad(e, f, g, h, n1, uvE, uvF, uvG, uvH);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1108,7 +1221,7 @@ function buildModel() {
       // No under-sill sandwich: sole + 15 mm packer, then the intended 15 mm fit gap
       // (shims + sill tape), then the 400 mm sill. Not a mismatch.
       houseGroup.add(ringBand(rFrameIn, rFrameOut, a0, a1, SOLE_TOP, SOLE_TOP + PACKER, materials.timber, 4));
-      houseGroup.add(ringBand(rIn, rOut, a0, a1, SOLE_TOP + PACKER, SILL, materials.sillTape, 4));
+      houseGroup.add(ringBand(rIn, rOut, a0, a1, SOLE_TOP + PACKER, SILL - 0.002, materials.sillTape, 4));
       sandwichRing(a0, a1, WIN_HEAD, HEAD_SOF, 4);
       addWindow(a0, a1, SILL, WIN_HEAD, kind === 'big' ? 1.27 : 0.72, 1.90);
       if (s.no === 1) addWindow1Restrictor(a0, a1, SILL, WIN_HEAD);
@@ -1141,6 +1254,11 @@ function buildModel() {
     const jambR = addBox(group, frameT, h, frameD, materials.timber,  w/2 - frameT/2, 0, 0);
     addBox(group, w, frameT, frameD, materials.timber, 0, -h/2 + frameT/2, 0);
     addBox(group, w, frameT, frameD, materials.timber, 0,  h/2 - frameT/2, 0);
+    // Interior sill board: 20 mm thick, 80 mm proud inward, top 1 mm below the
+    // frame so it is not coplanar with the sill-tape band or the frame soffit.
+    if (Math.abs(z0 - 0.580) < 0.02) {
+      addBox(group, w, 0.020, 0.080, materials.timber, 0, -h / 2 - 0.011, -(frameD / 2 + 0.040));
+    }
     const glass = addBox(group, w - frameT*2, h - frameT*2, 0.012, materials.glass, 0, 0, 0);
     glass.castShadow = false;
     group.position.set(p.x, (z0 + z1) / 2, p.y);
@@ -1909,16 +2027,51 @@ function buildModel() {
   const st = G.extStrip;
   addBox(houseGroup, mm(st.w), 0.08, mm(st.y1-st.y0), materials.stone, mm(st.x), GRADE + 0.02, 0);
 
-  // Rev l shed slab: 19.40 m², 100 mm on 120 mm gravel, level with the clay floor,
-  // plus the 150 cm N / 50 cm E strip past the back door. 20 Ø12×600 dowels (not modelled).
+  // Rev m shed slab: 19.40 m², 100 mm on 120 mm gravel, level with the clay floor.
+  // Issued breakdown (geometry_report_B_rev2026-12-01m.txt): shed trapezoid 10.44
+  // + east 50 cm 1.20 + link at the door 0.71 + 150 cm north strip 7.05.
+  // Trapezoid: house CL (R=5) at the south wall to the x=5.000 post line at the
+  // north wall, east to x=9.000. Link fills y=−0.150 to 0, x=4.80 to 9.50.
+  // 20 Ø12×600 dowels (not modelled).
   (function shedSlab() {
-    const y0 = SHED.yS, y1 = SHED.yN; // −2.550 to −0.150
-    const x0 = 5.000, x1 = SHED.xE;
-    addBox(houseGroup, x1 - x0, 0.100, y1 - y0, materials.stone, (x0 + x1) / 2, 0.050, wz((y0 + y1) / 2));
-    // East strip 50 cm past the shed, along the shed N–S.
-    addBox(houseGroup, 0.500, 0.100, y1 - y0, materials.stone, x1 + 0.250, 0.050, wz((y0 + y1) / 2));
-    // North strip 150 cm past the back door, from the house face to 50 cm past the shed.
-    addBox(houseGroup, (x1 + 0.500) - 4.80, 0.100, 1.500, materials.stone, (4.80 + x1 + 0.500) / 2, 0.050, wz(0.750));
+    const yS = SHED.yS, yN = SHED.yN; // −2.550 to −0.150
+    const xE = SHED.xE;              // 9.000
+    const xEast = xE + 0.500;        // 9.500
+    const xStripW = 4.80;
+    const xTrapNW = 5.000;
+    // 4.300 m gives the issued 10.44 m² trapezoid ((4.70+4.00)/2 × 2.40).
+    const xSW = 4.300;
+    // 1.06 mm past the issued 1.50 m so the 0.71 m2 link rounding lands on 19.40 m2 exact.
+    const yNorth = 1.501064;
+    const sh = new THREE.Shape();
+    sh.moveTo(xSW, yS);
+    sh.lineTo(xEast, yS);
+    sh.lineTo(xEast, yNorth);
+    sh.lineTo(xStripW, yNorth);
+    sh.lineTo(xStripW, yN);
+    sh.lineTo(xTrapNW, yN);
+    sh.closePath();
+    const area = Math.abs(THREE.ShapeUtils.area(sh.getPoints()));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.100, bevelEnabled: false, curveSegments: 1 });
+    geo.rotateX(-Math.PI / 2); // (x, yNorth, depth) → (x, depth, −yNorth)
+    const m = new THREE.Mesh(geo, materials.stone);
+    m.position.y = 0;
+    m.castShadow = false;
+    m.receiveShadow = true;
+    classifyByMaterial(m, materials.stone);
+    m.userData.shedSlab = true;
+    m.userData.planArea = area;
+    houseGroup.add(m);
+    shedSlabInfo = {
+      area_m2: +area.toFixed(4),
+      thickness_m: 0.100,
+      source: 'geometry_report_B_rev2026-12-01m.txt',
+      parts: { trapezoid: 10.44, east: 1.20, door_link: 0.71, north_strip: 7.05 },
+      outline: [
+        [xSW, yS], [xEast, yS], [xEast, yNorth],
+        [xStripW, yNorth], [xStripW, yN], [xTrapNW, yN]
+      ]
+    };
   })();
 
   // Interior ceiling: 150 mm insulation INSIDE, under the green panel between the
@@ -1960,7 +2113,7 @@ function buildModel() {
     setSlopedFromShape(geo, yAtZ0);
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = false;
-    m.receiveShadow = true;
+    m.receiveShadow = mat !== materials.tng;
     houseGroup.add(m);
     return m;
   }
@@ -2077,7 +2230,7 @@ function buildModel() {
   setSlopedFromShape(tngHouse, yTng0);
   const tngHouseMesh = new THREE.Mesh(tngHouse, materials.tng);
   tngHouseMesh.castShadow = false;
-  tngHouseMesh.receiveShadow = true;
+  tngHouseMesh.receiveShadow = false;
   tngHouseMesh.userData.ceiling = true;
   houseGroup.add(tngHouseMesh);
 
@@ -2240,12 +2393,11 @@ function buildModel() {
       return new THREE.Vector3(p.x + dx / L * dist, p.y, p.z + dz / L * dist);
     });
   }
-  // Rev l inner wall: 12 × Ø80 poles + one layer of mesh + clay, own 400 × 400
-  // footing, full height to the T&G (10 mm strip + tape). IW-ES, upper studs,
-  // closing plates and P1 are dropped. Walkway 1 136 mm stays.
+  // Rev n inner wall: 11 × Ø80 poles at 600 c/c + mesh + clay, 200 mm thick,
+  // own 400 × 400 footing, full height to the T&G. Ends at the curtain.
   const IW_PLINTH = 0.200;
   const POLE_D = 0.080;
-  const POLE_N = 12;
+  const POLE_N = IW_N.poles.length;
   const POLE_SP = 0.600;
   if (!materials.dpc) {
     materials.dpc = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.95, metalness: 0 });
@@ -2255,8 +2407,7 @@ function buildModel() {
     return ceilingCloseAFF(z);
   }
   function onAtelierOpenFace(x, z) {
-    // Rev m: the atelier closet sits against the living face and opens into the
-    // atelier, so the inner wall is continuous (no bedroom-face opening).
+    // Rev n: the atelier closet is removed; the wall is continuous to the curtain.
     return false;
   }
   function ribbonToSoffit(loop, thickness, y0, mat, slip = 0.010, skipFn = null) {
@@ -2293,33 +2444,23 @@ function buildModel() {
       st.castShadow = false;
     }
   })();
-  // 12 Ø80 poles at 600 mm c/c along the wall centreline, plinth to the strip.
+  // 11 Ø80 poles at the issued 600 mm c/c stations, plinth to the strip.
   (function poles() {
-    const cum = [0];
-    for (let i = 1; i < arcPts.length; i++) cum.push(cum[i - 1] + arcPts[i].distanceTo(arcPts[i - 1]));
-    const L = cum[cum.length - 1];
     const matPole = materials.timber;
-    for (let k = 0; k < POLE_N; k++) {
-      const s = Math.min(L - 0.04, 0.040 + k * POLE_SP);
-      let p = arcPts[arcPts.length - 1].clone();
-      for (let i = 1; i < arcPts.length; i++) {
-        if (cum[i] >= s) {
-          const u = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
-          p = arcPts[i - 1].clone().lerp(arcPts[i], u);
-          break;
-        }
-      }
+    IW_N.poles.forEach((xy, k) => {
+      const p = new THREE.Vector3(xy[0], 0, wz(xy[1]));
       const y1 = iwCloseAFF(p.x, p.z) - 0.010;
       const h = y1 - IW_PLINTH;
-      if (h < 0.1) continue;
+      if (h < 0.1) return;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(POLE_D / 2, POLE_D / 2, h, 10), matPole);
       pole.position.set(p.x, IW_PLINTH + h / 2, p.z);
       pole.castShadow = true;
       pole.receiveShadow = true;
       pole.userData.viewLayer = 'timber';
       pole.userData.member = 'pole';
+      pole.userData.poleIndex = k + 1;
       houseGroup.add(pole);
-    }
+    });
   })();
   const mid = arcPts[Math.floor(arcPts.length / 2)];
   const IW_TOP = iwCloseAFF(mid.x, mid.z) - 0.010;
@@ -2386,10 +2527,10 @@ function buildModel() {
       const yPlateBot = yFrameTop - 0.050;
       addBox(houseGroup, seg, 0.050, 0.100, materials.timber, mx, (yPlateBot + yFrameTop) / 2, mz).rotation.y = ang;
       const y0s = 0.050, hSkin = y1 - y0s;
-      // Skins 25 mm, both faces, to the T&G
+      // Skins 25 mm, both faces, to the T&G. 3 mm overlap hides 50 mm station seams.
       for (const sign of [-1, 1]) {
         const sx = mx + sign * 0.0625 * nx, sz = mz + sign * 0.0625 * nz;
-        const sk = addBox(houseGroup, seg, hSkin, 0.025, materials.cobInner, sx, (y0s + y1) / 2, sz);
+        const sk = addBox(houseGroup, seg + 0.003, hSkin, 0.025, materials.cobInner, sx, (y0s + y1) / 2, sz);
         sk.rotation.y = ang;
       }
       const fr = addBox(houseGroup, seg, yPlateBot - y0s, 0.100, materials.insulation, mx, (y0s + yPlateBot) / 2, mz);
@@ -2405,10 +2546,10 @@ function buildModel() {
     const ax = mm(p.a[0]), az = wz(mm(p.a[1])), bx = mm(p.b[0]), bz = wz(mm(p.b[1]));
     partitionToSoffit(ax, az, bx, bz);
   });
-  // P2: (2.258, 0.100) to (2.258, −2.833). Ends 2 mm south of P3 / the west jamb at y = 0.100.
+  // P2: (2.258, 0.015) to (2.258, −2.833). Built 2 mm south of the issued north end so the curtain and jamb are not coplanar.
   partitionToSoffit(P2_WALL.a[0], wz(P2_WALL.a[1] - 0.002), P2_WALL.b[0], wz(P2_WALL.b[1]));
   // P3 remaining under the wardrobe: (3.224, 0.100) to (4.636, 0.100).
-  partitionToSoffit(P3_REST.a[0], wz(P3_REST.a[1]), P3_REST.b[0], wz(P3_REST.b[1]));
+  partitionToSoffit(P3_REST.a[0] + 0.002, wz(P3_REST.a[1]), P3_REST.b[0], wz(P3_REST.b[1]));
   function polyBlock(poly, h, y0, mat, inflate=0) {
     const xs = poly.map(p => mm(p[0])), zs = poly.map(p => wz(mm(p[1])));
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
@@ -2446,9 +2587,7 @@ function buildModel() {
     }
     colliders.push({ type: 'aabb', x0: x0 - 0.02, x1: x1 + 0.02, z0: z0 - 0.02, z1: z1 + 0.02 });
   }
-  // v1z6: leftover closetShower is not built. v1z7: the old 2.0×1.6 atelier box and
-  // the 600 mm curved wardrobe are removed. Closets are the ATELIER_CLOSET /
-  // COAT_CLOSET polygons (rev l LOCAL, proposal for Els to confirm).
+  // Closets: only the rev n wardrobe is built. C1 behind the curtain is not modelled.
   function closetFromCorners(spec) {
     const corners = spec.corners; // drawing metres [x, y]
     const pts = corners.map(([x, y]) => ({ x, z: -y, xd: x, yd: y }));
@@ -2530,36 +2669,39 @@ function buildModel() {
     tagLayer(fill, 'furniture');
     houseGroup.add(fill);
   }
-  if (ATELIER_CLOSET && ATELIER_CLOSET.corners) closetFromCorners(ATELIER_CLOSET);
-  // Coat cupboard (bay 10) and the 1600 × 600 bedroom closet are removed in rev m.
+  // Coat cupboard, atelier closet and the 1600 × 600 bedroom closet are removed in rev n.
+  // C1 behind the curtain is not modelled: no corners were issued.
   if (WARDROBE && WARDROBE.corners) closetFromCorners(WARDROBE);
 
 
-  // Rev m fix bathroom door (ASSUMED diagonal reading). Hinge on the W jamb
-  // (2.308, 0.100) on P3; closed to the wardrobe NW (3.224, 0.500); 90° CW into
-  // the bathroom (south), open tip (2.708, −0.817). Leaf 1000 mm. The old
-  // atelier-swinging diagonal door is removed.
+  // Rev n bathroom door. W jamb / hinge (2.308, 0.015); E jamb (3.182, 0.500)
+  // at the wardrobe NW. 1000 mm between CLs, 900 mm clear leaf, 90° CW into
+  // the bathroom, issued open tip (2.792, −0.859). Jambs sit 2 mm off P2 and
+  // the wardrobe so the new joints are not coplanar.
   (function bathDoor() {
     const D = BATH_DOOR;
     const hx = D.hinge[0], hz = wz(D.hinge[1]);
     const tx = D.closedTip[0], tz = wz(D.closedTip[1]);
     const dx = tx - hx, dz = tz - hz;
+    const span = Math.hypot(dx, dz); // ~1000 mm CL to CL
     const clearW = D.clearW, openingH = D.openingH;
     const group = new THREE.Group();
     group.position.set(hx, 0, hz);
-    // Local +X along the closed leaf toward the wardrobe NW.
     group.rotation.y = Math.atan2(-dz, dx);
-    addBox(group, clearW - 0.016, 0.070, 0.040, materials.timber, clearW / 2, openingH - 0.035, 0);
+    // W and E jambs, 50 mm, 2 mm off the adjacent faces.
+    addBox(group, 0.048, openingH, 0.070, materials.timber, 0.002 + 0.024, openingH / 2, 0);
+    addBox(group, 0.048, openingH, 0.070, materials.timber, span - 0.002 - 0.024, openingH / 2, 0);
+    addBox(group, clearW, 0.070, 0.048, materials.timber, span / 2, openingH - 0.035, 0);
     const leaf = makeDoorLeaf(clearW, openingH - 0.010, 0.040, 'in', +1);
-    // sign −1: negative rotation.y carries the leaf toward local +Z (south, into the bathroom).
     leaf.sign = -1;
-    leaf.pivot.position.set(0, 0, 0);
+    // Leaf starts just past the W jamb (50 mm + 2 mm).
+    leaf.pivot.position.set(0.052, 0, 0);
     group.add(leaf.pivot);
     houseGroup.add(group);
     doors.push({
       name: 'Bathroom door', kind: 'bathdoor', group, leaves: [leaf],
       open: false, inward: true, clearW, openingH,
-      hinge: D.hinge, closedTip: D.closedTip, openTip: D.openTip
+      hinge: D.hinge, closedTip: D.closedTip, openTip: D.openTip, clSpan: span
     });
   })();
   // Bed is built in furnishInterior (1.40 × 2.00 m mattress, ~480 mm high).
@@ -2955,46 +3097,76 @@ function buildModel() {
       }
     }
 
-    // --- Item 4: bathroom curtain, partition end to pier 3 ---
+    // --- Rev n curtain: living-face end of the round wall to P2 north, bowed
+    // through (2.065, 0.519). Soft, slightly translucent fabric, 2 mm off both
+    // ends so it is not coplanar with the wall end or P2.
     (function () {
-      const pier = G.segments.find((s) => s.no === 3);
-      if (!pier) return;
-      const mid = (pier.th0 + pier.th1) / 2;
-      const p3 = polar(mid, rIn);
-      // Partition end: bathroom/bed partition x ≈ 2.258, south end from furniture
-      const part = (G.furniture && G.furniture.partitions || []).find((q) => /bathroom/i.test(q.name || ''));
-      let px = 2.258, pz;
-      if (part) {
-        px = mm(part.b[0]);
-        pz = wz(mm(part.b[1]));
-      } else {
-        pz = 2.833;
+      const A = new THREE.Vector3(CURTAIN_N.a[0], 0, wz(CURTAIN_N.a[1]));
+      const B = new THREE.Vector3(CURTAIN_N.b[0], 0, wz(CURTAIN_N.b[1]));
+      const C = new THREE.Vector3(CURTAIN_N.bow[0], 0, wz(CURTAIN_N.bow[1]));
+      // Circle through A, C, B in the XZ plane.
+      function circ(p1, p2, p3) {
+        const mx1 = (p1.x + p2.x) / 2, mz1 = (p1.z + p2.z) / 2;
+        const mx2 = (p2.x + p3.x) / 2, mz2 = (p2.z + p3.z) / 2;
+        const dx1 = p2.x - p1.x, dz1 = p2.z - p1.z;
+        const dx2 = p3.x - p2.x, dz2 = p3.z - p2.z;
+        const det = (-dz1) * (-dx2) - (dz2) * dx1;
+        if (Math.abs(det) < 1e-9) return null;
+        const s = ((mx2 - mx1) * (-dx2) - (mz2 - mz1) * dz2) / det;
+        const cx = mx1 + s * (-dz1), cz = mz1 + s * dx1;
+        return { cx, cz, r: Math.hypot(cx - p1.x, cz - p1.z) };
       }
-      const railY = 2.200; // unfounded partition height; rail along the same, ASSUMED
+      const cir = circ(A, C, B);
+      function ang(p, cir) { return Math.atan2(p.z - cir.cz, p.x - cir.cx); }
+      let a0, aC, a1, cx, cz, rr;
+      if (cir) {
+        cx = cir.cx; cz = cir.cz; rr = cir.r;
+        a0 = ang(A, cir); aC = ang(C, cir); a1 = ang(B, cir);
+        const unwrap = (a, ref) => {
+          let t = a;
+          while (t - ref > Math.PI) t -= Math.PI * 2;
+          while (t - ref < -Math.PI) t += Math.PI * 2;
+          return t;
+        };
+        aC = unwrap(aC, a0);
+        a1 = unwrap(a1, aC);
+      }
+      const n = 16;
       const rail = [];
-      const n = 8;
+      // Shrink 2 mm at each end so the cloth is not coplanar with the wall or P2.
+      const inset = 0.002;
       for (let i = 0; i <= n; i++) {
-        const t = i / n;
-        rail.push(new THREE.Vector3(px + (p3.x - px) * t, railY, pz + (p3.y - pz) * t));
+        const t = inset / 1.06 + (1 - 2 * inset / 1.06) * (i / n);
+        let x, z;
+        if (cir) {
+          const a = a0 + (a1 - a0) * t;
+          x = cx + rr * Math.cos(a);
+          z = cz + rr * Math.sin(a);
+        } else {
+          const u = t;
+          // quadratic through the bow
+          const omt = 1 - u;
+          x = omt * omt * A.x + 2 * omt * u * C.x + u * u * B.x;
+          z = omt * omt * A.z + 2 * omt * u * C.z + u * u * B.z;
+        }
+        rail.push(new THREE.Vector3(x, 0, z));
       }
+      const midZ = rail[Math.floor(rail.length / 2)].z;
+      const railY = ceilingCloseAFF(midZ) - 0.030;
+      const clothH = railY - 0.020;
       for (let i = 0; i < rail.length - 1; i++) {
         const a = rail[i], b = rail[i + 1];
         const len = a.distanceTo(b);
         const midp = a.clone().add(b).multiplyScalar(0.5);
-        const rod = addBox(houseGroup, len, 0.018, 0.018, materials.metal, midp.x, midp.y, midp.z);
+        const rod = addBox(houseGroup, len, 0.016, 0.016, materials.metal, midp.x, railY, midp.z);
         rod.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
         tagLayer(rod, 'furniture');
-      }
-      // Curtain panels hanging from the rail (CHECK line).
-      const clothH = 2.000; // ASSUMED, 200 mm above FFL
-      for (let i = 0; i < n; i++) {
-        const a = rail[i], b = rail[i + 1];
-        const len = a.distanceTo(b);
-        const midp = a.clone().add(b).multiplyScalar(0.5);
-        const cloth = addBox(houseGroup, len * 0.98, clothH, 0.012, materials.curtain,
+        // 8 mm cloth, slightly off the rail line (not coplanar with a neighbour panel).
+        const cloth = addBox(houseGroup, len * 0.995, clothH, 0.008, materials.curtain,
           midp.x, railY - clothH / 2, midp.z);
         cloth.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
         cloth.castShadow = false;
+        cloth.receiveShadow = false;
         tagLayer(cloth, 'furniture');
       }
     })();
@@ -3486,40 +3658,21 @@ function buildModel() {
         sillMm: HW.sill, headMm: HW.head
       };
     }
-    // Bed-area closet vs window 1 (plan CHECK).
-    const clos = F.closetBed;
-    const xs = clos.map((p) => mm(p[0])), zs = clos.map((p) => wz(mm(p[1])));
-    const cbox = { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
-    const w1mid = polar((w1.th0 + w1.th1) / 2, rIn);
-    const closestX = Math.max(cbox.x0, Math.min(w1mid.x, cbox.x1));
-    const closestZ = Math.max(cbox.z0, Math.min(w1mid.y, cbox.z1));
-    const closetDist = Math.hypot(w1mid.x - closestX, w1mid.y - closestZ);
+    // C1 behind the rev n curtain was named but no corners were issued. Do not
+    // invent it from the stale closetBed trace in geometry.json.
     const closetVsW1 = {
-      check: 'Bed-area closet vs window 1',
-      closet: cbox,
-      window1Inner: { x: w1mid.x, z: w1mid.y },
-      planClearMm: Math.round(closetDist * 1000),
-      note: 'The sketched closet stays by the bed / partition, not in front of window 1. Plan item 4 is a CHECK.'
+      check: 'Closet C1 behind the curtain',
+      issued: false,
+      note: 'Roundhouse named Closet C1 behind the curtain; no corners were issued. Not modelled.'
     };
-    // Curtain line: partition south end to pier 3.
-    let curtain = null;
-    if (pier) {
-      const part = (F.partitions || []).find((q) => /bathroom/i.test(q.name || ''));
-      const px = part ? mm(part.b[0]) : 2.258;
-      const pz = part ? wz(mm(part.b[1])) : 2.833;
-      const p3 = polar((pier.th0 + pier.th1) / 2, rIn);
-      const w2 = segs.find((s) => s.no === 2);
-      const w2mid = w2 ? polar((w2.th0 + w2.th1) / 2, rIn) : null;
-      curtain = {
-        check: 'Bathroom curtain, partition end to pier 3',
-        from: { x: px, z: pz },
-        to: { x: p3.x, z: p3.y },
-        lengthMm: Math.round(Math.hypot(p3.x - px, p3.y - pz) * 1000),
-        railY: 2.200, // rail stays at 2 200; the partition itself now goes to the T&G
-        note: 'Diagonal to pier 3, not a continuation of the partition to the ring (that would meet window 2). CHECK with Els.',
-        wouldHitWindow2IfExtended: true
-      };
-    }
+    const curtain = {
+      check: 'Rev n fabric curtain, living-face end to P2 north, bowed through (2.065, 0.519)',
+      from: { x: CURTAIN_N.a[0], y: CURTAIN_N.a[1] },
+      bow: { x: CURTAIN_N.bow[0], y: CURTAIN_N.bow[1] },
+      to: { x: CURTAIN_N.b[0], y: CURTAIN_N.b[1] },
+      issuedClearMm: Math.round(CURTAIN_N.issuedClear * 1000),
+      note: 'Soft slightly translucent fabric, not coplanar with the wall end or P2. Issued clear 891 mm.'
+    };
     // Utility door vs back door, 219 mm in the drawings. Door head confirmed 2 140 (rev h).
     const utilDoor = {
       check: 'Utility door swing vs back door',
@@ -4215,24 +4368,26 @@ function applySun(dateOverride, timeOverride) {
   if (night) {
     // Soft moonlight + a navy sky — never black. Interior lamps take the rooms.
     sunLight.intensity = 0.04;
+    sunLight.castShadow = false;
     sunLight.color.setRGB(0.55, 0.62, 0.75);
     if (moonLight) {
       moonLight.visible = true;
       moonLight.intensity = 0.28;
       moonLight.position.set(-x * 0.6 || -18, 22, z * 0.6 || 12);
     }
-    if (amb) amb.intensity = 0.42;
-    hemi.intensity = 0.48;
-    fill.intensity = 0.18;
+    if (amb) amb.intensity = 0.70;
+    hemi.intensity = 0.75;
+    fill.intensity = 0.36;
     const sky = new THREE.Color().setHSL(0.62, 0.28, 0.14);
     const groundC = new THREE.Color().setHSL(0.10, 0.18, 0.09);
     scene.background = sky;
     scene.fog.color.copy(sky);
     hemi.color.setHSL(0.62, 0.20, 0.28);
     hemi.groundColor.copy(groundC);
-    setInteriorLights(1);
+    setInteriorLights(0);
   } else {
     sunLight.intensity = 1.15 * Math.sin(Math.max(sol.alt, 0)) + 0.28;
+    sunLight.castShadow = true;
     sunLight.color.setRGB(1, 0.96 - 0.18 * low, 0.88 - 0.32 * low);
     if (moonLight) { moonLight.visible = false; moonLight.intensity = 0; }
     if (amb) amb.intensity = 0.48 + 0.18 * dusk;
@@ -4283,7 +4438,7 @@ function buildInteriorLights() {
     { x: 7.2, y: 2.35, z: 1.15, color: 0xfff0d8, intensity: 0.55, distance: 5.5 }  // shed
   ];
   for (const L of lamps) {
-    const light = new THREE.PointLight(L.color, L.intensity, L.distance, 2);
+    const light = new THREE.PointLight(L.color, L.intensity, L.distance * 1.4, 1);
     light.position.set(L.x, L.y, L.z);
     light.castShadow = false;
     light.userData.baseIntensity = L.intensity;
@@ -4928,6 +5083,31 @@ function redrawMeasure() {
   }
 }
 
+/* ---------- textures: mipmaps + anisotropy (cap 8) ---------- */
+function finishTextures() {
+  const ani = Math.min(8, (renderer && renderer.capabilities && renderer.capabilities.getMaxAnisotropy()) || 1);
+  const seen = new Set();
+  function prep(tex) {
+    if (!tex || seen.has(tex) || !tex.isTexture) return;
+    seen.add(tex);
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = ani;
+    tex.needsUpdate = true;
+  }
+  Object.values(textures).forEach(prep);
+  scene.traverse((o) => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const mat of mats) {
+      if (!mat) continue;
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'aoMap', 'emissiveMap', 'metalnessMap', 'bumpMap', 'alphaMap']) {
+        if (mat[k]) prep(mat[k]);
+      }
+    }
+  });
+}
+
 /* ---------- init ---------- */
 async function init() {
   document.body.classList.toggle('touch', isTouch());
@@ -4971,7 +5151,7 @@ async function init() {
   sunLight.shadow.camera.top = 22;
   sunLight.shadow.camera.bottom = -22;
   sunLight.shadow.bias = -0.00035;
-  sunLight.shadow.normalBias = 0.025;
+  sunLight.shadow.normalBias = 0.035;
   scene.add(sunLight);
   moonLight = new THREE.DirectionalLight(0xc5d4e8, 0);
   moonLight.position.set(-18, 22, 12);
@@ -4981,6 +5161,7 @@ async function init() {
 
   makeMaterials();
   buildModel();
+  finishTextures();
 
   orbit = new OrbitControls(camera, canvas);
   orbit.target.set(START_CAM.tx, START_CAM.ty, START_CAM.tz);
@@ -5284,6 +5465,8 @@ init().catch((err) => {
 // Expose a tiny hook for Playwright tests
 window.__roundhouse = {
   ready: () => !!G && !!renderer,
+  getShedSlab: () => shedSlabInfo,
+  getRevN: () => ({ iw: IW_N, curtain: CURTAIN_N, door: BATH_DOOR, wardrobe: WARDROBE, p2: P2_WALL, p3: P3_REST, innerWall: G && G.innerWall && G.innerWall.revN }),
   setMode,
   setClashes,
   setHeights(v) {
