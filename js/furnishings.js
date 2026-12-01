@@ -304,7 +304,7 @@ export const VIEW_CAMS = {
     cam: { x: 5.6, y: 1.55, z: 0.6, tx: 8.4, ty: 2.0, tz: 2.0 }
   },
   'kitchen-peninsula': {
-    label: 'L kitchen (3 500 × 600, hob return)',
+    label: 'L kitchen (2 500 × 600, hob return)',
     cam: { x: 2.0, y: 2.3, z: -0.7, tx: -0.7, ty: 0.9, tz: -3.8 }
   },
   'inner-wall': {

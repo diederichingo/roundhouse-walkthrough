@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#1b1916">
-  <meta name="rh-version" content="1z5">
+  <meta name="rh-version" content="1z6">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <title>Els’s roundhouse — Option B walkthrough · v1z5</title>
+  <title>Els’s roundhouse — Option B walkthrough · v1z6</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=1z5">
+  <link rel="stylesheet" href="css/style.css?v=1z6">
   <script>
   (function () {
-    var EXPECTED = '1z5';
+    var EXPECTED = '1z6';
     try {
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.getRegistrations().then(function (rs) {
@@ -50,7 +50,7 @@
         <h1>Els’s roundhouse, Penamacor
           <span>Option B walkthrough · not for construction</span>
         </h1>
-        <span id="verBadge" class="ver-badge" title="Walkthrough version">v1z5</span>
+        <span id="verBadge" class="ver-badge" title="Walkthrough version">v1z6</span>
       </div>
       <div class="modes" role="group" aria-label="View mode">
         <button id="btnOrbit" aria-pressed="true">Orbit</button>
@@ -66,6 +66,7 @@
         <button class="tool clash" id="btnClash" aria-pressed="false">Clashes</button>
         <button class="tool" id="btnHeights" aria-pressed="false">Heights</button>
         <button class="tool" id="btnMeasure" aria-pressed="false">Tape</button>
+        <button class="tool" id="btnTime" aria-pressed="false" aria-expanded="false" aria-controls="timeMenu" aria-haspopup="true">Time</button>
       </div>
       <div class="look-controls">
         <div class="look-mode" role="group" aria-label="Look mode">
@@ -81,6 +82,25 @@
       </div>
     </header>
     <button id="togglePanel" aria-label="Toggle panel">i</button>
+    <div id="timeMenu" hidden>
+      <div class="time-row">
+        <span class="time-lab">Season</span>
+        <div class="time-seg" role="group" aria-label="Season">
+          <button type="button" data-season="summer" aria-pressed="true">Summer</button>
+          <button type="button" data-season="winter" aria-pressed="false">Winter</button>
+        </div>
+      </div>
+      <div class="time-row">
+        <span class="time-lab">Time of day</span>
+        <div class="time-seg time-seg-4" role="group" aria-label="Time of day">
+          <button type="button" data-period="morning" aria-pressed="false">Morning</button>
+          <button type="button" data-period="midday" aria-pressed="true">Midday</button>
+          <button type="button" data-period="afternoon" aria-pressed="false">Afternoon</button>
+          <button type="button" data-period="night" aria-pressed="false">Night</button>
+        </div>
+      </div>
+      <div id="timeMenuReadout">Midday Summer</div>
+    </div>
     <div id="structLegend" hidden>
       <div class="leg-title">Structure</div>
       <div class="leg-item"><i style="background:#c56a2d"></i>Posts</div>
@@ -97,7 +117,7 @@
       <div class="row">
         <div>
           <label for="sunDate">Date</label>
-          <input id="sunDate" type="date" value="2026-11-25">
+          <input id="sunDate" type="date" value="2026-06-21">
         </div>
         <div>
           <label for="sunTime">Time (Europe/Lisbon)</label>
@@ -107,6 +127,7 @@
       <label for="sunSlider">Time of day</label>
       <input id="sunSlider" type="range" min="0" max="1439" value="840">
       <div id="sunReadout">—</div>
+      <p class="sun-hint">Starts at Midday Summer. The Time button sets Morning, Midday, Afternoon or Night in Summer or Winter. The slider still runs a full-day study.</p>
 
       <p id="raiseNote" class="raise-note">Chosen Option B — 16.5 × 12.4 m roof, 1.5 m east overhang, roof raised 200 mm. Plan rev 2026-11-26j2.</p>
 
@@ -198,6 +219,6 @@
     }
   }
   </script>
-  <script type="module" src="js/app.js?v=1z5"></script>
+  <script type="module" src="js/app.js?v=1z6"></script>
 </body>
 </html>

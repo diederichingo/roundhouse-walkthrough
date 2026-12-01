@@ -1566,7 +1566,8 @@
       "clear_w": 1000,
       "opens": "into the atelier",
       "note": "Slanted door into the atelier; curtain to the bedroom (bay 3 cob pier, as k4)."
-    }
+    },
+    "closetShowerNote": "v1z6: leftover closetShower (x 3.02\u20134.71, y 0.09\u20130.50) is not in rev l and blocked the back-door entry. It is not modelled. The coordinates are kept only as a record. Atelier and coat closet positions are unchanged and provisional (ATELIER_CLOSET / COAT_CLOSET in app.js)."
   },
   "heights": {
     "cover_ffl_south_wall": 3110,
@@ -2255,7 +2256,7 @@
     "x0": -1350.0,
     "x1": -750.0,
     "y_wall": 4700.0,
-    "y0": 1200.0,
+    "y0": 2200.0,
     "x0_ret": -1350.0,
     "x1_ret": -150.0,
     "y0_ret": 4100.0,
@@ -2264,12 +2265,12 @@
     "y0_st": 4100.0,
     "stove": 600.0,
     "width": 600.0,
-    "length": 3500.0,
+    "length": 2500.0,
     "return_mm": 1200.0,
     "assumed_length": false,
-    "sink": "south end of the 3 500 leg",
-    "drain": "sloping pipe under the counter to a sleeve through the N wall, above the plinth (2% fall works; confirmed)",
-    "note": "L kitchen 3 500 \u00d7 600; hob return 1 200 (200 E / 400 W, confirmed) on the N wall under window 15; sink at the far (south) end of the 3 500 leg (Els, confirmed). Sloping drain pipe under the counter to a sleeve through the N wall, above the plinth \u2014 not under the floor, nothing moved. At 2% (1:50): run 3 561 mm from the south end to the inner skin (x = \u22121 050), drop 71 mm; typical trap outlet 540 mm AFF under a 900 mm counter (180 mm bowl + 180 mm trap), sleeve invert 469 mm AFF, about 70 mm above the 400 mm plinth top. If the bowl sits 300 mm in, run 3 261 mm, drop 65 mm, sleeve 475 mm AFF. Hot / cold and gas from the shed (ducts during the build). Biogas pit and pipe sized later, not in this revision."
+    "sink": "south end of the 2 500 leg (moved in v1z6; was the south end of the 3 500 leg)",
+    "drain": "sloping pipe under the counter to a sleeve through the N wall, above the plinth (2% still works on the shortened 2 500 mm leg)",
+    "note": "L kitchen long leg shortened in v1z6 (Tom, 1 Dec 2026) from rev l\u2019s 3 500 to 2 500 \u00d7 600; north-wall end and hob return 1 200 (200 E / 400 W, confirmed) unchanged. Sink stays (rev l shows one at the far south end) and moves to the new south end at y = 2 200. Drain at 2% under the counter to a N-wall sleeve above the plinth still works: run about 2 561 mm from the south end to the inner skin (x = \u22121 050), drop 51 mm; typical trap outlet 540 mm AFF, sleeve invert 489 mm AFF, still above the 400 mm plinth top. If the bowl sits 300 mm in, run 2 261 mm, drop 45 mm, sleeve 495 mm AFF. Rev l\u2019s 3 561 / 71 / 469 figures were for the 3 500 mm leg and no longer apply. Hot / cold and gas from the shed (ducts during the build). Biogas pit and pipe sized later."
   },
   "stove": {
     "x0": -1200.0,

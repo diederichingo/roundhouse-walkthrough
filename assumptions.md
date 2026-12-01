@@ -485,3 +485,61 @@ Tom confirmed the sizes and gave the go on rev l (30 Nov, 22:07 Lisbon). Frame, 
 **Kept from v1z4 / Control:** Stand/Sit, Couch view, joystick look and the Look toggle, outward garden doors, bed 1.40 × 2.00, woman ~40 in leopard print in the bathroom, living room with couch and table only.
 
 **ASSUMED / questions:** leaf 57 mm and the TH-20 rebate (fabricator); closet frames (Els); stove model and clearances; weather-sill drainage; HP-20 deflection (engineer, tight at 88% of L/300); brace stiffness for the 750 mm overhang (engineer); poles-to-T&G construction; LV-K sleeve in the tight cob piece; timber grade C24 / 1.2 kN/m² for the light checks; snow and wind are not an EN 1991 design (engineer). Flitch plates are still not modelled.
+
+
+## v1z6 (1 Dec 2026): flue on the stove, kitchen leg 2 500, Time sun study
+
+Two walkthrough fixes Tom asked for at 00:33 Lisbon, plus a lighting fix after he opened v1z5 on his phone at that time and the scene was almost black. Rev l drawings and the plan in `/workspace/roundhouse/shared_roundhouse/` were checked; Drive was not touched. Timber `geometry_l.py` is unchanged (walkthrough-only corrections).
+
+### Flue
+
+**Cause of the float in v1z5:** the walkthrough drew a vertical Ø150 pipe only at the rev l roof-penetration point (x = −400, y = +750 mm), and did not connect it to the stove. That hole is 500 mm east and 500 mm north of the stove centre (x = −900, y = +250 mm), so the pipe stood beside the body.
+
+**Stove body (from rev l):** generic 600 mm cast-iron stove at the north end of the round wall, next to the centre post. Box x −1 200 to −600, y −50 to +550, centre (−900, +250). Source: `geometry_l.stove()` (500 mm shielded gap from the post west face at x = −100), B-06 (red stove square west of the centre post, slightly north), and the plan (“north end of the round wall, next to the centre post”). Unchanged.
+
+**Rev l / issued flue through the roof:** the plan, B-06 (red circle labelled “flue” north-east of the stove) and `geometry_l` all put the *roof hole* at drawing (x = −400, y = +750), “west of the x = 0 beam face and between the y = 0 and y = 1 500 purlins.” That point sits beside the stove, and a straight Ø150 pipe there also clips ceiling joist i=7 (x ≈ −305). v1z5 modelled only that vertical, which is why the flue floated.
+
+**PROVISIONAL option B (active in v1z6, Tom’s choice):** the stove is moved 320 mm west (box x −1 520 to −920, y −50 to +550, centre −1 220, +250). A top outlet, flue straight up at drawing (x = −1 219, y = +250) — mid joist bay between the joists at x ≈ −1 523 and x ≈ −914. Drawing (x, y) with y = −world z, so the pipe is at world x = −1.219, z = −0.250. It goes through the ceiling at about 3 935–3 996 AFF (purlin / joist soffit at y = +250 is 3 935 AFF) and through the roof at about 4 135–4 196 AFF (cover at y = +250 is 4 135 AFF). A short collar sits on the top plate. The exact hole is provisional — Roundhouse is still confirming it. Switch back to option A (stove unshifted, rear east outlet at −609, +250) with the single constant `FLUE_OPTION` in `js/app.js`. The published hole at (−400, +750) is not used.
+
+Stove clearances (option B):
+
+- Round-wall inner face (r = 4 875): 3 259 mm, at the north-west corner (−1 520, +550).
+- Inner clay wall, living-room face (100 mm out from the centreline): 492 mm, from the stove’s south-east corner (−920, −50).
+- Kitchen long leg (new south end y = 2 200): 1 650 mm clear in y (stove north face y = +550). Hob return 3 550 mm in y.
+- Centre post west face: 820 mm (was 500 mm before the shift, which was the shielded minimum). Heat-shield CHECK is easier at this distance; still CHECK until a model is chosen.
+
+Flue clearances at (−1 219, +250), Ø150, 50 mm required to timber:
+
+- Joist at x ≈ −1 523 (east face ≈ −1 498): 204 mm clear.
+- Joist at x ≈ −914 (west face ≈ −939): 206 mm clear.
+- x = 0 beam, west face x = −100: 1 044 mm clear.
+- Purlin y = 0, north face y = +75: 100 mm clear.
+- Purlin y = 1 500, south face y = 1 425: 1 100 mm clear.
+- No beam, purlin or joist is cut. CHECK: flashing (unchanged).
+
+
+### Closets
+
+**Removed (v1z6):** the leftover `closetShower` block at drawing x 3.02–4.71, y 0.09–0.50. It is not in rev l and it stood in the back-door entry. The coordinates stay in `geometry.json` only as a record; the mesh is not built.
+
+**Atelier closet and coat closet (provisional, positions unchanged):** left where rev l / `geometry_l` put them, because Roundhouse is still confirming exact coordinates. Each is one easy-to-move block in `js/app.js`:
+
+- `ATELIER_CLOSET` — 2 000 × 1 600, drawing x 2 453–4 453, y 734–2 334, open to the kitchen / atelier (north), closed to the bedroom (south).
+- `COAT_CLOSET` — 400 mm deep, drawing x 4 253–4 900, y 784–1 184, from the back door toward the bathroom door, to the T&G.
+
+Do not invent a new layout until the coordinates arrive. The curved bedroom wardrobe (600 mm on the concave side of the inner wall) is unchanged.
+
+### Kitchen
+
+Long leg `kitchenL` shortened from 3 500 to 2 500 mm (Tom). North-wall end stays at y = 4 700 (z = −4.70); new south end at y = 2 200 (z = −2.20). Hob return 1 200 (x −1 350 to −150, y 4 100–4 700) and hob 200 E / 400 W (x −0.950 to −0.350) unchanged. Woman in red stays at the hob.
+
+**Sink:** rev l shows a sink at the far (south) end of the long leg (Els, confirmed). v1z2 had removed the earlier B-06 sink *box*; v1z5 put a bowl back because rev l shows one. The bowl is kept and moved to the new south end (centre of the 600 mm leg, 250 mm in from y = 2 200). It was not added silently.
+
+**Drain:** 2 % still works on the shorter run. From the new south end to the inner skin at x = −1 050: run about 2 561 mm, drop 51 mm, sleeve invert 489 mm AFF (trap outlet 540), still above the 400 mm plinth top. If the bowl sits 300 mm in: run 2 261 mm, drop 45 mm, sleeve 495 mm AFF. Rev l’s 3 561 / 71 / 469 figures were for the 3 500 mm leg and no longer apply.
+
+### Lighting / Time button
+
+**Cause of the dark phone scene:** lighting follows the solar altitude at the date and time in the Sun controls (Penamacor, 40.17° N, 7.17° W, Europe/Lisbon). When the sun is down, v1z5 dropped the sun to intensity 0.06 and the sky/ground lightness to 0.04 / 0.02 — almost black, with no interior lamps. HTML defaults were 25 Nov 2026, 14:00, but mobile browsers often initialise or overwrite `<input type="date">` and `<input type="time">` with the current clock. Tom opened the page at 00:33 WET on 1 Dec, when the sun at Penamacor is far below the horizon.
+
+**Fix:** a Time button (header tool) for a sun study. Seasons: Summer (21 Jun 2026 solstice) and Winter (21 Dec 2026 solstice). Times of day: Morning 08:00, Midday (solar noon at the site), Afternoon 16:00, Night 22:00, all Europe/Lisbon. Starts on Midday Summer, not the clock. The panel date / time / slider still run a continuous study. The directional light and shadows follow a real sun position (azimuth from north, clockwise; −Z is north; garden doors face west). Sky colour matches the time. Night uses soft moonlight, a navy sky (not black), and warm interior lamps in the living room, kitchen, bedroom and shed. The Time menu sits at the top of the screen on a phone so it does not cover the bottom-left joystick.
+

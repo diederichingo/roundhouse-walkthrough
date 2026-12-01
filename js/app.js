@@ -1,13 +1,22 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough v1z5. Rev 2026-11-30l: floor at grade, garden doors 190×249, back door 128×244, shed setback, poles+clay inner wall, L kitchen.
+ * Els's roundhouse, Penamacor — Option B walkthrough v1z6. Rev 2026-11-30l plus Tom's 1 Dec fixes: flue on the stove, kitchen leg 2 500, Time sun study.
  * Static three.js site. Dimensions from the B-sheets / geometry.json.
  * Not for construction.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z5';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z6';
 
-const APP_VERSION = '1z5';
+const APP_VERSION = '1z6';
+// PROVISIONAL flue, v1z6. Tom chose option B (top outlet, stove ~320 mm west).
+// Exact hole at drawing (−1219, +250) is provisional — Roundhouse is still confirming it.
+// 'B' (active): stove 320 mm west; top outlet at (−1219, +250), mid joist bay.
+// 'A': stove stays at (−900, +250); rear (east) outlet; pipe at (−609, +250).
+const FLUE_OPTION = 'B';
+// PROVISIONAL closet boxes, mm drawing (x east, y north). Leave these two where they
+// are until Roundhouse sends exact coordinates — each is one easy-to-move block.
+const ATELIER_CLOSET = { x0: 2452.871975057331, x1: 4452.871975057331, y0: 734.2058758931353, y1: 2334.2058758931353 };
+const COAT_CLOSET = { x0: 4252.871975057331, x1: 4900.0, y0: 784.2058758931353, y1: 1184.2058758931353 };
 const canvas = document.getElementById('c');
 const loading = document.getElementById('loading');
 
@@ -95,7 +104,8 @@ const ORBIT_ROTATE_SPEED = 0.50; // OrbitControls default is 1.0
 const ORBIT_DAMPING = 0.10;
 
 let G; // geometry.json
-let scene, camera, renderer, orbit, sunLight, hemi, fill, sunHelper;
+let scene, camera, renderer, orbit, sunLight, hemi, fill, sunHelper, moonLight, interiorLights;
+let timeSeason = 'summer', timePeriod = 'midday';
 let houseGroup, clashGroup, labelGroup, measureGroup;
 let doors = [];
 let posts = [];
@@ -2339,10 +2349,10 @@ function buildModel() {
     }
     colliders.push({ type: 'aabb', x0: x0 - 0.02, x1: x1 + 0.02, z0: z0 - 0.02, z1: z1 + 0.02 });
   }
-  {
-    const xs = F.closetShower.map((p) => mm(p[0])), zs = F.closetShower.map((p) => wz(mm(p[1])));
-    closetBulkheadAndSides(Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs), 'z0', materials.timber);
-  }
+  // v1z6: leftover closetShower (drawing x 3.02–4.71, y 0.09–0.50) is not in rev l
+  // and blocked the back-door entry. It is no longer built. The box remains in
+  // geometry.json only as a record. Atelier and coat closets stay on the
+  // ATELIER_CLOSET / COAT_CLOSET constants above (positions unchanged, provisional).
   // Rev l closets: 100 × 50 frames to the T&G, including 4 return-end studs (CHECK Els).
   // Old C1/C2 50 × 50 bedroom bulkheads are dropped; the wardrobe follows the curve, 600 mm deep.
   function closetFrame(x0, x1, z0, z1, studsAlong, y0 = 0.0) {
@@ -2379,12 +2389,12 @@ function buildModel() {
     tagLayer(skin, 'skin');
     colliders.push({ type: 'aabb', x0: x0 - 0.03, x1: x1 + 0.03, z0: z0 - 0.03, z1: z1 + 0.03 });
   }
-  if (F.atelierCloset) {
-    const A = F.atelierCloset;
+  if (ATELIER_CLOSET) {
+    const A = ATELIER_CLOSET;
     closetFrame(mm(A.x0), mm(A.x1), wz(mm(A.y1)), wz(mm(A.y0)), 5);
   }
-  if (F.coatCloset) {
-    const C = F.coatCloset;
+  if (COAT_CLOSET) {
+    const C = COAT_CLOSET;
     closetFrame(mm(C.x0), mm(C.x1), wz(mm(C.y1)), wz(mm(C.y0)), 3);
     // 2 free south return-end studs (CT-RP-S)
     const zRet = wz(mm(C.y0)) + 0.20;
@@ -2398,7 +2408,7 @@ function buildModel() {
     const living = offsetArc(arcPts, 0.075);
     const bedFace = offsetArc(arcPts, -(0.075 + depth));
     // Only the living/bedroom run (west and south of the atelier closet).
-    const xMax = F.atelierCloset ? mm(F.atelierCloset.x0) : 2.4;
+    const xMax = ATELIER_CLOSET ? mm(ATELIER_CLOSET.x0) : 2.4;
     for (let i = 0; i < bedFace.length - 1; i++) {
       const a = bedFace[i], b = bedFace[i + 1];
       if (a.x > xMax && b.x > xMax) continue;
@@ -2500,12 +2510,14 @@ function buildModel() {
       });
     })();
 
-    // --- Rev l L kitchen: 3 500 × 600, hob return 1 200 (200 E / 400 W) on the N
-    // wall under window 15; sink at the south end of the 3 500 leg. Counter 900. ---
+    // --- L kitchen: long leg 2 500 × 600 (v1z6, Tom; rev l was 3 500), hob return
+    // 1 200 (200 E / 400 W) on the N wall under window 15; sink at the new south end.
+    // Rev l shows a sink, so the bowl stays (it was removed as a box in v1z2, then
+    // put back in v1z5 from rev l) and moves with the shortened leg. Counter 900. ---
     const COUNTER_H = 0.900;
     const KL = G.kitchenL || {};
     const pX0 = mm(KL.x0 || -1350), pX1 = mm(KL.x1 || -750);
-    const pZ0 = wz(mm(KL.y_wall || 4700)), pZ1 = wz(mm(KL.y0 || 1200)); // N wall to south end
+    const pZ0 = wz(mm(KL.y_wall || 4700)), pZ1 = wz(mm(KL.y0 || 2200)); // N wall to south end
     const legW = pX1 - pX0, legL = Math.abs(pZ1 - pZ0);
     const carcass = addBox(houseGroup, legW, 0.850, legL, materials.timber, (pX0 + pX1) / 2, 0.425, (pZ0 + pZ1) / 2);
     tagLayer(carcass, 'furniture');
@@ -2521,7 +2533,7 @@ function buildModel() {
     const retTop = addBox(houseGroup, retW + 0.04, 0.050, retD + 0.02, materials.white, (rX0 + rX1) / 2, 0.875, (rZ0 + rZ1) / 2);
     tagLayer(retTop, 'furniture');
     colliders.push({ type: 'aabb', x0: rX0, x1: rX1, z0: Math.min(rZ0, rZ1), z1: Math.max(rZ0, rZ1) });
-    // Sink bowl at the south end of the 3 500 leg (confirmed).
+    // Sink bowl at the south end of the 2 500 leg (rev l shows a sink; moved with the leg).
     const sinkX = (pX0 + pX1) / 2, sinkZ = pZ1 + 0.25 * Math.sign(pZ0 - pZ1);
     const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 20), materials.metal);
     bowl.position.set(sinkX, 0.82, sinkZ);
@@ -2550,23 +2562,36 @@ function buildModel() {
     ];
 
     // Wood stove + 150 mm flue at the north end of the round wall (clearances CHECK until a model is chosen).
+    // PROVISIONAL option B (FLUE_OPTION, Tom): stove 320 mm west, top outlet at drawing (−1219, +250).
+    // Set FLUE_OPTION to 'A' to restore the unshifted stove with a rear (east) outlet at (−609, +250).
     (function woodStove() {
-      const S = G.stove || { x0: -1200, x1: -600, y0: -50, y1: 550, flue_x: -400, flue_y: 750 };
-      const x0 = mm(S.x0), x1 = mm(S.x1), z0 = wz(mm(S.y1)), z1 = wz(mm(S.y0));
+      const S = G.stove || { x0: -1200, x1: -600, y0: -50, y1: 550, cx: -900, cy: 250 };
+      const optionB = String(FLUE_OPTION || 'A').toUpperCase() === 'B';
+      const shiftX = optionB ? -0.320 : 0;
+      const x0 = mm(S.x0) + shiftX, x1 = mm(S.x1) + shiftX, z0 = wz(mm(S.y1)), z1 = wz(mm(S.y0));
       const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       const body = addBox(houseGroup, 0.600, 0.720, 0.600, materials.metal, cx, 0.360, cz);
       tagLayer(body, 'furniture');
       const top = addBox(houseGroup, 0.620, 0.030, 0.620, materials.metal, cx, 0.735, cz);
       tagLayer(top, 'furniture');
-      const fx = mm(S.flue_x), fz = wz(mm(S.flue_y));
-      const flueTop = coverFFL(mm(S.flue_y)) + 0.40;
-      const flueH = flueTop - 0.750;
+      // Drawing (x, y) with y = −world z. Option A: mid joist bay, just outside the
+      // east face. Option B: top outlet after a 320 mm west shift of the stove.
+      const fyN = 0.250;
+      const fx = optionB ? -1.219 : -0.609;
+      const fz = wz(fyN);
+      const flueBot = 0.750;
+      const flueTop = coverFFL(fyN) + 0.40;
+      const flueH = flueTop - flueBot;
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.090, 0.040, 14), materials.metal);
+      collar.position.set(fx, flueBot - 0.010, fz);
+      tagLayer(collar, 'furniture');
+      houseGroup.add(collar);
       const flue = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, flueH, 14), materials.gutter);
-      flue.position.set(fx, 0.750 + flueH / 2, fz);
+      flue.position.set(fx, flueBot + flueH / 2, fz);
       tagLayer(flue, 'furniture');
       houseGroup.add(flue);
       colliders.push({ type: 'aabb', x0, x1, z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
-      out.woodStove = { cx, cz, flue: { x: fx, z: fz }, clearShielded: 0.500, clearUnshielded: 1.200 };
+      out.woodStove = { option: optionB ? 'B' : 'A', cx, cz, flue: { x: fx, z: fz, yN: fyN }, clearShielded: 0.500, clearUnshielded: 1.200 };
     })();
 
     // --- Item 6: high window, two top-hung outward sashes ---
@@ -3832,39 +3857,190 @@ function solarPosition(dateLocal) {
   return { alt, az: azFromNorth, altDeg: alt*180/Math.PI, azDeg: ((azFromNorth*180/Math.PI)%360+360)%360, off };
 }
 
-function applySun() {
+const SUN_SEASONS = {
+  summer: { date: '2026-06-21', label: 'Summer' }, // solstice
+  winter: { date: '2026-12-21', label: 'Winter' }
+};
+const SUN_PERIODS = {
+  morning: { time: '08:00', label: 'Morning' },
+  midday: { time: null, label: 'Midday' }, // solar noon at the site
+  afternoon: { time: '16:00', label: 'Afternoon' },
+  night: { time: '22:00', label: 'Night' }
+};
+
+function parseSunInputs() {
   const dateEl = document.getElementById('sunDate');
   const timeEl = document.getElementById('sunTime');
-  const [yy, mm_, dd] = dateEl.value.split('-').map(Number);
-  const [hh, mi] = timeEl.value.split(':').map(Number);
+  const [yy, mm_, dd] = (dateEl && dateEl.value ? dateEl.value : '').split('-').map(Number);
+  const [hh, mi] = (timeEl && timeEl.value ? timeEl.value : '').split(':').map(Number);
+  if (!yy || !mm_ || !dd || hh == null || Number.isNaN(hh)) return null;
   const local = new Date(yy, mm_ - 1, dd, hh, mi || 0, 0);
-  const sol = solarPosition(local);
+  if (Number.isNaN(local.getTime())) return null;
+  return { date: dateEl.value, time: timeEl.value, local };
+}
+
+function solarNoonTime(dateStr) {
+  const [yy, mm_, dd] = dateStr.split('-').map(Number);
+  let best = { time: '13:00', alt: -90 };
+  for (let m = 11 * 60; m <= 14 * 60; m += 1) {
+    const hh = Math.floor(m / 60), mi = m % 60;
+    const sol = solarPosition(new Date(yy, mm_ - 1, dd, hh, mi, 0));
+    if (sol.altDeg > best.alt) best = { time: `${String(hh).padStart(2, '0')}:${String(mi).padStart(2, '0')}`, alt: sol.altDeg };
+  }
+  return best.time;
+}
+
+function writeSunInputs(date, time) {
+  const dateEl = document.getElementById('sunDate');
+  const timeEl = document.getElementById('sunTime');
+  const slider = document.getElementById('sunSlider');
+  if (dateEl) dateEl.value = date;
+  if (timeEl) timeEl.value = time;
+  if (slider) {
+    const [h, m] = time.split(':').map(Number);
+    slider.value = String(h * 60 + (m || 0));
+  }
+}
+
+function setTimePreset(season, period, { apply = true } = {}) {
+  if (SUN_SEASONS[season]) timeSeason = season;
+  if (SUN_PERIODS[period]) timePeriod = period;
+  const date = SUN_SEASONS[timeSeason].date;
+  const time = SUN_PERIODS[timePeriod].time || solarNoonTime(date);
+  writeSunInputs(date, time);
+  syncTimeMenu();
+  if (apply) return applySun();
+}
+
+function syncTimeMenu() {
+  const menu = document.getElementById('timeMenu');
+  if (!menu) return;
+  menu.querySelectorAll('[data-season]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.season === timeSeason));
+  });
+  menu.querySelectorAll('[data-period]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.period === timePeriod));
+  });
+  const btn = document.getElementById('btnTime');
+  if (btn) {
+    const lab = `${SUN_PERIODS[timePeriod].label} ${SUN_SEASONS[timeSeason].label}`;
+    btn.title = lab;
+  }
+}
+
+function setTimeMenuOpen(open) {
+  const menu = document.getElementById('timeMenu');
+  const btn = document.getElementById('btnTime');
+  if (!menu || !btn) return;
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', String(!!open));
+  btn.setAttribute('aria-pressed', String(!!open));
+}
+
+function applySun() {
+  const parsed = parseSunInputs() || { date: '2026-06-21', time: solarNoonTime('2026-06-21'), local: null };
+  if (!parsed.local) {
+    const [yy, mm_, dd] = parsed.date.split('-').map(Number);
+    const [hh, mi] = parsed.time.split(':').map(Number);
+    parsed.local = new Date(yy, mm_ - 1, dd, hh, mi || 0, 0);
+    writeSunInputs(parsed.date, parsed.time);
+  }
+  const sol = solarPosition(parsed.local);
+  sol.date = parsed.date;
+  sol.time = parsed.time;
   const dist = 40;
-  // World: +X east, +Y up, −Z north. Azimuth 0 = north, clockwise.
+  // World: +X east, +Y up, −Z north. Azimuth 0 = north, clockwise. Garden doors face west.
   const x = Math.sin(sol.az) * Math.cos(sol.alt) * dist;
   const y = Math.sin(sol.alt) * dist;
   const z = -Math.cos(sol.az) * Math.cos(sol.alt) * dist;
-  sunLight.position.set(x, Math.max(y, -4), z);
+  sunLight.position.set(x, Math.max(y, 0.8), z);
   const up = sol.alt > 0;
   const dusk = Math.max(0, Math.min(1, (sol.altDeg + 6) / 12));
-  sunLight.intensity = up ? 1.15 * Math.sin(sol.alt) + 0.25 : 0.06;
-  sunLight.color.setRGB(1, 0.95 - 0.2*(1-dusk), 0.85 - 0.35*(1-dusk));
-  hemi.intensity = 0.7 + 0.25 * dusk;
-  fill.intensity = 0.45 + 0.15 * dusk;
-  if (amb) amb.intensity = 0.4 + 0.2 * dusk;
-  const sky = new THREE.Color().setHSL(0.62, 0.35, lerp(0.04, 0.62, dusk));
-  const groundC = new THREE.Color().setHSL(0.08, 0.3, lerp(0.02, 0.2, dusk));
-  scene.background = sky;
-  scene.fog.color.copy(sky);
-  hemi.color.copy(sky);
-  hemi.groundColor.copy(groundC);
+  const night = !up && dusk <= 0.05;
+  // Warmth from a low sun; morning (az < 180, east) vs afternoon (west, toward the garden doors).
+  const low = 1 - dusk;
+  const afternoon = ((sol.azDeg % 360) + 360) % 360 > 180;
+
+  if (night) {
+    // Soft moonlight + a navy sky — never black. Interior lamps take the rooms.
+    sunLight.intensity = 0.04;
+    sunLight.color.setRGB(0.55, 0.62, 0.75);
+    if (moonLight) {
+      moonLight.visible = true;
+      moonLight.intensity = 0.28;
+      moonLight.position.set(-x * 0.6 || -18, 22, z * 0.6 || 12);
+    }
+    if (amb) amb.intensity = 0.42;
+    hemi.intensity = 0.48;
+    fill.intensity = 0.18;
+    const sky = new THREE.Color().setHSL(0.62, 0.28, 0.14);
+    const groundC = new THREE.Color().setHSL(0.10, 0.18, 0.09);
+    scene.background = sky;
+    scene.fog.color.copy(sky);
+    hemi.color.setHSL(0.62, 0.20, 0.28);
+    hemi.groundColor.copy(groundC);
+    setInteriorLights(1);
+  } else {
+    sunLight.intensity = 1.15 * Math.sin(Math.max(sol.alt, 0)) + 0.28;
+    sunLight.color.setRGB(1, 0.96 - 0.18 * low, 0.88 - 0.32 * low);
+    if (moonLight) { moonLight.visible = false; moonLight.intensity = 0; }
+    if (amb) amb.intensity = 0.48 + 0.18 * dusk;
+    hemi.intensity = 0.72 + 0.22 * dusk;
+    fill.intensity = 0.42 + 0.16 * dusk;
+    const hue = afternoon ? lerp(0.62, 0.08, low * 0.55) : lerp(0.62, 0.58, low * 0.35);
+    const sat = lerp(0.38, 0.48, low);
+    const lit = lerp(0.42, 0.64, dusk);
+    const sky = new THREE.Color().setHSL(hue, sat, lit);
+    const groundC = new THREE.Color().setHSL(0.08, 0.28, lerp(0.10, 0.22, dusk));
+    scene.background = sky;
+    scene.fog.color.copy(sky);
+    hemi.color.copy(sky);
+    hemi.groundColor.copy(groundC);
+    setInteriorLights(0.12 + 0.10 * (1 - dusk));
+  }
   const tz = sol.off === 1 ? 'WEST (UTC+1)' : 'WET (UTC+0)';
   const altS = sol.altDeg.toFixed(1);
   const azS = sol.azDeg.toFixed(0);
-  document.getElementById('sunReadout').textContent =
-    `${timeEl.value} Europe/Lisbon ${tz} · altitude ${altS}° · azimuth ${azS}° from north`;
+  const readout = `${parsed.time} Europe/Lisbon ${tz} · altitude ${altS}° · azimuth ${azS}° from north`;
+  const sunRead = document.getElementById('sunReadout');
+  if (sunRead) sunRead.textContent = readout;
+  const menuRead = document.getElementById('timeMenuReadout');
+  if (menuRead) {
+    const lab = `${SUN_PERIODS[timePeriod].label} ${SUN_SEASONS[timeSeason].label}`;
+    menuRead.textContent = `${lab} · ${readout}`;
+  }
   return sol;
 }
+
+function setInteriorLights(scale) {
+  if (!interiorLights) return;
+  const on = scale > 0.02;
+  interiorLights.visible = on;
+  interiorLights.children.forEach((l) => {
+    const base = l.userData.baseIntensity || 1;
+    l.intensity = base * scale;
+  });
+}
+
+function buildInteriorLights() {
+  interiorLights = new THREE.Group();
+  interiorLights.name = 'interiorLights';
+  const lamps = [
+    { x: -1.6, y: 2.15, z: 0.3, color: 0xffe0b0, intensity: 1.15, distance: 8 },   // living
+    { x: -0.95, y: 2.15, z: -3.15, color: 0xffe8c4, intensity: 1.05, distance: 6.5 }, // kitchen
+    { x: 1.35, y: 2.15, z: 1.7, color: 0xffe0b0, intensity: 0.75, distance: 5 },  // bedroom
+    { x: 7.2, y: 2.35, z: 1.15, color: 0xfff0d8, intensity: 0.55, distance: 5.5 }  // shed
+  ];
+  for (const L of lamps) {
+    const light = new THREE.PointLight(L.color, L.intensity, L.distance, 2);
+    light.position.set(L.x, L.y, L.z);
+    light.castShadow = false;
+    light.userData.baseIntensity = L.intensity;
+    interiorLights.add(light);
+  }
+  scene.add(interiorLights);
+}
+
 
 /* ---------- controls & collision ---------- */
 function thetaOf(x, z) {
@@ -4545,6 +4721,11 @@ async function init() {
   sunLight.shadow.camera.bottom = -22;
   sunLight.shadow.bias = -0.0004;
   scene.add(sunLight);
+  moonLight = new THREE.DirectionalLight(0xc5d4e8, 0);
+  moonLight.position.set(-18, 22, 12);
+  moonLight.castShadow = false;
+  scene.add(moonLight);
+  buildInteriorLights();
 
   makeMaterials();
   buildModel();
@@ -4560,7 +4741,7 @@ async function init() {
   orbit.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
   bindUI();
-  applySun();
+  setTimePreset('summer', 'midday');
   onResize();
   loading.classList.add('done');
   renderer.setAnimationLoop(frame);
@@ -4642,13 +4823,33 @@ function bindUI() {
   function syncTimeFromSlider() {
     const v = Number(slider.value);
     const h = String(Math.floor(v / 60)).padStart(2, '0');
-    const m = String(v % 60).padStart(2, '0');
-    time.value = `${h}:${m}`;
+    const mi = String(v % 60).padStart(2, '0');
+    time.value = `${h}:${mi}`;
     applySun();
   }
   date.addEventListener('change', applySun);
   time.addEventListener('change', syncSliderFromTime);
   slider.addEventListener('input', syncTimeFromSlider);
+
+  const btnTime = document.getElementById('btnTime');
+  const timeMenu = document.getElementById('timeMenu');
+  if (btnTime && timeMenu) {
+    btnTime.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setTimeMenuOpen(timeMenu.hidden);
+    });
+    timeMenu.addEventListener('click', (e) => {
+      const season = e.target.closest('[data-season]');
+      const period = e.target.closest('[data-period]');
+      if (season) setTimePreset(season.dataset.season, timePeriod);
+      if (period) setTimePreset(timeSeason, period.dataset.period);
+    });
+    document.addEventListener('click', (e) => {
+      if (!timeMenu.hidden && !timeMenu.contains(e.target) && e.target !== btnTime) {
+        setTimeMenuOpen(false);
+      }
+    });
+  }
 
   window.addEventListener('resize', onResize);
 
@@ -4812,11 +5013,25 @@ window.__roundhouse = {
     syncHudLabels();
   },
   setSun(date, time) {
-    document.getElementById('sunDate').value = date;
-    document.getElementById('sunTime').value = time;
-    const [h,m] = time.split(':').map(Number);
-    document.getElementById('sunSlider').value = String(h*60+(m||0));
-    applySun();
+    writeSunInputs(date, time);
+    return applySun();
+  },
+  setTimePreset,
+  getTimePreset: () => ({ season: timeSeason, period: timePeriod }),
+  getSun() {
+    const parsed = parseSunInputs();
+    const sol = applySun();
+    return {
+      date: parsed ? parsed.date : sol.date,
+      time: parsed ? parsed.time : sol.time,
+      altDeg: sol.altDeg,
+      azDeg: sol.azDeg,
+      off: sol.off,
+      season: timeSeason,
+      period: timePeriod,
+      lat: LAT,
+      lon: LON
+    };
   },
   openAllDoors() { doors.forEach((d) => { if (!d.open) toggleDoor(d); }); },
   snapDoors(open = true, kind = null) {

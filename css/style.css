@@ -427,3 +427,81 @@ body.walk.touch #hint { left: 156px; }
 #views button[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 
 body.structure-only #hint { display: none; }
+
+#sunReadout + .sun-hint, .sun-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+#timeMenu {
+  position: absolute;
+  top: 52px;
+  right: 14px;
+  width: min(320px, calc(100vw - 24px));
+  padding: 10px 10px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px rgba(0,0,0,.4);
+  z-index: 8;
+}
+#timeMenu[hidden] { display: none !important; }
+#timeMenu .time-row { margin: 0 0 8px; }
+#timeMenu .time-lab {
+  display: block;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+#timeMenu .time-seg {
+  display: flex;
+  gap: 4px;
+}
+#timeMenu .time-seg button {
+  appearance: none;
+  flex: 1 1 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #2a2622;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 8px 6px;
+  min-height: 36px;
+  cursor: pointer;
+}
+#timeMenu .time-seg button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+#timeMenuReadout {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  margin: 2px 2px 0;
+}
+@media (max-width: 700px) {
+  #timeMenu {
+    /* Top of the screen, clear of the bottom-left joystick. */
+    top: 58px;
+    left: 10px;
+    right: 58px;
+    width: auto;
+    max-width: none;
+  }
+  #timeMenu .time-seg button {
+    font-size: 12px;
+    min-height: 40px;
+    padding: 8px 4px;
+  }
+}
