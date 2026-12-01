@@ -1,5 +1,5 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z13. Plinth/grey-surface flicker fix and a phone Quality toggle.
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z14. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
  * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z13';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z14';
 
-const APP_VERSION = '1z13';
+const APP_VERSION = '1z14';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -5542,17 +5542,32 @@ function isPhoneLike() {
 }
 function currentPixelCap() {
   if (quality === 'fast') return 1.25;
-  return isPhoneLike() ? 1.5 : 2;
+  // Phone Smooth is the middle setting: MSAA2+FXAA at cap 1.25 (not 1.5).
+  return isPhoneLike() ? 1.25 : 2;
 }
 function loadQuality() {
   try {
     const q = (new URLSearchParams(location.search).get('quality') || '').toLowerCase();
     if (q === 'fast' || q === 'smooth') { qualityPinned = true; return q; }
     const saved = localStorage.getItem('rh-quality');
-    if (saved === 'fast' || saved === 'smooth') { qualityPinned = true; return saved; }
+    const explicit = localStorage.getItem('rh-quality-explicit') === '1';
+    // Only an explicit user tap (or ?quality=) should stick. v1z13 wrote
+    // rh-quality on a tap, but the phone-Fast default was not supposed to persist.
+    // A flagless stored 'fast' is treated as that automatic default and cleared.
+    if (explicit && (saved === 'fast' || saved === 'smooth')) {
+      qualityPinned = true;
+      return saved;
+    }
+    if (saved === 'smooth') {
+      // v1z13 Smooth could only have been a tap (Smooth was never the auto default).
+      qualityPinned = true;
+      return saved;
+    }
+    if (saved === 'fast') {
+      try { localStorage.removeItem('rh-quality'); } catch (e2) { /* ignore */ }
+    }
   } catch (e) { /* ignore */ }
-  // Budget phones (e.g. Samsung SM-A165F / Mali-G68): skip the half-float MSAA composer.
-  return isPhoneLike() ? 'fast' : 'smooth';
+  return 'smooth';
 }
 function syncQualityUi() {
   const a = document.getElementById('btnQualityFast');
@@ -5563,7 +5578,10 @@ function syncQualityUi() {
 function setQuality(next, opts = {}) {
   quality = next === 'fast' ? 'fast' : 'smooth';
   if (opts.persist !== false) {
-    try { localStorage.setItem('rh-quality', quality); } catch (e) { /* ignore */ }
+    try {
+      localStorage.setItem('rh-quality', quality);
+      localStorage.setItem('rh-quality-explicit', '1');
+    } catch (e) { /* ignore */ }
     qualityPinned = true;
   }
   PIXEL_RATIO_CAP = currentPixelCap();
