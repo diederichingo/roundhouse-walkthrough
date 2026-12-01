@@ -543,3 +543,28 @@ Long leg `kitchenL` shortened from 3 500 to 2 500 mm (Tom). North-wall end stays
 
 **Fix:** a Time button (header tool) for a sun study. Seasons: Summer (21 Jun 2026 solstice) and Winter (21 Dec 2026 solstice). Times of day: Morning 08:00, Midday (solar noon at the site), Afternoon 16:00, Night 22:00, all Europe/Lisbon. Starts on Midday Summer, not the clock. The panel date / time / slider still run a continuous study. The directional light and shadows follow a real sun position (azimuth from north, clockwise; −Z is north; garden doors face west). Sky colour matches the time. Night uses soft moonlight, a navy sky (not black), and warm interior lamps in the living room, kitchen, bedroom and shed. The Time menu sits at the top of the screen on a phone so it does not cover the bottom-left joystick.
 
+
+
+## v1z7 (1 Dec 2026): closet coordinates from Roundhouse rev l LOCAL — proposal for Els to confirm
+
+Control sent drawing-metre corners (x east, y north, y = −world z). They are modelled exactly as given and labelled as a proposal for Els. Drive was not touched. The kitchen 2 500 mm leg and the Time sun study stay as in v1z6. The stove is option B, nudged 1.25 mm to the stated final position.
+
+**ATELIER_CLOSET** (replaces the old 2.0 × 1.6 atelier box and the 600 mm curved bedroom wardrobe): corners (1.682, 0.917), (0.141, 0.370), (0.620, −0.270), (1.713, 0.117). Open face toward the atelier, dir (−0.33, +0.94). The open face sits on the living/atelier face of the inner wall. The body goes through the wall into the bedroom.
+
+The brief says 1 600 along the curve × 600 into the bedroom. The given corners are a trapezoid: atelier face 1 635 mm, back face 1 160 mm, sides ~800 mm from the atelier face, which is 200 mm of wall plus 600 mm from the bedroom face of the inner wall. The 1 600 / 600 figures are therefore the nominal sizes; the model uses the corners, not a forced rectangle. **Not silently resized.**
+
+**Centre post clearance (conflict, not moved):** the brief asks for 400 mm clear of the centre post. The given corners are only **195 mm** from the post’s north-east corner (0.100, 0.100) to the closet (closest point about 0.256, 0.217). The west corner (0.141, 0.370) is 396 mm from the origin but 273 mm from that post corner. The closet was not shifted.
+
+**Bed:** 1.40 × 2.00 unchanged. Closest approach to the new closet is **268 mm** (bed north-west corner to the closet back edge). Walking space is tight but clear.
+
+**COAT_CLOSET** (bay 10, just inside the back door, to the left as seen from inside facing the door — i.e. north of the opening): corners (4.654, 1.450), (4.249, 2.390), (3.900, 2.194), (4.272, 1.331). Opens into the room, dir (−0.92, −0.40). Depth 400 mm; the two outer corners sit on the round-wall inner face (r = 4 875). The closed back-door leaf’s north end is about 217 mm from the closet’s south edge. The door opens outward into the shed and does not hit the closet.
+
+**Bathroom door (new):** 1 000 mm wide, in a light E–W partition on y = 0, x 2.80–3.80, opening into the atelier. A light wall runs from the existing bathroom/bed partition (x ≈ 2.258) to the west jamb. **ASSUMED:** hinge on the east jamb (x = 3.80). Leaf 2 100 mm, 40 mm thick.
+
+**Issue, not silently fixed:** the existing “shower / closet wall” partition remains at y = 0.091, x 3.015–4.636. It sits 91 mm south of the new door line and overlaps 785 mm of the opening in x. The two walls are nearly parallel. The door still swings north into the atelier (90° tip at y = 1.00, 331 mm south of the coat closet).
+
+
+**Inner wall at the open face:** the living-face clay skins, wall core, clay ledge and T&G strip are gapped along the given open-face segment so the opening is readable from the atelier. The 200 mm stone plinth is left in place across the opening. Coordinates are unchanged. A thin jamb sliver can appear at each end of the cut.
+
+**Stove / flue:** centre and flue at drawing (−1.21875, +0.250), footprint x −1.51875 to −0.91875, y −0.050 to +0.550. A 1.25 mm east nudge from v1z6 option B. Still mid joist bay; no member is cut.
+

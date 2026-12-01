@@ -1,22 +1,35 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough v1z6. Rev 2026-11-30l plus Tom's 1 Dec fixes: flue on the stove, kitchen leg 2 500, Time sun study.
+ * Els's roundhouse, Penamacor — Option B walkthrough v1z7. Closets and bathroom door from Roundhouse rev l LOCAL (proposal for Els to confirm).
  * Static three.js site. Dimensions from the B-sheets / geometry.json.
  * Not for construction.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z6';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z7';
 
-const APP_VERSION = '1z6';
-// PROVISIONAL flue, v1z6. Tom chose option B (top outlet, stove ~320 mm west).
-// Exact hole at drawing (−1219, +250) is provisional — Roundhouse is still confirming it.
-// 'B' (active): stove 320 mm west; top outlet at (−1219, +250), mid joist bay.
-// 'A': stove stays at (−900, +250); rear (east) outlet; pipe at (−609, +250).
+const APP_VERSION = '1z7';
+// Stove / flue, v1z7 final (option B, nudged 1.25 mm to Control's figures).
+// Centre and flue at drawing (−1.21875, +0.250). 'A' keeps the unshifted rear-outlet layout.
 const FLUE_OPTION = 'B';
-// PROVISIONAL closet boxes, mm drawing (x east, y north). Leave these two where they
-// are until Roundhouse sends exact coordinates — each is one easy-to-move block.
-const ATELIER_CLOSET = { x0: 2452.871975057331, x1: 4452.871975057331, y0: 734.2058758931353, y1: 2334.2058758931353 };
-const COAT_CLOSET = { x0: 4252.871975057331, x1: 4900.0, y0: 784.2058758931353, y1: 1184.2058758931353 };
+const STOVE_B = { cx: -1.21875, cy: 0.250, x0: -1.51875, x1: -0.91875, y0: -0.050, y1: 0.550 };
+
+// v1z7 closets — Roundhouse rev l LOCAL, proposal for Els to confirm.
+// Corners are drawing metres (x east, y north), y = −world z.
+const ATELIER_CLOSET = {
+  // 1600 along the curve × 600 into the bedroom; replaces the old 60 wardrobe.
+  // The given corners form a trapezoid: atelier face 1635 mm, back 1160 mm, depth ~800 mm
+  // from the atelier/living face (= 200 mm wall + 600 mm from the bedroom face).
+  corners: [[1.682, 0.917], [0.141, 0.370], [0.620, -0.270], [1.713, 0.117]],
+  openDir: [-0.33, 0.94],
+  note: 'proposal for Els to confirm'
+};
+const COAT_CLOSET = {
+  // Bay 10, just inside the back door to the left (north of the door, from inside).
+  corners: [[4.654, 1.450], [4.249, 2.390], [3.900, 2.194], [4.272, 1.331]],
+  openDir: [-0.92, -0.40],
+  note: 'proposal for Els to confirm'
+};
+const BATH_DOOR = { y: 0, x0: 2.80, x1: 3.80, clearW: 1.00, openingH: 2.100, hinge: 'east' };
 const canvas = document.getElementById('c');
 const loading = document.getElementById('loading');
 
@@ -2172,10 +2185,22 @@ function buildModel() {
     if (Math.abs(x) <= 0.120) return soffitFFL(-z) - 0.001; // under the x = 0 beam
     return ceilingCloseAFF(z);
   }
-  function ribbonToSoffit(loop, thickness, y0, mat, slip = 0.010) {
+  function onAtelierOpenFace(x, z) {
+    // Gap the inner wall on the atelier closet's open face (proposal for Els).
+    if (!ATELIER_CLOSET || !ATELIER_CLOSET.corners) return false;
+    const a = ATELIER_CLOSET.corners[0], b = ATELIER_CLOSET.corners[1];
+    const px = x, py = -z;
+    const ex = b[0] - a[0], ey = b[1] - a[1];
+    const L2 = ex * ex + ey * ey || 1;
+    const u = Math.max(0, Math.min(1, ((px - a[0]) * ex + (py - a[1]) * ey) / L2));
+    const qx = a[0] + u * ex, qy = a[1] + u * ey;
+    return Math.hypot(px - qx, py - qy) < 0.30;
+  }
+  function ribbonToSoffit(loop, thickness, y0, mat, slip = 0.010, skipFn = null) {
     for (let i = 0; i < loop.length - 1; i++) {
       const a = loop[i], b = loop[i + 1];
       const midX = (a.x + b.x) / 2, midZ = (a.z + b.z) / 2;
+      if (skipFn && skipFn(midX, midZ)) continue;
       const y1 = iwCloseAFF(midX, midZ) - slip;
       const h = y1 - y0;
       if (h < 0.02) continue;
@@ -2188,14 +2213,15 @@ function buildModel() {
   // 400 × 400 stone plinth, top 200 AFF, not tied to the ring.
   buildRibbon(arcPts, 0.400, IW_PLINTH - GRADE, materials.stone, GRADE);
   // Clay + mesh skins (~50 mm each face) and a light clay core, plinth to T&G − 10 mm.
-  ribbonToSoffit(offsetArc(arcPts, 0.075), 0.050, IW_PLINTH, materials.cob);
-  ribbonToSoffit(offsetArc(arcPts, -0.075), 0.050, IW_PLINTH, materials.cobInner);
-  ribbonToSoffit(arcPts, 0.100, IW_PLINTH, materials.cob);
+  ribbonToSoffit(offsetArc(arcPts, 0.075), 0.050, IW_PLINTH, materials.cob, 0.010, onAtelierOpenFace);
+  ribbonToSoffit(offsetArc(arcPts, -0.075), 0.050, IW_PLINTH, materials.cobInner, 0.010, onAtelierOpenFace);
+  ribbonToSoffit(arcPts, 0.100, IW_PLINTH, materials.cob, 0.010, onAtelierOpenFace);
   // 10 mm compressible strip under the T&G (no framed closing plate).
   (function tngStrip() {
     for (let i = 0; i < arcPts.length - 1; i++) {
       const a = arcPts[i], b = arcPts[i + 1];
       const midX = (a.x + b.x) / 2, midZ = (a.z + b.z) / 2;
+      if (onAtelierOpenFace(midX, midZ)) continue;
       const y1 = iwCloseAFF(midX, midZ);
       const len = Math.hypot(b.x - a.x, b.z - a.z);
       if (len < 0.01) continue;
@@ -2246,6 +2272,7 @@ function buildModel() {
       const a0 = face[i], a1 = face[i + 1], b0 = edge[i], b1 = edge[i + 1];
       const mx = (a0.x + a1.x + b0.x + b1.x) / 4;
       const mz = (a0.z + a1.z + b0.z + b1.z) / 4;
+      if (onAtelierOpenFace(mx, mz)) continue;
       const len = Math.hypot(a1.x - a0.x, a1.z - a0.z);
       if (len < 0.02) continue;
       const m = addBox(houseGroup, len, t, 0.150, materials.cob, mx, topY - t / 2, mz);
@@ -2349,82 +2376,92 @@ function buildModel() {
     }
     colliders.push({ type: 'aabb', x0: x0 - 0.02, x1: x1 + 0.02, z0: z0 - 0.02, z1: z1 + 0.02 });
   }
-  // v1z6: leftover closetShower (drawing x 3.02–4.71, y 0.09–0.50) is not in rev l
-  // and blocked the back-door entry. It is no longer built. The box remains in
-  // geometry.json only as a record. Atelier and coat closets stay on the
-  // ATELIER_CLOSET / COAT_CLOSET constants above (positions unchanged, provisional).
-  // Rev l closets: 100 × 50 frames to the T&G, including 4 return-end studs (CHECK Els).
-  // Old C1/C2 50 × 50 bedroom bulkheads are dropped; the wardrobe follows the curve, 600 mm deep.
-  function closetFrame(x0, x1, z0, z1, studsAlong, y0 = 0.0) {
-    const W = 0.050, D = 0.100;
-    const xs = [x0, x1], zs = [z0, z1];
-    const mid = (a, b) => (a + b) / 2;
-    function stud(x, z) {
-      const y1 = ceilingCloseAFF(z) - 0.010;
-      const h = y1 - y0;
-      if (h < 0.1) return;
-      addBox(houseGroup, W, h, D, materials.timber, x, y0 + h / 2, z);
+  // v1z6: leftover closetShower is not built. v1z7: the old 2.0×1.6 atelier box and
+  // the 600 mm curved wardrobe are removed. Closets are the ATELIER_CLOSET /
+  // COAT_CLOSET polygons (rev l LOCAL, proposal for Els to confirm).
+  function closetFromCorners(spec) {
+    const corners = spec.corners; // drawing metres [x, y]
+    const pts = corners.map(([x, y]) => ({ x, z: -y, xd: x, yd: y }));
+    const n = pts.length;
+    const od = spec.openDir || [0, 1];
+    let openI = 0, best = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const exd = b.xd - a.xd, eyd = b.yd - a.yd;
+      const L = Math.hypot(exd, eyd) || 1;
+      // CCW polygon: right normal in drawing xy is outward.
+      const ox = eyd / L, oy = -exd / L;
+      const dot = ox * od[0] + oy * od[1];
+      if (dot > best) { best = dot; openI = i; }
     }
-    // Sole and closing plate on the long sides, plus end studs.
-    [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]].forEach(([ax, az, bx, bz]) => {
-      const len = Math.hypot(bx - ax, bz - az);
-      if (len < 0.05) return;
-      const mx = mid(ax, bx), mz = mid(az, bz);
-      addBox(houseGroup, (Math.abs(bx - ax) > Math.abs(bz - az) ? len : W), 0.050, (Math.abs(bz - az) > Math.abs(bx - ax) ? len : D),
-        materials.timber, mx, y0 + 0.025, mz);
-      const yT = ceilingCloseAFF(mz) - 0.010;
-      addBox(houseGroup, (Math.abs(bx - ax) > Math.abs(bz - az) ? len : W), 0.050, (Math.abs(bz - az) > Math.abs(bx - ax) ? len : D),
-        materials.timber, mx, yT - 0.025, mz);
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const y0 = (i === openI) ? 2.100 : 0; // open face: bulkhead from 2 100 to the T&G
+      wallToSoffit(a.x, a.z, b.x, b.z, 0.040, materials.timber, y0);
+      if (i !== openI) {
+        colliders.push({
+          type: 'aabb',
+          x0: Math.min(a.x, b.x) - 0.04, x1: Math.max(a.x, b.x) + 0.04,
+          z0: Math.min(a.z, b.z) - 0.04, z1: Math.max(a.z, b.z) + 0.04
+        });
+      }
+      // Corner stud to the soffit
+      const y1 = ceilingCloseAFF(a.z) - 0.010;
+      if (y1 > 0.1) addBox(houseGroup, 0.050, y1, 0.050, materials.timber, a.x, y1 / 2, a.z);
+    }
+    // Volume fill, inset 80 mm from the open face so the opening below the 2 100
+    // bulkhead stays clear (a flush fill would block it).
+    const inset = 0.080;
+    const inX = -od[0], inY = -od[1]; // drawing, opposite the open dir
+    const fillPts = pts.map((p, i) => {
+      const onOpen = (i === openI || i === (openI + 1) % n);
+      if (!onOpen) return p;
+      return { x: p.x + inX * inset, z: p.z - inY * inset };
     });
-    for (let i = 0; i < studsAlong; i++) {
-      const u = studsAlong === 1 ? 0.5 : i / (studsAlong - 1);
-      stud(x0 + (x1 - x0) * u, z0);
-      stud(x0 + (x1 - x0) * u, z1);
+    const shape = new THREE.Shape();
+    fillPts.forEach((p, i) => { if (i === 0) shape.moveTo(p.x, -p.z); else shape.lineTo(p.x, -p.z); });
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 2.05, bevelEnabled: false });
+    const fill = new THREE.Mesh(geo, materials.cobInner);
+    fill.rotation.x = -Math.PI / 2;
+    fill.position.y = 0;
+    fill.castShadow = false;
+    tagLayer(fill, 'furniture');
+    houseGroup.add(fill);
+  }
+  if (ATELIER_CLOSET && ATELIER_CLOSET.corners) closetFromCorners(ATELIER_CLOSET);
+  if (COAT_CLOSET && COAT_CLOSET.corners) closetFromCorners(COAT_CLOSET);
+
+  // Bathroom door, 1000 wide, in a light E–W partition on y = 0, x 2.80–3.80.
+  // Opens into the atelier. Hinge on the east jamb is ASSUMED (not in the brief).
+  (function bathDoor() {
+    const D = BATH_DOOR;
+    const z = wz(D.y);
+    const x0 = D.x0, x1 = D.x1, clearW = D.clearW, openingH = D.openingH;
+    // Light wall from the existing bathroom/bed partition (x ≈ 2.258) to the west jamb.
+    const xPart = (F.partitions || []).find((q) => /bathroom\s*\/\s*bed/i.test(q.name || ''));
+    const xWest = xPart ? mm(xPart.a[0]) : 2.258;
+    if (x0 - xWest > 0.05) wallToSoffit(xWest, z, x0, z, 0.080, materials.timber, 0);
+    if (x0 - xWest > 0.05) {
+      colliders.push({ type: 'aabb', x0: xWest - 0.04, x1: x0 + 0.04, z0: z - 0.06, z1: z + 0.06 });
     }
-    stud(x0, mid(z0, z1));
-    stud(x1, mid(z0, z1));
-    // Light skin so the closet reads as a volume
-    const skin = addBox(houseGroup, Math.abs(x1 - x0), 0.02, Math.abs(z1 - z0), materials.cobInner,
-      mid(x0, x1), 1.10, mid(z0, z1));
-    tagLayer(skin, 'skin');
-    colliders.push({ type: 'aabb', x0: x0 - 0.03, x1: x1 + 0.03, z0: z0 - 0.03, z1: z1 + 0.03 });
-  }
-  if (ATELIER_CLOSET) {
-    const A = ATELIER_CLOSET;
-    closetFrame(mm(A.x0), mm(A.x1), wz(mm(A.y1)), wz(mm(A.y0)), 5);
-  }
-  if (COAT_CLOSET) {
-    const C = COAT_CLOSET;
-    closetFrame(mm(C.x0), mm(C.x1), wz(mm(C.y1)), wz(mm(C.y0)), 3);
-    // 2 free south return-end studs (CT-RP-S)
-    const zRet = wz(mm(C.y0)) + 0.20;
-    const y1 = ceilingCloseAFF(zRet) - 0.010;
-    addBox(houseGroup, 0.050, y1, 0.100, materials.timber, mm(C.x0), y1 / 2, zRet);
-    addBox(houseGroup, 0.050, y1, 0.100, materials.timber, mm(C.x0) + 0.400, y1 / 2, zRet);
-  }
-  // Curved bedroom wardrobe, 600 mm deep on the concave (bedroom) side of the inner wall.
-  if (F.wardrobe && iw && iw.wallPoly) {
-    const depth = mm((F.wardrobe.depth || 600));
-    const living = offsetArc(arcPts, 0.075);
-    const bedFace = offsetArc(arcPts, -(0.075 + depth));
-    // Only the living/bedroom run (west and south of the atelier closet).
-    const xMax = ATELIER_CLOSET ? mm(ATELIER_CLOSET.x0) : 2.4;
-    for (let i = 0; i < bedFace.length - 1; i++) {
-      const a = bedFace[i], b = bedFace[i + 1];
-      if (a.x > xMax && b.x > xMax) continue;
-      const len = Math.hypot(b.x - a.x, b.z - a.z);
-      if (len < 0.04) continue;
-      const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
-      const y1 = ceilingCloseAFF(mz) - 0.010;
-      const m = addBox(houseGroup, len, y1, 0.050, materials.timber, mx, y1 / 2, mz);
-      m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
-    }
-    // Two free return-end studs WR-RP-S1/S2 at the walkway end
-    const end = bedFace[bedFace.length - 1];
-    const y1 = ceilingCloseAFF(end.z) - 0.010;
-    addBox(houseGroup, 0.050, y1, 0.100, materials.timber, end.x, y1 / 2, end.z);
-    addBox(houseGroup, 0.050, y1, 0.100, materials.timber, end.x + 0.15, y1 / 2, end.z);
-  }
+    const group = new THREE.Group();
+    group.position.set((x0 + x1) / 2, 0, z);
+    // Local +X runs west after rotY=π; local +Z is north (atelier, world −Z).
+    group.rotation.y = Math.PI;
+    addBox(group, 0.070, openingH, 0.080, materials.timber, -clearW / 2 + 0.035, openingH / 2, 0);
+    addBox(group, 0.070, openingH, 0.080, materials.timber,  clearW / 2 - 0.035, openingH / 2, 0);
+    addBox(group, clearW, 0.070, 0.080, materials.timber, 0, openingH - 0.035, 0);
+    // East jamb is local X = −0.5; leaf runs toward local +X (world west). Swing 'in' → local +Z (atelier).
+    const leaf = makeDoorLeaf(clearW, openingH - 0.010, 0.040, 'in', +1);
+    leaf.pivot.position.set(-clearW / 2, 0, 0);
+    group.add(leaf.pivot);
+    houseGroup.add(group);
+    doors.push({
+      name: 'Bathroom door', kind: 'bathdoor', group, leaves: [leaf],
+      open: false, inward: true, clearW, openingH, x0, x1, z, yN: D.y
+    });
+  })();
   // Bed is built in furnishInterior (1.40 × 2.00 m mattress, ~480 mm high).
   polyBlock(F.shower, 0.050, 0, materials.white);
   // Kitchen counter, hob and the 900 mm stove are rebuilt in buildRevG (straight wall, item 2).
@@ -2567,17 +2604,19 @@ function buildModel() {
     (function woodStove() {
       const S = G.stove || { x0: -1200, x1: -600, y0: -50, y1: 550, cx: -900, cy: 250 };
       const optionB = String(FLUE_OPTION || 'A').toUpperCase() === 'B';
-      const shiftX = optionB ? -0.320 : 0;
-      const x0 = mm(S.x0) + shiftX, x1 = mm(S.x1) + shiftX, z0 = wz(mm(S.y1)), z1 = wz(mm(S.y0));
-      const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      const Bpos = STOVE_B;
+      const x0 = optionB ? Bpos.x0 : mm(S.x0);
+      const x1 = optionB ? Bpos.x1 : mm(S.x1);
+      const z0 = wz(optionB ? Bpos.y1 : mm(S.y1)), z1 = wz(optionB ? Bpos.y0 : mm(S.y0));
+      const cx = optionB ? Bpos.cx : (x0 + x1) / 2, cz = optionB ? wz(Bpos.cy) : (z0 + z1) / 2;
       const body = addBox(houseGroup, 0.600, 0.720, 0.600, materials.metal, cx, 0.360, cz);
       tagLayer(body, 'furniture');
       const top = addBox(houseGroup, 0.620, 0.030, 0.620, materials.metal, cx, 0.735, cz);
       tagLayer(top, 'furniture');
       // Drawing (x, y) with y = −world z. Option A: mid joist bay, just outside the
       // east face. Option B: top outlet after a 320 mm west shift of the stove.
-      const fyN = 0.250;
-      const fx = optionB ? -1.219 : -0.609;
+      const fyN = optionB ? Bpos.cy : 0.250;
+      const fx = optionB ? Bpos.cx : -0.609;
       const fz = wz(fyN);
       const flueBot = 0.750;
       const flueTop = coverFFL(fyN) + 0.40;
