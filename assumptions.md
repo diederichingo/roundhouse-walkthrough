@@ -595,3 +595,13 @@ The given sides measure 1 600.0 mm (open), 1 600.3 mm (back), 600.4 mm (post) an
 
 **Sink:** bowl centre at (−1.050, 2.500), 300 mm in from the south end of the 2 500 mm leg (was 250 mm / y = 2.450 in v1z7).
 
+
+
+## v1z9 (1 Dec 2026): flicker / shimmer fix — no design change
+
+Tom and Els reported that v1z8 flickered and shimmered, worse than before, especially when walking. Cause: new v1z8 geometry stacked coplanar meshes. The C2 closet fill and its south timber wall were built on the P3 centreline (y = 0.091, a 100 mm frame plus 25 mm skins), and C2’s west wall sat in the same plane as the bathroom door’s east jamb and the open leaf (x = 3.258). Walking past that junction made the overlapping faces z-fight. Closet volume fills also ran into their own 40 mm perimeter walls. A lesser join: the new P3 stub met P2 at the same end-cap.
+
+Fix (positions and sizes unchanged): do not rebuild C2’s south wall on top of P3; inset the C2 fill 80 mm from P3; shift C2’s west wall 2 mm into the closet; inset all closet fills 25 mm from their timber edges; start the P3 stub 2 mm north of P2; put a 1 mm gap under closet fills and the floor. Shadow `normalBias` 0.025 and a slightly milder bias; camera near plane 0.12 m (was 0.08). Time presets, controls and interior items are unchanged. Closets and the bathroom door stay a proposal for Els to confirm.
+
+The 8 mm short leaf tip, the 900 mm clear between 100 mm frames, and C2’s assumed north opening were not changed (they need a design decision).
+

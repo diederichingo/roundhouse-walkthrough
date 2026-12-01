@@ -1,13 +1,13 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough v1z8. Closets and bathroom door from Roundhouse's corrected coordinates (proposal for Els to confirm).
+ * Els's roundhouse, Penamacor — Option B walkthrough v1z9. Visual fix for z-fighting / shimmer; closet and bathroom coordinates unchanged.
  * Static three.js site. Dimensions from the B-sheets / geometry.json.
  * Not for construction.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z8';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z9';
 
-const APP_VERSION = '1z8';
+const APP_VERSION = '1z9';
 // Stove / flue, v1z7 final (option B, nudged 1.25 mm to Control's figures).
 // Centre and flue at drawing (−1.21875, +0.250). 'A' keeps the unshifted rear-outlet layout.
 const FLUE_OPTION = 'B';
@@ -33,6 +33,11 @@ const COAT_CLOSET = {
 const C2_CLOSET = {
   corners: [[3.258, 0.091], [4.712, 0.091], [4.712, 0.500], [3.258, 0.500]],
   openDir: [0, 1],
+  // Edge 0 (south) is the P3 centreline — do not rebuild that wall.
+  omitEdges: [0],
+  // Edge 3 (west) shares the east jamb / open-leaf plane at x = 3.258; shift 2 mm into the closet.
+  edgeInset: { 3: 0.002 },
+  sharedInset: 0.080,
   note: 'proposal for Els to confirm; open face assumed north'
 };
 // Door in the existing P3 line (y = 0.091). Hinge east at (3.258, 0.091); swings north.
@@ -2361,7 +2366,7 @@ function buildModel() {
   });
   // New P3 stub (P2 north end to the west jamb) and remaining P3 (east jamb to the round wall).
   // Walls are centrelines with a 100 mm frame.
-  partitionToSoffit(P3_STUB.a[0], wz(P3_STUB.a[1]), P3_STUB.b[0], wz(P3_STUB.b[1]));
+  partitionToSoffit(P3_STUB.a[0], wz(P3_STUB.a[1] + 0.002), P3_STUB.b[0], wz(P3_STUB.b[1]));
   partitionToSoffit(P3_REST.a[0], wz(P3_REST.a[1]), P3_REST.b[0], wz(P3_REST.b[1]));
   function polyBlock(poly, h, y0, mat, inflate=0) {
     const xs = poly.map(p => mm(p[0])), zs = poly.map(p => wz(mm(p[1])));
@@ -2408,54 +2413,92 @@ function buildModel() {
     const pts = corners.map(([x, y]) => ({ x, z: -y, xd: x, yd: y }));
     const n = pts.length;
     const od = spec.openDir || [0, 1];
+    const omit = new Set(spec.omitEdges || []);
+    const edgeInset = spec.edgeInset || {};
     let openI = 0, best = -Infinity;
+    const outD = []; // outward unit normal in drawing xy (CCW right-normal)
     for (let i = 0; i < n; i++) {
       const a = pts[i], b = pts[(i + 1) % n];
       const exd = b.xd - a.xd, eyd = b.yd - a.yd;
       const L = Math.hypot(exd, eyd) || 1;
-      // CCW polygon: right normal in drawing xy is outward.
       const ox = eyd / L, oy = -exd / L;
+      outD.push({ ox, oy, L });
       const dot = ox * od[0] + oy * od[1];
       if (dot > best) { best = dot; openI = i; }
     }
-    for (let i = 0; i < n; i++) {
+    function shiftedEdge(i) {
       const a = pts[i], b = pts[(i + 1) % n];
-      const y0 = (i === openI) ? 2.100 : 0; // open face: bulkhead from 2 100 to the T&G
-      wallToSoffit(a.x, a.z, b.x, b.z, 0.040, materials.timber, y0);
-      if (i !== openI) {
-        colliders.push({
-          type: 'aabb',
-          x0: Math.min(a.x, b.x) - 0.04, x1: Math.max(a.x, b.x) + 0.04,
-          z0: Math.min(a.z, b.z) - 0.04, z1: Math.max(a.z, b.z) + 0.04
-        });
-      }
-      // Corner stud to the soffit
-      const y1 = ceilingCloseAFF(a.z) - 0.010;
-      if (y1 > 0.1) addBox(houseGroup, 0.050, y1, 0.050, materials.timber, a.x, y1 / 2, a.z);
+      const ins = edgeInset[i] || 0;
+      // inset the edge along the inward normal (opposite outward)
+      const dx = -outD[i].ox * ins, dy = -outD[i].oy * ins;
+      return {
+        ax: a.x + dx, az: a.z - dy,
+        bx: b.x + dx, bz: b.z - dy
+      };
     }
-    // Volume fill, inset 80 mm from the open face so the opening below the 2 100
-    // bulkhead stays clear (a flush fill would block it).
-    const inset = 0.080;
-    const inX = -od[0], inY = -od[1]; // drawing, opposite the open dir
+    for (let i = 0; i < n; i++) {
+      const e = shiftedEdge(i);
+      if (!omit.has(i)) {
+        const y0 = (i === openI) ? 2.100 : 0;
+        wallToSoffit(e.ax, e.az, e.bx, e.bz, 0.040, materials.timber, y0);
+        if (i !== openI) {
+          colliders.push({
+            type: 'aabb',
+            x0: Math.min(e.ax, e.bx) - 0.04, x1: Math.max(e.ax, e.bx) + 0.04,
+            z0: Math.min(e.az, e.bz) - 0.04, z1: Math.max(e.az, e.bz) + 0.04
+          });
+        }
+      }
+      // Corner stud to the soffit (skip if both adjacent edges are omitted)
+      const prev = (i + n - 1) % n;
+      if (!(omit.has(i) && omit.has(prev))) {
+        const y1 = ceilingCloseAFF(pts[i].z) - 0.010;
+        if (y1 > 0.1) addBox(houseGroup, 0.050, y1, 0.050, materials.timber, pts[i].x, y1 / 2, pts[i].z);
+      }
+    }
+    // If a back edge was omitted because a partition is already there, close any
+    // short leftover past the partition (C2 east of P3 at x = 4.636–4.712).
+    if (typeof spec.closeRemainder === 'function') spec.closeRemainder(wallToSoffit, pts, openI);
+    // Volume fill: 80 mm in from the open face so the opening stays clear,
+    // 25 mm in from closed timber edges so the fill does not sit inside them,
+    // and extra inset from omitted / shared walls (P3 is a 100 mm frame + skins).
+    const fillInset = pts.map(() => 0);
+    const closedInset = spec.closedInset != null ? spec.closedInset : 0.025;
+    const sharedInset = spec.sharedInset != null ? spec.sharedInset : 0.080;
+    for (let i = 0; i < n; i++) {
+      if (i === openI) fillInset[i] = 0.080;
+      else if (omit.has(i)) fillInset[i] = sharedInset;
+      else fillInset[i] = closedInset + (edgeInset[i] || 0);
+    }
     const fillPts = pts.map((p, i) => {
-      const onOpen = (i === openI || i === (openI + 1) % n);
-      if (!onOpen) return p;
-      return { x: p.x + inX * inset, z: p.z - inY * inset };
+      const prev = (i + n - 1) % n;
+      const d0 = fillInset[prev], d1 = fillInset[i];
+      return {
+        x: p.x - outD[prev].ox * d0 - outD[i].ox * d1,
+        z: p.z + outD[prev].oy * d0 + outD[i].oy * d1
+      };
     });
     const shape = new THREE.Shape();
-    fillPts.forEach((p, i) => { if (i === 0) shape.moveTo(p.x, -p.z); else shape.lineTo(p.x, -p.z); });
+    fillPts.forEach((fp, i) => { if (i === 0) shape.moveTo(fp.x, -fp.z); else shape.lineTo(fp.x, -fp.z); });
     shape.closePath();
     const geo = new THREE.ExtrudeGeometry(shape, { depth: 2.05, bevelEnabled: false });
     const fill = new THREE.Mesh(geo, materials.cobInner);
     fill.rotation.x = -Math.PI / 2;
-    fill.position.y = 0;
+    fill.position.y = 0.001; // 1 mm off the floor plane
     fill.castShadow = false;
     tagLayer(fill, 'furniture');
     houseGroup.add(fill);
   }
   if (ATELIER_CLOSET && ATELIER_CLOSET.corners) closetFromCorners(ATELIER_CLOSET);
   if (COAT_CLOSET && COAT_CLOSET.corners) closetFromCorners(COAT_CLOSET);
-  if (C2_CLOSET && C2_CLOSET.corners) closetFromCorners(C2_CLOSET);
+  if (C2_CLOSET && C2_CLOSET.corners) {
+    C2_CLOSET.closeRemainder = function (wall, pts) {
+      // P3 ends at x = 4.636; C2 continues to 4.712. A 2 mm north offset breaks coplanarity.
+      wall(4.636, wz(0.093), 4.712, wz(0.093), 0.040, materials.timber, 0);
+    };
+    closetFromCorners(C2_CLOSET);
+  }
+
 
   // Bathroom door, 1000 clear / 1000 leaf, in the P3 line at y = 0.091, x 2.258–3.258.
   // Hinge on the east jamb at (3.258, 0.091). Swings north into the atelier.
@@ -4797,7 +4840,7 @@ async function init() {
   scene.background = new THREE.Color(0x87a0b8);
   scene.fog = new THREE.Fog(0x87a0b8, 40, 80);
 
-  camera = new THREE.PerspectiveCamera(60, 2, 0.08, 80);
+  camera = new THREE.PerspectiveCamera(60, 2, 0.12, 80);
   camera.position.set(START_CAM.x, START_CAM.y, START_CAM.z);
   camera.lookAt(START_CAM.tx, START_CAM.ty, START_CAM.tz);
 
@@ -4827,7 +4870,8 @@ async function init() {
   sunLight.shadow.camera.right = 22;
   sunLight.shadow.camera.top = 22;
   sunLight.shadow.camera.bottom = -22;
-  sunLight.shadow.bias = -0.0004;
+  sunLight.shadow.bias = -0.00035;
+  sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight);
   moonLight = new THREE.DirectionalLight(0xc5d4e8, 0);
   moonLight.position.set(-18, 22, 12);
