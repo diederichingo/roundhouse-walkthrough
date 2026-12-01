@@ -505,3 +505,5 @@ body.structure-only #hint { display: none; }
     padding: 8px 4px;
   }
 }
+
+.quality-lab { margin-left: 8px; font-size: 12px; opacity: 0.75; align-self: center; }

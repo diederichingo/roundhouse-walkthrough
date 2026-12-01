@@ -1,5 +1,5 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z12. Rev n plus closet C1 and an AA pass for edge shimmer.
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z13. Plinth/grey-surface flicker fix and a phone Quality toggle.
  * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z12';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z13';
 
-const APP_VERSION = '1z12';
+const APP_VERSION = '1z13';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -367,12 +367,12 @@ function makeMaterials() {
   textures.cob = noiseTexture(128, [180, 150, 112], [150, 120, 86], 0.85);
   textures.cob.repeat.set(8, 4);
   textures.timber = noiseTexture(64, [176, 126, 82], [130, 88, 54], 0.55);
-  textures.stone = noiseTexture(128, [150, 146, 138], [112, 108, 100], 0.75);
-  textures.stone.repeat.set(6, 2);
-  textures.earth = noiseTexture(128, [164, 130, 90], [130, 100, 68], 0.7);
-  textures.earth.repeat.set(10, 10);
-  textures.ground = noiseTexture(128, [120, 130, 88], [90, 108, 70], 0.8);
-  textures.ground.repeat.set(20, 20);
+  textures.stone = noiseTexture(256, [158, 154, 146], [138, 134, 126], 0.32);
+  textures.stone.repeat.set(3, 1);
+  textures.earth = noiseTexture(256, [164, 130, 90], [148, 120, 84], 0.32);
+  textures.earth.repeat.set(5, 5);
+  textures.ground = noiseTexture(256, [124, 132, 96], [110, 120, 88], 0.32);
+  textures.ground.repeat.set(6, 6);
   textures.roof = stripeTexture();
   textures.tng = tngTexture();
 
@@ -444,13 +444,16 @@ function makeMaterials() {
     polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
   });
   materials.stone = new THREE.MeshStandardMaterial({
-    map: textures.stone, color: 0xb7b3ab, roughness: 0.9, metalness: 0.0
+    map: textures.stone, color: 0xb7b3ab, roughness: 0.96, metalness: 0.0,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
   });
   materials.earth = new THREE.MeshStandardMaterial({
-    map: textures.earth, color: 0xc4a882, roughness: 1, metalness: 0
+    map: textures.earth, color: 0xc4a882, roughness: 1, metalness: 0,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
   });
   materials.ground = new THREE.MeshStandardMaterial({
-    map: textures.ground, color: 0x8fa06a, roughness: 1, metalness: 0
+    map: textures.ground, color: 0x8fa06a, roughness: 1, metalness: 0,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
   });
   materials.roof = new THREE.MeshStandardMaterial({
     map: textures.roof, color: 0x4a9a58, roughness: 0.45, metalness: 0.15
@@ -741,7 +744,7 @@ function setStructureOnly(v) {
 /** Solid annular wall sector: inner, outer, top, bottom and end-cap reveals.
  *  Unique vertices per face so normals stay correct (no averaged shared verts).
  *  Angles in degrees from south, CCW. y is up from FFL. */
-function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null) {
+function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null, endCaps = true) {
   if (th1 < th0) th1 += 360;
   const n = Math.max(2, Math.ceil(Math.max(2, segs) * (th1 - th0) / 8));
   function polarY(th, r, y) {
@@ -790,7 +793,7 @@ function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null) {
         addQuad(i0b, i0, o0, o0b, new THREE.Vector3(0, -1, 0), uvI0b, uvI0, uvO0, uvO0b);
       }
     }
-    if (which === 'shell') {
+    if (which === 'shell' && endCaps) {
       const t0 = th0 * DEG, t1 = th1 * DEG;
       // pos = (r sin θ, y, r cos θ); CCW tangent (cos, 0, −sin)
       const n0 = new THREE.Vector3(-Math.cos(t0), 0, Math.sin(t0));
@@ -1000,12 +1003,12 @@ function buildModel() {
   }
 
   // Ground
-  const ground = addBox(houseGroup, 40, 0.08, 40, materials.ground, 2, GRADE - 0.04, 0);
+  const ground = addBox(houseGroup, 40, 0.08, 40, materials.ground, 2, GRADE - 0.042, 0);
   ground.receiveShadow = true;
   ground.castShadow = false;
 
   // Earth floor inside the house
-  const floorGeo = new THREE.CircleGeometry(rPlIn - 0.005, 64);
+  const floorGeo = new THREE.CircleGeometry(rPlIn - 0.002, 64);
   floorGeo.rotateX(-Math.PI / 2);
   const floor = new THREE.Mesh(floorGeo, materials.earth);
   floor.position.y = 0.002;
@@ -1023,7 +1026,12 @@ function buildModel() {
     return (mm(v.w_cl) / 2) / r * 180 / Math.PI;
   }
 
-  // Plinth continuous with notches at doors
+  // Plinth continuous with notches at doors.
+  // 2 mm above grade so the bottom is not coplanar with the ground; adjacent
+  // bays are merged and drawn without internal end caps (those faces z-fought).
+  // Door spans have no below-grade band (FFL is at grade; that mesh only fought the ground).
+  const plinthY0 = GRADE + 0.002;
+  const plinthRanges = [];
   segs.forEach((s) => {
     const isDoor = s.kind === 'backdoor' || s.kind === 'gardendoor';
     const v0 = verts.find((v) => Math.abs(v.theta - s.th0) < 1e-4);
@@ -1032,19 +1040,28 @@ function buildModel() {
     const half1 = v1 ? memberHalfDeg(v1) : 0;
     const a0 = s.th0 + half0;
     const a1 = s.th1 - half1;
-    if (a1 <= a0 + 0.05) {
-      // still draw under members as solid plinth at this span via member pads later
-    } else if (isDoor) {
-      // lower plinth up to threshold underside (FFL - 0.040)
-      houseGroup.add(ringBand(rPlIn, rPlOut, a0, a1, GRADE, -0.040, materials.stone, 10));
-    } else {
-      houseGroup.add(ringBand(rPlIn, rPlOut, a0, a1, GRADE, PL_TOP, materials.stone, 10));
-    }
-    // plinth under the bounding members
+    if (a1 > a0 + 0.05 && !isDoor) plinthRanges.push([a0, a1]);
     if (v0 && v0.member !== 'post') {
       const h = memberHalfDeg(v0);
-      houseGroup.add(ringBand(rPlIn, rPlOut, s.th0 - h, s.th0 + h, GRADE, PL_TOP, materials.stone, 3));
+      plinthRanges.push([s.th0 - h, s.th0 + h]);
     }
+  });
+  plinthRanges.sort((a, b) => a[0] - b[0]);
+  const mergedPl = [];
+  plinthRanges.forEach((r) => {
+    if (!mergedPl.length || r[0] > mergedPl[mergedPl.length - 1][1] + 0.05) mergedPl.push(r.slice());
+    else mergedPl[mergedPl.length - 1][1] = Math.max(mergedPl[mergedPl.length - 1][1], r[1]);
+  });
+  // Wrap 360°/0° if the first and last ranges meet.
+  if (mergedPl.length > 1) {
+    const first = mergedPl[0], last = mergedPl[mergedPl.length - 1];
+    if (first[0] <= 0.05 && last[1] >= 359.95) {
+      last[1] = first[1] + 360;
+      mergedPl.shift();
+    }
+  }
+  mergedPl.forEach(([a0, a1]) => {
+    houseGroup.add(ringBand(rPlIn, rPlOut, a0, a1, plinthY0, PL_TOP, materials.stone, 10, null, false));
   });
   // close last vertex member (S post has its own pad)
   // Ring-post and cob under posts: small plinth sectors already from adjacent segs.
@@ -1059,7 +1076,7 @@ function buildModel() {
     const a1 = s.th1 - (v1 ? memberHalfDeg(v1) : 0);
     if (a1 > a0 + 0.05) {
       for (const [b0, b1] of rangesExceptSection(a0, a1)) {
-        houseGroup.add(ringBand(R - 0.075, R + 0.075, b0, b1, PL_TOP, SOLE_TOP, materials.timber, 8));
+        houseGroup.add(ringBand(R - 0.075, R + 0.075, b0, b1, PL_TOP + 0.002, SOLE_TOP, materials.timber, 8));
       }
     }
   });
@@ -1241,7 +1258,7 @@ function buildModel() {
 
     const kind = s.kind;
     if (kind === 'cob') {
-      sandwichRing(a0, a1, PL_TOP, HEAD_SOF, 8);
+      sandwichRing(a0, a1, PL_TOP + 0.002, HEAD_SOF, 8);
     } else if (kind === 'big' || kind === 'small') {
       // No under-sill sandwich: sole + 15 mm packer, then the intended 15 mm fit gap
       // (shims + sill tape), then the 400 mm sill. Not a mismatch.
@@ -1252,7 +1269,7 @@ function buildModel() {
       if (s.no === 1) addWindow1Restrictor(a0, a1, SILL, WIN_HEAD);
     } else if (kind === 'kitchen') {
       // Window 15 (rev h): rail top 1 185, window 1 200–2 300, 900 × 1 100. 15 mm fit gap.
-      sandwichRing(a0, a1, PL_TOP, K_RAIL_BOT, 6);
+      sandwichRing(a0, a1, PL_TOP + 0.002, K_RAIL_BOT, 6);
       houseGroup.add(ringBand(rFrameIn, rFrameOut, a0, a1, K_RAIL_BOT, K_RAIL_TOP, materials.timber, 4));
       houseGroup.add(ringBand(rIn, rOut, a0, a1, K_RAIL_TOP, K_SILL, materials.sillTape, 4));
       sandwichRing(a0, a1, K_HEAD, HEAD_SOF, 4);
@@ -1430,11 +1447,11 @@ function buildModel() {
     addBox(houseGroup, 0.22, 0.08, 0.22, materials.metal, mm(p.x), y0 - 0.02, wz(mm(p.y))).castShadow = false;
     // footing hint
     if (p.kind === 'corner') {
-      addBox(houseGroup, 0.60, 0.05, 0.60, materials.stone, mm(p.x), GRADE + 0.025, wz(mm(p.y)));
+      addBox(houseGroup, 0.60, 0.05, 0.60, materials.stone, mm(p.x), GRADE + 0.027, wz(mm(p.y)));
     } else if (p.kind === 'central') {
-      addBox(houseGroup, 0.80, 0.08, 0.80, materials.stone, mm(p.x), GRADE + 0.04, wz(mm(p.y)));
+      addBox(houseGroup, 0.80, 0.08, 0.80, materials.stone, mm(p.x), GRADE + 0.042, wz(mm(p.y)));
     } else if (p.kind === 'extension') {
-      addBox(houseGroup, 0.40, 0.400, 0.40, materials.stone, mm(p.x), GRADE + 0.200, wz(mm(p.y)));
+      addBox(houseGroup, 0.40, 0.396, 0.40, materials.stone, mm(p.x), GRADE + 0.202, wz(mm(p.y)));
     }
     colliders.push({ type: 'post', x: mm(p.x), z: wz(mm(p.y)), r: 0.12 });
     return m;
@@ -1942,18 +1959,18 @@ function buildModel() {
     houseGroup.add(fl);
   }
   // Strip plinths 400 wide under N, S and E walls; notch + threshold at the east door.
-  addBox(houseGroup, ux1 + 0.2 - nX0, 0.400, 0.400, materials.stone, (nX0 + ux1 + 0.2) / 2, GRADE + 0.200, uZNorth);
-  addBox(houseGroup, ux1 + 0.2 - sX0, 0.400, 0.400, materials.stone, (sX0 + ux1 + 0.2) / 2, GRADE + 0.200, uZSouth);
-  addBox(houseGroup, 0.400, 0.400, dZ0 - (uZNorth + 0.2), materials.stone, ux1, GRADE + 0.200, (dZ0 + uZNorth + 0.2) / 2);
-  addBox(houseGroup, 0.400, 0.400, (uZSouth - 0.2) - dZ1, materials.stone, ux1, GRADE + 0.200, (dZ1 + uZSouth - 0.2) / 2);
-  addBox(houseGroup, 0.400, GRADE * -1 - 0.04, dZ1 - dZ0, materials.stone, ux1, (GRADE - 0.04) / 2, (dZ0 + dZ1) / 2);
+  addBox(houseGroup, ux1 + 0.2 - nX0, 0.396, 0.400, materials.stone, (nX0 + ux1 + 0.2) / 2, GRADE + 0.202, uZNorth);
+  addBox(houseGroup, ux1 + 0.2 - sX0, 0.396, 0.400, materials.stone, (sX0 + ux1 + 0.2) / 2, GRADE + 0.202, uZSouth);
+  addBox(houseGroup, 0.400, 0.396, dZ0 - (uZNorth + 0.2), materials.stone, ux1, GRADE + 0.202, (dZ0 + uZNorth + 0.2) / 2);
+  addBox(houseGroup, 0.400, 0.396, (uZSouth - 0.2) - dZ1, materials.stone, ux1, GRADE + 0.202, (dZ1 + uZSouth - 0.2) / 2);
+  addBox(houseGroup, 0.400, 0.036, dZ1 - dZ0, materials.stone, ux1, GRADE - 0.022, (dZ0 + dZ1) / 2);
   addBox(houseGroup, WALL_T + 0.04, 0.040, dZ1 - dZ0, materials.timber, ux1, 0.020, (dZ0 + dZ1) / 2);
   // Lower walls to the plate (N, S sandwich; E installation wall with the door).
-  sandwichSlab((nX0 + ux1 + uHalf) / 2, uZNorth, ux1 + uHalf - nX0, 'z', PL_TOP, plateTop, -1);
-  sandwichSlab((sX0 + ux1 + uHalf) / 2, uZSouth, ux1 + uHalf - sX0, 'z', PL_TOP, plateTop, +1);
+  sandwichSlab((nX0 + ux1 + uHalf) / 2, uZNorth, ux1 + uHalf - nX0, 'z', PL_TOP + 0.002, plateTop, -1);
+  sandwichSlab((sX0 + ux1 + uHalf) / 2, uZSouth, ux1 + uHalf - sX0, 'z', PL_TOP + 0.002, plateTop, +1);
   const eN0 = uZNorth + uHalf, eS1 = uZSouth - uHalf;
-  installEastWall((eN0 + dZ0) / 2, dZ0 - eN0, PL_TOP, plateTop);
-  installEastWall((dZ1 + eS1) / 2, eS1 - dZ1, PL_TOP, plateTop);
+  installEastWall((eN0 + dZ0) / 2, dZ0 - eN0, PL_TOP + 0.002, plateTop);
+  installEastWall((dZ1 + eS1) / 2, eS1 - dZ1, PL_TOP + 0.002, plateTop);
   installEastWall((dZ0 + dZ1) / 2, dZ1 - dZ0, doorHead + 0.100, plateTop);
   addBox(houseGroup, 0.070, 0.040, dZ1 - dZ0, materials.timber, ux1, (doorH + doorHead) / 2, (dZ0 + dZ1) / 2);
   addBox(houseGroup, 0.150, 0.100, dZ1 - dZ0, materials.timber, ux1, doorHead + 0.050, (dZ0 + dZ1) / 2);
@@ -2084,7 +2101,7 @@ function buildModel() {
     const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.100, bevelEnabled: false, curveSegments: 1 });
     geo.rotateX(-Math.PI / 2); // (x, yNorth, depth) → (x, depth, −yNorth)
     const m = new THREE.Mesh(geo, materials.stone);
-    m.position.y = 0;
+    m.position.y = 0.002 - 0.100; // top level with the clay floor, 2 mm above the ground
     m.castShadow = false;
     m.receiveShadow = true;
     classifyByMaterial(m, materials.stone);
@@ -2463,7 +2480,7 @@ function buildModel() {
     }
   }
   // 400 × 400 stone plinth, top 200 AFF, not tied to the ring.
-  buildRibbon(arcPts, 0.400, IW_PLINTH - GRADE, materials.stone, GRADE);
+  buildRibbon(arcPts, 0.400, IW_PLINTH - GRADE - 0.002, materials.stone, GRADE + 0.002);
   // Clay + mesh skins (~50 mm each face) and a light clay core, plinth to T&G − 10 mm.
   ribbonToSoffit(offsetArc(arcPts, 0.075), 0.050, IW_PLINTH, materials.cob, 0.010, onAtelierOpenFace);
   ribbonToSoffit(offsetArc(arcPts, -0.075), 0.050, IW_PLINTH, materials.cobInner, 0.010, onAtelierOpenFace);
@@ -2802,10 +2819,10 @@ function buildModel() {
         shape.lineTo(x, z);
       }
       shape.closePath();
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.400, bevelEnabled: false });
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.398, bevelEnabled: false });
       geo.rotateX(-Math.PI / 2);
       const m = new THREE.Mesh(geo, materials.stone);
-      m.position.y = GRADE;
+      m.position.y = GRADE + 0.002;
       m.castShadow = true;
       m.receiveShadow = true;
       classifyByMaterial(m, materials.stone);
@@ -2826,10 +2843,10 @@ function buildModel() {
           shape.lineTo(x, z);
         }
         shape.closePath();
-        const geo = new THREE.ExtrudeGeometry(shape, { depth: wallTop, bevelEnabled: false });
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: wallTop - 0.002, bevelEnabled: false });
         geo.rotateX(-Math.PI / 2);
         const m = new THREE.Mesh(geo, materials.cobInner);
-        m.position.y = 0;
+        m.position.y = 0.002;
         m.castShadow = true;
         m.receiveShadow = true;
         tagLayer(m, 'skin');
@@ -3857,12 +3874,14 @@ function buildModel() {
   return { braceMeshes, counterBox, rIn, rOut, openings };
 }
 
-function buildRibbon(pts, thickness, height, mat, y0 = 0.020) {
+function buildRibbon(pts, thickness, height, mat, y0 = 0.020, jointGap = 0.002) {
   if (pts.length < 2) return;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i+1];
     const dx = b.x - a.x, dz = b.z - a.z;
-    const len = Math.hypot(dx, dz) || 0.01;
+    const len0 = Math.hypot(dx, dz) || 0.01;
+    const shrink = Math.min(jointGap, Math.max(0, len0 * 0.25));
+    const len = Math.max(0.01, len0 - shrink);
     const m = addBox(houseGroup, len, height, thickness, mat, (a.x+b.x)/2, y0 + height/2, (a.z+b.z)/2);
     m.rotation.y = -Math.atan2(dz, dx);
   }
@@ -5183,6 +5202,8 @@ async function init() {
   camera.position.set(START_CAM.x, START_CAM.y, START_CAM.z);
   camera.lookAt(START_CAM.tx, START_CAM.ty, START_CAM.tz);
 
+  quality = loadQuality();
+  PIXEL_RATIO_CAP = currentPixelCap();
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(PIXEL_RATIO_CAP, window.devicePixelRatio || 1));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -5288,6 +5309,11 @@ function bindUI() {
   document.getElementById('btnStructure').addEventListener('click', () => {
     setStructureOnly(!structureOnly);
   });
+  const btnQFast = document.getElementById('btnQualityFast');
+  const btnQSmooth = document.getElementById('btnQualitySmooth');
+  if (btnQFast) btnQFast.addEventListener('click', () => setQuality('fast'));
+  if (btnQSmooth) btnQSmooth.addEventListener('click', () => setQuality('smooth'));
+  syncQualityUi();
   document.getElementById('btnMeasure').addEventListener('click', (e) => {
     measureOn = !measureOn;
     e.currentTarget.setAttribute('aria-pressed', String(measureOn));
@@ -5500,12 +5526,55 @@ function bindUI() {
   joyEl.addEventListener('pointercancel', () => { joyPtr = null; resetJoy(); });
 }
 
-const PIXEL_RATIO_CAP = 2;
+let PIXEL_RATIO_CAP = 2;
+let quality = 'smooth';
+let qualityPinned = false;
+let qualityAutoDropped = false;
 let aaEnabled = true;
 let aaMethod = 'default-msaa';
 let aaSamples = 0;
 let composer = null, fxaaPass = null;
 let fpsSink = null;
+const _qualityFrameMs = [];
+
+function isPhoneLike() {
+  return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
+}
+function currentPixelCap() {
+  if (quality === 'fast') return 1.25;
+  return isPhoneLike() ? 1.5 : 2;
+}
+function loadQuality() {
+  try {
+    const q = (new URLSearchParams(location.search).get('quality') || '').toLowerCase();
+    if (q === 'fast' || q === 'smooth') { qualityPinned = true; return q; }
+    const saved = localStorage.getItem('rh-quality');
+    if (saved === 'fast' || saved === 'smooth') { qualityPinned = true; return saved; }
+  } catch (e) { /* ignore */ }
+  // Budget phones (e.g. Samsung SM-A165F / Mali-G68): skip the half-float MSAA composer.
+  return isPhoneLike() ? 'fast' : 'smooth';
+}
+function syncQualityUi() {
+  const a = document.getElementById('btnQualityFast');
+  const b = document.getElementById('btnQualitySmooth');
+  if (a) a.setAttribute('aria-pressed', String(quality === 'fast'));
+  if (b) b.setAttribute('aria-pressed', String(quality === 'smooth'));
+}
+function setQuality(next, opts = {}) {
+  quality = next === 'fast' ? 'fast' : 'smooth';
+  if (opts.persist !== false) {
+    try { localStorage.setItem('rh-quality', quality); } catch (e) { /* ignore */ }
+    qualityPinned = true;
+  }
+  PIXEL_RATIO_CAP = currentPixelCap();
+  if (renderer) {
+    renderer.setPixelRatio(Math.min(PIXEL_RATIO_CAP, window.devicePixelRatio || 1));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+  }
+  setupAA();
+  resizeAA();
+  syncQualityUi();
+}
 
 function aaWanted() {
   try {
@@ -5517,17 +5586,21 @@ function aaWanted() {
 }
 
 function setupAA() {
-  aaEnabled = aaWanted();
-  const gl = renderer.getContext();
-  const is2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
-  const maxS = is2 ? (gl.getParameter(gl.MAX_SAMPLES) || 0) : 0;
-  aaSamples = Math.min(4, maxS);
-  if (!aaEnabled) {
+  const forceOff = !aaWanted();
+  const useComposer = !forceOff && quality === 'smooth';
+  aaEnabled = useComposer;
+  if (!useComposer) {
     aaMethod = 'default-msaa';
+    aaSamples = 0;
     composer = null;
     fxaaPass = null;
     return;
   }
+  const gl = renderer.getContext();
+  const is2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  const maxS = is2 ? (gl.getParameter(gl.MAX_SAMPLES) || 0) : 0;
+  // 2× MSAA on phones; 4× on desktop. Half-float 4× at cap 2 is heavy on Mali-G68.
+  aaSamples = Math.min(isPhoneLike() ? 2 : 4, maxS);
   aaMethod = aaSamples > 0 ? ('msaa' + aaSamples + '+fxaa') : 'fxaa';
   const pr = renderer.getPixelRatio();
   const w = window.innerWidth, h = window.innerHeight;
@@ -5541,7 +5614,6 @@ function setupAA() {
   composer.setSize(w, h);
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new OutputPass());
-  // FXAA last, on LDR sRGB, as in the three.js r170 FXAA example.
   fxaaPass = new ShaderPass(FXAAShader);
   fxaaPass.material.uniforms.resolution.value.set(1 / Math.max(1, w * pr), 1 / Math.max(1, h * pr));
   composer.addPass(fxaaPass);
@@ -5565,6 +5637,7 @@ function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / Math.max(1, h);
   camera.updateProjectionMatrix();
+  PIXEL_RATIO_CAP = currentPixelCap();
   renderer.setPixelRatio(Math.min(PIXEL_RATIO_CAP, window.devicePixelRatio || 1));
   renderer.setSize(w, h, false);
   resizeAA();
@@ -5581,6 +5654,17 @@ function frame() {
   renderFrame();
   const renderMs = performance.now() - t0;
   if (fpsSink) fpsSink(renderMs);
+  if (!qualityPinned && !qualityAutoDropped && quality === 'smooth') {
+    _qualityFrameMs.push(renderMs);
+    if (_qualityFrameMs.length >= 45) {
+      const mean = _qualityFrameMs.reduce((a, b) => a + b, 0) / _qualityFrameMs.length;
+      if (mean > 33) {
+        qualityAutoDropped = true;
+        setQuality('fast', { persist: false });
+      }
+      _qualityFrameMs.length = 0;
+    }
+  }
 }
 
 init().catch((err) => {
@@ -5597,9 +5681,13 @@ window.__roundhouse = {
     method: aaMethod,
     samples: aaSamples,
     fxaa: !!(aaEnabled && fxaaPass),
+    quality,
+    qualityPinned,
     pixelRatio: renderer ? renderer.getPixelRatio() : null,
     pixelRatioCap: PIXEL_RATIO_CAP
   }),
+  setQuality,
+  getQuality: () => quality,
   sampleFps(seconds = 3) {
     return new Promise((resolve) => {
       const dts = [];
