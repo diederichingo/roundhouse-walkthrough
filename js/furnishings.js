@@ -223,10 +223,10 @@ export function furnishInterior(ctx) {
   const addHud = (text, x, y, z, groups) => furnishingLabels.push({ text, x, y, z, groups });
   const mats = makeMats();
 
-  // ——— 1.40 × 2.00 m bed (mattress footprint), ~480 mm high ———
-  // Head against the closet (north), east side against the bathroom partition.
-  const bedX1 = mm(F.bed[0][0]), bedZ0 = wz(mm(F.bed[0][1]));
-  const bedX0 = mm(F.bed[2][0]), bedZ1 = wz(mm(F.bed[2][1]));
+  // ——— Rev o1: 1.60 × 2.00 m bed, head against C1, aligned with the 1 600 closet.
+  // Issued x 0.583–2.183, y −0.470 to −2.470. 2 mm off C1's south face and P2 west.
+  const bedX0 = 0.583 + 0.002, bedX1 = 2.183 - 0.002;
+  const bedZ0 = wz(-0.470 - 0.002), bedZ1 = wz(-2.470);
   const bedCx = (bedX0 + bedX1) / 2, bedCz = (bedZ0 + bedZ1) / 2;
   const bedW = bedX1 - bedX0, bedL = bedZ1 - bedZ0;
   const BED_H = 0.480;
@@ -237,10 +237,10 @@ export function furnishInterior(ctx) {
   box(houseGroup, 0.52, 0.14, 0.32, mats.pillow, bedCx - 0.32, BED_H + 0.02, pillowZ);
   box(houseGroup, 0.52, 0.14, 0.32, mats.pillow, bedCx + 0.32, BED_H + 0.02, pillowZ);
   aabbCollider(colliders, bedX0, bedX1, bedZ0, bedZ1);
-  addHud('1.40 x 2.00 m', bedCx, BED_H + 0.18, bedCz, ['heights', 'bedroom']);
+  addHud('1.60 x 2.00 m', bedCx, BED_H + 0.18, bedCz, ['heights', 'bedroom']);
 
   // ——— Kitchen figure: woman ~60, 1.80 m, slim, white hair, red dress ———
-  // At the rev m hob (x −0.700 to −0.100, y 4.100 to 4.700), under window 15, facing north.
+  // At the hob under window 15 (x −0.700 to −0.100, y 4.100 to 4.700), facing north. The long leg is now 3.10 m (rev o1).
   const kX = -0.40, kZ = -3.80;
   const kFig = addWoman(houseGroup, mats, {
     height: 1.80, skin: mats.skinA, hair: mats.hairWhite, cloth: mats.red, shoe: mats.shoeDark,

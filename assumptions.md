@@ -774,3 +774,19 @@ No design-size change. Layout is still v1z12 rev n plus C1.
 **Camera:** first person, no spring-arm. The 0.27 m radius plus the indoor 45 mm near plane (unchanged, for plinth flicker) keeps the eye out of walls.
 
 **Kitchen worktop (held finish):** the white top’s +20 mm oversize put its north edge at z = −4.708, 8 mm inside the cob face at z = −4.700. The top now stops at z = −4.698 (2 mm short of the cob); the south 10 mm overhang is kept. The carcass already sat 2 mm short.
+
+## v1z20 (2 Dec 2026, late evening): rev 2026-12-02o1 layout
+
+Layout is issued rev o1 (geometry report + timber_3d_centrelines). Back door, windows and posts are unchanged. 2 mm no-coplanar offsets, polygonOffset and the Quality modes stay as in v1z19. This is not the precise data-driven timber rebuild.
+
+**Kitchen.** Long leg 3 100 × 600 mm. Corners (−1.300, 4.700), (−0.100, 4.700), (−0.100, 4.100), (−0.700, 4.100), (−0.700, 1.600), (−1.300, 1.600). Hob still under window 15, tight to the west face of the N post. Sink bowl (−1.000, 1.900). Drain issued from the bowl: waste Ø50, sleeve Ø110, run 2 871 mm, drop 57.4 mm, invert 482.6 AFF (83 mm above the 400 mm plinth). The north cob kitchen wall is one 2.59 m chord at r = 4.70; the 20 mm movement strip at the N post stays but is not a break in the wall. Worktop north edge still 2 mm short of the cob face (v1z19).
+
+**C1 and bed.** C1 1600 × 485, corners (2.183, 0.015) / (0.583, 0.015) / (0.583, −0.470) / (2.183, −0.470), open north (Q5b settled). Built 2 mm off P2 west, the curtain line and the bed head. Rounder bedroom-side (SW) corner r = 120 mm. Open shelves to 2 100, closed above to the ceiling. Els’s 30 / 110 / 160 / 200 cm marks are drawn as ASSUMED shelf heights and do not change the carcass. Bed 1600 × 2000, head against C1, aligned with the 1 600 closet wall, 2 mm off C1 south and P2 west.
+
+**P2 / P3 / garderobe / doorway.** P2 straight run unchanged (x = 2.258, y = 0.015 to −2.833). South end has a short rounded fillet (radius = the 75 mm finished half-thickness, so the doorway is not narrowed; form ASSUMED) toward segment 3. Bedroom–bathroom doorway head at 2 500 AFF (DH-2500, from P2 south to the inner ring at segment 3 mid); closed above to the T&G. Width as now, ASSUMED (1 710 mm at y = −2.833 from P2 to the ring; 1 278 mm along the header). P3 remaining is 1 084 mm, (3.182, 0.100) to (4.266, 0.100), meeting the west frame face of the new return. New P3 return, 100 mm frame, CL x = 4.316, y = 0.100–0.600. Open garderobe ~500 × 500, back at x = 4.366, east edge on r = 4.875, front at y = 0.600 (804 mm aisle to the back-door north jamb at y = 1.404). Atelier face open to back-door height 2 440, closed above to the ceiling; bath side stops at 2 100 with a usable top and a rounded west end (r = 120 mm ASSUMED). The 400 × 1 387 wardrobe is withdrawn. Garderobe shelves are ASSUMED (Els stock).
+
+**Shed slab.** Straight west edge through the ring withdrawn. West edge follows the plinth outer, r = 5.200. Area 18.08 m² (body 9.67 + east 50 cm 1.20 + link 0.65 + 150 cm north 6.56). 12 Ø12 × 600 dowels along the 4 187 mm arc are issued (CHECK engineer) and are not modelled.
+
+**Walk collision.** Obstacles updated for the longer counter, C1, shortened P3, the return, the garderobe carcass (the 804 mm aisle stays clear), and the kitchen cob. The doorway head is at 2.50 m and has no walk collider. The curtain opening stays passable.
+
+**Still open:** Q1 curtain gap; Q2 Justus model; Q3 bath-door swing; Q5 atelier closet (still withdrawn); Q7, Q8, Q9. CHECK: 25 mm clay/lime per face on P2 (Tom); slab dowels (engineer).

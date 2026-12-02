@@ -1,6 +1,6 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z19. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
- * Kitchen and stove unchanged from rev m. Not for construction.
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z20. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
+ * Layout: rev 2026-12-02o1 (local). Not for construction.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z19';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z20';
 
-const APP_VERSION = '1z19';
+const APP_VERSION = '1z20';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -26,27 +26,23 @@ const STOVE_M = {
 // Rev n (Els 10:47 sketch, Roundhouse 12:23). Drawing metres, +x E, +y N.
 // The atelier closet is removed. Closet C1 behind the new curtain was named
 // but no corners were issued — not modelled (flag, do not invent).
-const WARDROBE = {
-  corners: [[3.182, 0.100], [4.569, 0.100], [4.569, 0.500], [3.182, 0.500]],
-  openDir: [0, 1],
-  omitEdges: [0], // south edge sits on P3
-  sharedInset: 0.077, // v1z17: 2 mm off P3's issued north face (y = 0.175)
-  note: 'rev n: 400 × 1386, open face north; E end 100 clear of the back-door jamb'
-};
-// Closet C1 (Roundhouse 12:56): issued NE (2.258, 0.015) NW (0.742, 0.015)
-// SW (0.742, −0.470) SE (2.258, −0.470), 1516 × 485, open face north toward the
-// curtain. The issued east side is the P2 centreline; the east end is trimmed
-// to P2's west skin (x = 2.183) and then 2 mm off so the faces are not coplanar.
-// North and south edges are also 2 mm in (curtain/P2 line and the bed head).
-// 40 mm walls are inset so their outer faces sit on this trimmed box.
+// Rev n wardrobe 400 × 1 387 withdrawn in rev o; replaced by the open garderobe.
+const WARDROBE = null;
+// Closet C1, rev o1: issued 1600 × 485, open north. Corners NE / NW / SW / SE
+// (2.183, 0.015) / (0.583, 0.015) / (0.583, −0.470) / (2.183, −0.470).
+// 2 mm off P2 west, the curtain line and the bed head. 40 mm walls are inset
+// so their outer faces sit on this trimmed box. Rounder bedroom-side (SW)
+// corner r = 120 mm. Q5b settled: open. Els 30/110/160/200 cm marks ASSUMED shelves.
 const CLOSET_C1 = {
-  corners: [[0.742, -0.468], [2.181, -0.468], [2.181, 0.013], [0.742, 0.013]],
+  corners: [[0.585, -0.468], [2.181, -0.468], [2.181, 0.013], [0.585, 0.013]],
   openDir: [0, 1],
   omitEdges: [],
   edgeInset: { 0: 0.020, 1: 0.020, 2: 0.020, 3: 0.020 },
   studInset: 0.026,
   sharedInset: 0.080,
-  note: 'east trimmed to P2 west face (issued 2.258 is the P2 CL); open face and 2100 AFF bulkhead CHECK Els',
+  roundBedroomCorner: { r: 0.120 }, // SW, issued (0.583, −0.470)
+  shelfHeights: [0.30, 1.10, 1.60, 2.00], // Els 30/110/160/200 cm, ASSUMED
+  note: 'rev o1: 1600 × 485, east on P2 west face 2.183 plus 2 mm; open north, closed above 2100',
   hollow: true
 };
 // 1000 mm between jamb CLs, 900 mm clear. Hinged west, 90° CW into the bathroom.
@@ -59,7 +55,11 @@ const BATH_DOOR = {
   openingH: 2.100
 };
 const P2_WALL = { a: [2.258, 0.015], b: [2.258, -2.833] };
-const P3_REST = { a: [3.182, 0.100], b: [4.636, 0.100] };
+const P3_REST = { a: [3.182, 0.100], b: [4.266, 0.100] }; // 1.084 m remaining, to the return west frame face
+const P3_RETURN = { a: [4.316, 0.100], b: [4.316, 0.600] }; // new, 100 mm frame, 0.500 m
+const DOORWAY_HEAD = { a: [2.258, -2.833], b: [2.802, -3.989], aff: 2.500 }; // DH-2500, width ASSUMED
+const BACK_DOOR_H = 2.440; // issued back-door unit height; garderobe atelier face open to this
+const BATH_DOOR_H = 2.100;
 const CURTAIN_N = {
   a: [1.703, 0.918], // living-face end of the round wall
   bow: [2.065, 0.519],
@@ -78,12 +78,14 @@ const IW_N = {
     [-0.763, -2.543], [-0.537, -3.098], [-0.193, -3.588]
   ]
 };
-const SINK_BOWL = { x: -1.000, y: 2.500 };
+const SINK_BOWL = { x: -1.000, y: 1.900 };
 // Drain: wall sleeve Ø110, sink waste Ø50, invert 489 AFF at x = −1.000 on the N wall.
-const DRAIN_SLEEVE = { x: -1.000, invert: 0.489, dia: 0.110, wasteDia: 0.050 };
+const DRAIN_SLEEVE = { x: -1.000, invert: 0.4826, dia: 0.110, wasteDia: 0.050 }; // o1: from the bowl, run 2871, drop 57.4
 // Corrected rev m L kitchen (2026-12-01m). Long leg 2.50 × 0.60; hob under window 15.
 const KITCHEN_M = {
-  x0: -1.300, x1: -0.700, y0: 2.200, y1: 4.700,
+  // Rev o1 L kitchen 3100 × 600. Corners (-1.3,4.7) (-0.1,4.7) (-0.1,4.1)
+  // (-0.7,4.1) (-0.7,1.6) (-1.3,1.6). Hob under window 15, tight to the N post.
+  x0: -1.300, x1: -0.700, y0: 1.600, y1: 4.700,
   hx0: -0.700, hx1: -0.100, hy0: 4.100, hy1: 4.700
 };
 const canvas = document.getElementById('c');
@@ -2146,32 +2148,30 @@ function buildModel() {
   const st = G.extStrip;
   addBox(houseGroup, mm(st.w), 0.08, mm(st.y1-st.y0), materials.stone, mm(st.x), GRADE + 0.02, 0);
 
-  // Rev m shed slab: 19.40 m², 100 mm on 120 mm gravel, level with the clay floor.
-  // Issued breakdown (geometry_report_B_rev2026-12-01m.txt): shed trapezoid 10.44
-  // + east 50 cm 1.20 + link at the door 0.71 + 150 cm north strip 7.05.
-  // Trapezoid: house CL (R=5) at the south wall to the x=5.000 post line at the
-  // north wall, east to x=9.000. Link fills y=−0.150 to 0, x=4.80 to 9.50.
-  // 20 Ø12×600 dowels (not modelled).
+  // Rev o1 shed slab: 18.08 m², 100 mm on 120 mm gravel, level with the clay floor.
+  // West edge follows the plinth outer, r = 5.200 (the straight west edge through
+  // the ring is withdrawn). Breakdown: body 9.67 + east 50 cm 1.20 + link 0.65
+  // + 150 cm north 6.56. 12 Ø12×600 dowels along the curve (arc 4187 mm, CHECK
+  // engineer; not modelled).
   (function shedSlab() {
-    const yS = SHED.yS, yN = SHED.yN; // −2.550 to −0.150
+    const yS = SHED.yS;              // −2.550
     const xE = SHED.xE;              // 9.000
     const xEast = xE + 0.500;        // 9.500
-    const xStripW = 4.80;
-    const xTrapNW = 5.000;
-    // 4.300 m gives the issued 10.44 m² trapezoid ((4.70+4.00)/2 × 2.40).
-    const xSW = 4.300;
-    // 1.06 mm past the issued 1.50 m so the 0.71 m2 link rounding lands on 19.40 m2 exact.
-    const yNorth = 1.501064;
+    const yNorth = 1.500;
+    const rPlOut = 5.200;
     const sh = new THREE.Shape();
-    sh.moveTo(xSW, yS);
+    const westX = (y) => Math.sqrt(Math.max(0, rPlOut * rPlOut - y * y));
+    sh.moveTo(westX(yS), yS);
     sh.lineTo(xEast, yS);
     sh.lineTo(xEast, yNorth);
-    sh.lineTo(xStripW, yNorth);
-    sh.lineTo(xStripW, yN);
-    sh.lineTo(xTrapNW, yN);
+    const nArc = 48;
+    for (let i = 0; i <= nArc; i++) {
+      const y = yNorth + (yS - yNorth) * (i / nArc);
+      sh.lineTo(westX(y), y);
+    }
     sh.closePath();
-    const area = Math.abs(THREE.ShapeUtils.area(sh.getPoints()));
-    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.100, bevelEnabled: false, curveSegments: 1 });
+    const area = Math.abs(THREE.ShapeUtils.area(sh.getPoints(64)));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.100, bevelEnabled: false, curveSegments: 16 });
     geo.rotateX(-Math.PI / 2); // (x, yNorth, depth) → (x, depth, −yNorth)
     const m = new THREE.Mesh(geo, materials.stone);
     m.position.y = 0.002 - 0.100; // top level with the clay floor, 2 mm above the ground
@@ -2184,12 +2184,11 @@ function buildModel() {
     shedSlabInfo = {
       area_m2: +area.toFixed(4),
       thickness_m: 0.100,
-      source: 'geometry_report_B_rev2026-12-01m.txt',
-      parts: { trapezoid: 10.44, east: 1.20, door_link: 0.71, north_strip: 7.05 },
-      outline: [
-        [xSW, yS], [xEast, yS], [xEast, yNorth],
-        [xStripW, yNorth], [xStripW, yN], [xTrapNW, yN]
-      ]
+      source: 'geometry_report_B_rev2026-12-02o1.txt',
+      rWest: rPlOut,
+      parts: { body: 9.67, east: 1.20, door_link: 0.65, north_strip: 6.56 },
+      issued_m2: 18.08,
+      dowels: { n: 12, dia: 0.012, length: 0.600, arcMm: 4187, check: 'engineer' }
     };
   })();
 
@@ -2715,8 +2714,161 @@ function buildModel() {
   partitionToSoffit(P2_WALL.a[0], wz(P2_WALL.a[1] - 0.002), P2_WALL.b[0], wz(P2_WALL.b[1]),
     { skinZMin: { sign: -1, z0: p2EastSkinZ0 } });
   // P3 remaining under the wardrobe: (3.224, 0.100) to (4.636, 0.100).
-  partitionToSoffit(P3_REST.a[0] + 0.002, wz(P3_REST.a[1]), P3_REST.b[0], wz(P3_REST.b[1]));
+  // P3 remaining 1.084 m: (3.182, 0.100) to (4.266, 0.100), 2 mm off the bath-door east jamb
+  // and 2 mm short of the return west frame face (4.266).
+  partitionToSoffit(P3_REST.a[0] + 0.002, wz(P3_REST.a[1]), P3_REST.b[0] - 0.002, wz(P3_REST.b[1]));
+  buildP3ReturnAndGarderobe();
+  buildP2SouthFillet();
+  buildBedBathDoorwayHead();
+
+  function buildP3ReturnAndGarderobe() {
+    // Rev o1: P3 return CL x = 4.316, y = 0.100–0.600, 100 mm frame.
+    // Open garderobe ~500 × 500, back on the east frame face (x = 4.366), east
+    // edge on the inner finished ring (r = 4.875), front at y = 0.600 (804 mm
+    // aisle to the back-door north jamb at y = 1.404). Atelier face open to
+    // back-door height (2 440), closed above to the ceiling. Bath side stops
+    // at bath-door height (2 100), usable top, rounded west end. Els stock.
+    const clX = P3_RETURN.a[0], y0 = P3_RETURN.a[1], y1 = P3_RETURN.b[1];
+    const z0 = wz(y0 + 0.002), z1 = wz(y1); // 2 mm north of P3 CL
+    const west = clX - 0.075, east = clX + 0.050; // west finished (skins 25), east = frame face 4.366
+    const west2 = west - 0.002;
+    // Bath-side return: 2 100 high, usable top, rounded west end (r = 120 ASSUMED).
+    const hBath = BATH_DOOR_H;
+    const capT = 0.040;
+    const len = Math.abs(z1 - z0);
+    const zc = (z0 + z1) / 2;
+    // Frame + skins to bath-door height (the upper close is on the garderobe back).
+    addBox(houseGroup, 0.100, hBath - capT, len, materials.insulation, clX, (hBath - capT) / 2, zc);
+    addBox(houseGroup, 0.025, hBath - capT, len, materials.cobInner, west + 0.0125, (hBath - capT) / 2, zc);
+    addBox(houseGroup, 0.025, hBath - capT, len + 0.002, materials.cobInner, east - 0.0125, (hBath - capT) / 2, zc);
+    const top = addBox(houseGroup, 0.150, capT, len + 0.02, materials.timber, clX, hBath - capT / 2, zc);
+    tagLayer(top, 'furniture');
+    furnishingLabels.push({
+      text: 'usable top 2 100',
+      x: clX - 0.10, y: hBath + 0.08, z: zc,
+      groups: ['heights', 'bathroom']
+    });
+    // Rounded west end, r = 120 mm ASSUMED, on the bath / aisle side.
+    const rW = 0.120;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(rW, rW, hBath, 20), materials.cobInner);
+    col.position.set(west2 + 0.002, hBath / 2, z0); // south-west end, toward the bath
+    tagLayer(col, 'skin');
+    houseGroup.add(col);
+    const capR = new THREE.Mesh(new THREE.CylinderGeometry(rW + 0.005, rW + 0.005, capT, 20), materials.timber);
+    capR.position.set(west2 + 0.002, hBath - capT / 2, z0);
+    tagLayer(capR, 'furniture');
+    houseGroup.add(capR);
+
+    // Garderobe interior, Els stock. Back 2 mm off the east frame face.
+    const backX = 4.366 + 0.002;
+    const frontY = 0.600, frontZ = wz(frontY);
+    const nArc = 12;
+    // East edge follows rIn = 4.875, y from just north of P3 to 0.600.
+    const yBack = y0 + 0.075 + 0.002; // just north of P3 north finished face
+    const zBack = wz(yBack);
+    function ringX(y) { return Math.sqrt(Math.max(0, rIn * rIn - y * y)); }
+    // Sides and back below the 2 440 open front, plus a close from 2 440 to the soffit.
+    const openH = BACK_DOOR_H;
+    // Back panel (full height to soffit, so the upper cupboard has a back).
+    const backH = ceilingCloseAFF((frontZ + zBack) / 2);
+    addBox(houseGroup, 0.040, backH, Math.abs(frontZ - zBack), materials.timber,
+      backX + 0.020, backH / 2, (frontZ + zBack) / 2);
+    // East curved side: a run of short boxes along the ring, 40 mm in.
+    const yA = yBack, yB = frontY;
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const ya = yA + (yB - yA) * (i / n), yb = yA + (yB - yA) * ((i + 1) / n);
+      const xa = ringX(ya) - 0.002, xb = ringX(yb) - 0.002;
+      const za = wz(ya), zb = wz(yb);
+      const mx = (xa + xb) / 2, mz = (za + zb) / 2;
+      const seg = Math.hypot(xb - xa, zb - za);
+      const ang = -Math.atan2(zb - za, xb - xa);
+      const h = ceilingCloseAFF(mz);
+      const sl = addBox(houseGroup, seg + 0.01, h, 0.040, materials.timber, mx, h / 2, mz);
+      sl.rotation.y = ang;
+    }
+    // Front bulkhead: closed 2 440 → soffit, 2 mm north of the issued front.
+    const fZ = frontZ - 0.002; // world −Z is north; front at y=0.600, 2 mm north is z slightly more negative? y+ is north, wz(y)=-y, 2 mm north = y=0.602, z=-0.602, frontZ=wz(0.600)=-0.600, 2 mm north z=-0.602 = frontZ-0.002.
+    const midX = (backX + ringX(frontY)) / 2;
+    const frontW = ringX(frontY) - backX;
+    const sof = ceilingCloseAFF(fZ);
+    const bh = sof - openH;
+    if (bh > 0.04) {
+      addBox(houseGroup, frontW, bh, 0.040, materials.timber, midX, openH + bh / 2, fZ);
+    }
+    // ASSUMED shelves (Els stock), stop at the open-front height.
+    [0.40, 0.90, 1.40, 1.90].forEach((y) => {
+      const z1s = fZ + 0.04, z0s = zBack - 0.02;
+      const x0s = backX + 0.04, x1s = ringX((yBack + frontY) / 2) - 0.04;
+      const sh = addBox(houseGroup, Math.max(0.20, x1s - x0s), 0.022, Math.abs(z1s - z0s),
+        materials.timber, (x0s + x1s) / 2, y, (z0s + z1s) / 2);
+      tagLayer(sh, 'furniture');
+    });
+    furnishingLabels.push({
+      text: 'open garderobe ASSUMED shelves',
+      x: midX, y: 1.10, z: (frontZ + zBack) / 2,
+      groups: ['heights', 'atelier']
+    });
+    furnishingLabels.push({
+      text: 'open to 2 440, closed above',
+      x: midX, y: openH + 0.10, z: fZ,
+      groups: ['heights', 'atelier']
+    });
+    // Collision: return as a segment (full half-width), garderobe carcass as an AABB
+    // that does not stick out past the open front into the 804 mm aisle.
+    colliders.push({ type: 'seg', ax: clX, az: z0, bx: clX, bz: z1, half: 0.075 });
+    const gX1 = ringX((yBack + frontY) / 2);
+    colliders.push({
+      type: 'aabb',
+      x0: backX, x1: gX1,
+      z0: Math.min(fZ, zBack), z1: Math.max(fZ, zBack)
+    });
+    colliders.push({ type: 'post', x: west2 + 0.002, z: z0, r: rW });
+  }
+
+  function buildP2SouthFillet() {
+    // Short rounded end on P2's south face, toward segment 3. Radius is the
+    // finished half-thickness so the 1 278 mm doorway is not narrowed. ASSUMED form.
+    const x = P2_WALL.b[0], y = P2_WALL.b[1], z = wz(y);
+    const r = 0.075;
+    const h = ceilingCloseAFF(z);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16), materials.cobInner);
+    col.position.set(x, h / 2, z);
+    tagLayer(col, 'skin');
+    houseGroup.add(col);
+    colliders.push({ type: 'post', x, z, r });
+  }
+
+  function buildBedBathDoorwayHead() {
+    // DH-2500: header at 2 500 AFF from P2 south (2.258, −2.833) to the inner
+    // ring at segment 3 mid (2.802, −3.989). Width as now, ASSUMED. Closed above
+    // the head to the T&G, 2 mm off P2 and the ring.
+    const A = DOORWAY_HEAD.a, B = DOORWAY_HEAD.b, aff = DOORWAY_HEAD.aff;
+    const ax = A[0] + 0.002, az = wz(A[1]);
+    const bx = B[0], bz = wz(B[1]);
+    const dx = bx - ax, dz = bz - az;
+    const len = Math.hypot(dx, dz);
+    const ang = -Math.atan2(dz, dx);
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const sof = Math.min(ceilingCloseAFF(az), ceilingCloseAFF(bz));
+    const head = addBox(houseGroup, len - 0.004, 0.050, 0.100, materials.timber, mx, aff + 0.025, mz);
+    head.rotation.y = ang;
+    const closeH = sof - (aff + 0.050);
+    if (closeH > 0.04) {
+      const cl = addBox(houseGroup, len - 0.004, closeH, 0.100, materials.cobInner,
+        mx, aff + 0.050 + closeH / 2, mz);
+      cl.rotation.y = ang;
+    }
+    furnishingLabels.push({
+      text: 'doorway head 2 500',
+      x: mx, y: aff + 0.08, z: mz,
+      groups: ['heights', 'bedroom']
+    });
+    // No walk collider — the head is at 2.50 m, above the walker.
+  }
+
   function polyBlock(poly, h, y0, mat, inflate=0) {
+
     const xs = poly.map(p => mm(p[0])), zs = poly.map(p => wz(mm(p[1])));
     const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
     const m = addBox(houseGroup, x1-x0, h, z1-z0, mat, (x0+x1)/2, y0 + h/2, (z0+z1)/2);
@@ -2782,8 +2934,21 @@ function buildModel() {
         bx: b.x + dx, bz: b.z - dy
       };
     }
+    // Rev o1: shorten the south and west walls at the SW corner so the r=120
+    // bedroom-side fillet can sit on the issued corner.
+    const roundC = spec.roundBedroomCorner;
+    const roundR = (roundC && roundC.r) || 0;
     for (let i = 0; i < n; i++) {
       const e = shiftedEdge(i);
+      if (roundR > 0) {
+        // corners are SW, SE, NE, NW in the C1 list; SW is index 0.
+        // Edge 0 = south (SW→SE): delay the start by r. Edge 3 = west (NW→SW): stop r short of SW.
+        const ex = e.bx - e.ax, ez = e.bz - e.az;
+        const len = Math.hypot(ex, ez) || 1;
+        const ux = ex / len, uz = ez / len;
+        if (i === 0) { e.ax += ux * roundR; e.az += uz * roundR; }
+        if (i === 3) { e.bx -= ux * roundR; e.bz -= uz * roundR; }
+      }
       if (!omit.has(i)) {
         const y0 = (i === openI) ? 2.100 : 0;
         wallToSoffit(e.ax, e.az, e.bx, e.bz, 0.040, materials.timber, y0);
@@ -2812,6 +2977,18 @@ function buildModel() {
     if (typeof spec.closeRemainder === 'function') spec.closeRemainder(wallToSoffit, pts, openI);
     // Finish stand-in (v1z16): hollow C1 so it reads as an open timber closet,
     // not a solid clay mass. Carcass size is unchanged. 3 shelves are ASSUMED.
+    if (roundR > 0) {
+      // Solid rounded post at the SW corner (r = 120 mm). Centre inset by r along
+      // +x and +y (drawing) so it fills the gap left by the shortened walls.
+      const sw = pts[0];
+      const cx = sw.x + roundR, cz = sw.z - roundR;
+      const y1 = ceilingCloseAFF(cz);
+      const oc = new THREE.Mesh(new THREE.CylinderGeometry(roundR, roundR, y1, 24), materials.timber);
+      oc.position.set(cx, y1 / 2, cz);
+      tagLayer(oc, 'furniture');
+      houseGroup.add(oc);
+      colliders.push({ type: 'post', x: cx, z: cz, r: roundR });
+    }
     if (spec.hollow) {
       const xs = pts.map((q) => q.x), zs = pts.map((q) => q.z);
       const x0 = Math.min(...xs) + 0.045, x1 = Math.max(...xs) - 0.045;
@@ -2820,13 +2997,15 @@ function buildModel() {
       const zOpen = Math.min(...zs), zBack = Math.max(...zs);
       const z0 = zOpen + 0.050, z1 = zBack - 0.045;
       const boardT = 0.022;
-      [0.45, 0.95, 1.45].forEach((y) => {
+      const shelves = spec.shelfHeights || [0.45, 0.95, 1.45];
+      shelves.forEach((y) => {
+        if (y >= 2.100 - 0.04) return; // open shelves stop at door height
         const sh = addBox(houseGroup, x1 - x0, boardT, z1 - z0, materials.timber,
           (x0 + x1) / 2, y, (z0 + z1) / 2);
         tagLayer(sh, 'furniture');
       });
       furnishingLabels.push({
-        text: 'ASSUMED shelves',
+        text: spec.shelfHeights ? 'ASSUMED shelves 30/110/160/200 cm' : 'ASSUMED shelves',
         x: (x0 + x1) / 2, y: 1.00, z: (z0 + z1) / 2,
         groups: ['heights', 'bedroom']
       });
@@ -2864,16 +3043,17 @@ function buildModel() {
   }
   // Coat cupboard, atelier closet and the 1600 × 600 bedroom closet are removed in rev n.
   if (CLOSET_C1 && CLOSET_C1.corners) closetFromCorners(CLOSET_C1);
+  // Rev o1: 400 × 1 387 wardrobe withdrawn; open garderobe is built with the P3 return.
   if (WARDROBE && WARDROBE.corners) closetFromCorners(WARDROBE);
   // C1 open face and 2 100 AFF bulkhead — CHECK Els.
   furnishingLabels.push({
-    text: 'C1 open face CHECK Els',
-    x: (0.742 + 2.181) / 2, y: 1.10, z: wz(0.013),
+    text: 'C1 open north, 1600 × 485',
+    x: (0.585 + 2.181) / 2, y: 1.10, z: wz(0.013),
     groups: ['heights', 'bedroom']
   });
   furnishingLabels.push({
-    text: '2 100 AFF CHECK Els',
-    x: (0.742 + 2.181) / 2, y: 2.12, z: wz(0.013),
+    text: 'open shelves to 2 100, closed above',
+    x: (0.585 + 2.181) / 2, y: 2.12, z: wz(0.013),
     groups: ['heights', 'bedroom']
   });
 
@@ -2972,9 +3152,9 @@ function buildModel() {
       classifyByMaterial(m, materials.stone);
       houseGroup.add(m);
     })();
-    // Cob wall: two pieces, 20 mm compressible strip at the N post (not bonded).
+    // Cob wall, rev o1: one 2.59 m chord (front at r = 4.70). The 20 mm movement
+    // strip at the N post stays; it is not a break in the wall.
     (function () {
-      const gap = 0.100 + postStrip;
       function wallPiece(xL, xR) {
         if (xR - xL < 0.05) return;
         const shape = new THREE.Shape();
@@ -2996,18 +3176,21 @@ function buildModel() {
         tagLayer(m, 'skin');
         houseGroup.add(m);
       }
-      wallPiece(-halfChord, -gap);
-      wallPiece(gap, halfChord);
+      wallPiece(-halfChord, halfChord);
+      // 20 mm compressible strip at the N post (x = 0), overlaid on the chord, not a gap.
+      const strip = addBox(houseGroup, postStrip, wallTop - 0.004, 0.12, materials.dpc,
+        0, wallTop / 2, (wallZ + -rInner) / 2);
+      tagLayer(strip, 'skin');
       colliders.push({
         type: 'aabb', x0: -halfChord, x1: halfChord,
         z0: wallZ, z1: -rInner
       });
     })();
 
-    // --- Rev m L kitchen (corrected 2026-12-01m): long leg 2 500 × 600 along
-    // x −1.300 to −0.700, y 2.200 to 4.700; hob 600 × 600 at x −0.700 to −0.100,
-    // y 4.100 to 4.700, under window 15, aligned with the W face of the N post.
-    // Sink (−1.000, 2.500). Counter 900. North face inset 2 mm from the cob wall. ---
+    // --- Rev o1 L kitchen: long leg 3 100 × 600 along x −1.300 to −0.700,
+    // y 1.600 to 4.700; hob 600 × 600 at x −0.700 to −0.100, y 4.100 to 4.700,
+    // under window 15, tight to the W face of the N post. Sink (−1.000, 1.900).
+    // Counter 900. North face 2 mm short of the cob wall. ---
     const COUNTER_H = 0.900;
     const KM = KITCHEN_M;
     const northInset = 0.002; // v1z9: do not sit coplanar with the y = 4.700 cob wall
@@ -3055,7 +3238,7 @@ function buildModel() {
       tagLayer(cap, 'furniture');
       houseGroup.add(cap);
     }
-    // Drain sleeve through the N wall at x = −1.000, invert 489 AFF (Ø110 ASSUMED).
+    // Drain sleeve through the N wall at x = −1.000, invert 482.6 AFF (Ø110, o1 from the bowl).
     (function drainSleeve() {
       const DS = DRAIN_SLEEVE;
       const rSleeve = DS.dia / 2;
@@ -3944,10 +4127,35 @@ function buildModel() {
       };
     }
     const closetVsW1 = {
-      check: 'Closet C1 behind the curtain',
-      issued: { ne: [2.258, 0.015], nw: [0.742, 0.015], sw: [0.742, -0.470], se: [2.258, -0.470], size: [1.516, 0.485] },
+      check: 'Closet C1 behind the curtain (rev o1)',
+      issued: { ne: [2.183, 0.015], nw: [0.583, 0.015], sw: [0.583, -0.470], se: [2.183, -0.470], size: [1.600, 0.485] },
       modelled: CLOSET_C1.corners,
-      note: 'East trimmed to P2 west skin (x=2.183) plus 2 mm; issued east was the P2 centreline. Open face and 2100 AFF CHECK Els.'
+      roundBedroomCornerMm: 120,
+      note: '1600 × 485, east on P2 west face 2.183 plus 2 mm. Open north (Q5b settled). Shelves 30/110/160/200 cm ASSUMED. Closed above 2 100 to the ceiling.'
+    };
+    const p3Len = Math.abs(P3_REST.b[0] - P3_REST.a[0]);
+    const jambY = 1.404; // back-door north jamb, issued
+    const garderobeAisleMm = Math.round((jambY - P3_RETURN.b[1]) * 1000);
+    const doorwayToRing = Math.sqrt(4.875 * 4.875 - 2.833 * 2.833) - 2.258;
+    const doorwayToSeg3 = Math.hypot(DOORWAY_HEAD.b[0] - DOORWAY_HEAD.a[0], DOORWAY_HEAD.b[1] - DOORWAY_HEAD.a[1]);
+    const revO1 = {
+      check: 'Rev 2026-12-02o1 layout',
+      kitchenLegMm: Math.round((KITCHEN_M.y1 - KITCHEN_M.y0) * 1000),
+      kitchenSouthToOriginMm: Math.round(KITCHEN_M.y0 * 1000),
+      sink: SINK_BOWL,
+      drainInvertMm: Math.round(DRAIN_SLEEVE.invert * 1000),
+      cobWallChordMm: Math.round(mm(G.kitchenWall.chord) * 1000),
+      p3RemainingMm: Math.round(p3Len * 1000),
+      p3Return: { clX: P3_RETURN.a[0], y0: P3_RETURN.a[1], y1: P3_RETURN.b[1], lengthMm: 500 },
+      garderobeAisleToBackDoorJambMm: garderobeAisleMm,
+      doorwayHeadAffMm: Math.round(DOORWAY_HEAD.aff * 1000),
+      doorwayP2ToRingAtSouthMm: Math.round(doorwayToRing * 1000),
+      doorwayP2ToSeg3MidMm: Math.round(doorwayToSeg3 * 1000),
+      doorwayWidthAssumed: true,
+      wardrobeWithdrawn: true,
+      shedSlabIssuedM2: 18.08,
+      shedSlabModelledM2: shedSlabInfo ? shedSlabInfo.area_m2 : null,
+      note: 'P3 remaining 1 084 mm is the sole from x = 3.182 to 4.266. Doorway width as now, ASSUMED. C1 30/110 marks ASSUMED.'
     };
     const cap = IW_N.bedFace, p2n = P2_WALL.a;
     const clearToCl = Math.hypot(p2n[0] - cap[0], p2n[1] - cap[1]);
@@ -4046,7 +4254,7 @@ function buildModel() {
       innerIWES: wallGap('Inner wall at IW-ES', wz(-3.588), ceilingCloseAFF(wz(-3.588)), 'Rev j T&G 3 063; IW-ES post 100 × 100 × ~2 933 (sole top 70 to the closing plate)'),
       p1: wallGap('P1 bed-area north wall', wz(0.01515), ceilingCloseAFF(wz(0.01515)), 'Rev j T&G 3 506, level; length 2.17 m'),
       p2: wallGap('P2 bathroom partition mid', wz(-1.409), ceilingCloseAFF(wz(-1.409)), 'Rev j T&G 3 506 → 3 156, mid 3 331 (v1q sampled y ≈ −2.0 m / 3 258)'),
-      p3: wallGap('P3 shower/closet wall', wz(0.0909), ceilingCloseAFF(wz(0.0909)), 'Rev j T&G 3 515; length 1.62 m'),
+      p3: wallGap('P3 remaining (1.084 m) and return', wz(0.100), ceilingCloseAFF(wz(0.100)), 'Rev o1: P3 1 084 mm to x = 4.266; return 500 mm at x = 4.316. Wardrobe withdrawn.'),
       houseSouthInner: wallGap('House south ring (upper closing to cover−20, except under the S beam)', 4.875, coverFFL(-4.875) - 0.020),
       houseNorthInner: wallGap('House north ring (upper closing to cover−20)', -4.875, coverFFL(4.875) - 0.020),
       kitchenShelf: { name: 'Kitchen straight wall (1 100 worktop — not raised)', topMm: 1100, note: 'Worktop, not a room divider.' },
@@ -4065,6 +4273,7 @@ function buildModel() {
       window1SashVsSBrace: w1Sash,
       hwLiningVsNBrace: hwLining,
       closetVsWindow1: closetVsW1,
+      revO1,
       curtain,
       utilityDoor: utilDoor,
       geyserToSolar: geyserDist,
@@ -6091,7 +6300,7 @@ window.__roundhouse = {
     });
   },
   getShedSlab: () => shedSlabInfo,
-  getRevN: () => ({ iw: IW_N, curtain: CURTAIN_N, door: BATH_DOOR, wardrobe: WARDROBE, p2: P2_WALL, p3: P3_REST, innerWall: G && G.innerWall && G.innerWall.revN }),
+  getRevN: () => ({ iw: IW_N, curtain: CURTAIN_N, door: BATH_DOOR, wardrobe: WARDROBE, p2: P2_WALL, p3: P3_REST, p3Return: P3_RETURN, doorwayHead: DOORWAY_HEAD, c1: CLOSET_C1, kitchen: KITCHEN_M, sink: SINK_BOWL, innerWall: G && G.innerWall && G.innerWall.revN }),
   setMode,
   setClashes,
   setHeights(v) {
