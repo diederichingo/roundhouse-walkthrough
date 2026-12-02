@@ -762,3 +762,15 @@ No design-size change. The issued 1 100 mm kitchen cob wall (rev-g item 2, front
 **What Tom photographed (Walk, Fast, from about (−2.20, −0.35) looking SSE):** two beige uprights in front of south windows 24/25, next to the living-room couch. The lower panel (cobInner, 1 100 AFF, x −1.295 to −0.120, inner face z = +4.700) was that kitchen wall, plus its east twin, landed on the south because `ExtrudeGeometry` + `rotateX(-π/2)` maps shape Y to −world Z, and the shape was drawn in world-Z. The tall panel behind it is the issued inner cob of the south round wall (east of the S post, plinth to 2 555 AFF) and is not removed.
 
 **Fix:** the kitchen wall and widened plinth shapes now use −world Z as shape Y, so they sit on the north 4.70 m chord where issued. The south living-room view no longer has the 1 100 mm wall in front of the window. Couch, coffee table, and the south ring cob are unchanged.
+
+## v1z19 (2 Dec 2026, morning): walk collision and kitchen worktop north edge
+
+No design-size change. Layout is still v1z12 rev n plus C1.
+
+**Walk collision:** the walker is a 0.27 m radius circle (was 0.22 m). It is resolved in 2D against the house ring (and window reveals — window bays are not openings), posts, the kitchen cob wall, partition segments P2/P3 (75 mm finished half-width, not AABBs inflated past the wall ends), closet carcasses, counters, the stove, the inner cob arc, and furniture AABBs (couch, table, bed) that stay cheap and leave the garden-door and curtain paths clear. Figures are not colliders. Motion slides along surfaces: the blocked normal is dropped from residual velocity, and a few iterations stop sticking and tunnelling. The old ring mid-plane test could pop a large backward step through a window to the outside; the walker now stays on the indoor face unless it is in an open door opening.
+
+**Doors and curtain:** garden, back and shed doors remain passable only when open (jambs stay solid). The bath door now has a closed-leaf segment collider (none before). Els’s curtain is fabric — the 891 mm opening is passable open or closed. Step back, strafe and turn use the phone move joystick and WASD / arrow keys as before; collision no longer eats those moves.
+
+**Camera:** first person, no spring-arm. The 0.27 m radius plus the indoor 45 mm near plane (unchanged, for plinth flicker) keeps the eye out of walls.
+
+**Kitchen worktop (held finish):** the white top’s +20 mm oversize put its north edge at z = −4.708, 8 mm inside the cob face at z = −4.700. The top now stops at z = −4.698 (2 mm short of the cob); the south 10 mm overhang is kept. The carcass already sat 2 mm short.

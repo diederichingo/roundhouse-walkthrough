@@ -211,7 +211,9 @@ function addCoffeeTable(parent, mats, W, D, H) {
 }
 
 function aabbCollider(colliders, x0, x1, z0, z1) {
-  colliders.push({ type: 'aabb', x0, x1, z0, z1 });
+  // v1z19: set dressing — resolved before walls so a tight bed/couch gap cannot
+  // push the walker through a partition or the round wall.
+  colliders.push({ type: 'aabb', x0, x1, z0, z1, soft: true });
 }
 
 export const furnishingLabels = [];

@@ -1,5 +1,5 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z18. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z19. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
  * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z18';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z19';
 
-const APP_VERSION = '1z18';
+const APP_VERSION = '1z19';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -180,7 +180,7 @@ const FLOOR_TAU = 0.16;          // FFL ↔ grade step easing, seconds
 const FFL_Y = 0;
 const GRADE_Y = 0;               // rev l: clay floor level with the ground, no step
 const EYE = EYE_STAND;           // default / standing eye height above the local floor
-const RADIUS = 0.22;
+const RADIUS = 0.27; // v1z19 walker radius (was 0.22)
 const WALK_SPEED = 2.4;
 // Look / move feel (v1s). Slider is a multiplier on these calmer baselines (was 0.0025 mouse / 0.005 touch).
 const LOOK_SENS_MOUSE = 0.00115; // rad per CSS pixel at 1×, pointer-lock mouse
@@ -2685,8 +2685,9 @@ function buildModel() {
       const fr = addBox(houseGroup, seg, yPlateBot - y0s, 0.100, materials.insulation, mx, (y0s + yPlateBot) / 2, mz);
       fr.rotation.y = ang;
     }
-    colliders.push({ type: 'aabb', x0: Math.min(ax,bx)-0.08, x1: Math.max(ax,bx)+0.08,
-      z0: Math.min(az,bz)-0.08, z1: Math.max(az,bz)+0.08 });
+    // v1z19: a segment with the 75 mm finished half-width, not an AABB inflated
+    // past the wall ends (that ate into the curtain opening).
+    colliders.push({ type: 'seg', ax, az, bx, bz, half: 0.075 });
   }
   F.partitions.forEach((p) => {
     // P2 and P3 are rebuilt from the rev m fix coordinates below.
@@ -2907,6 +2908,14 @@ function buildModel() {
       open: false, inward: true, clearW, openingH,
       hinge: D.hinge, closedTip: D.closedTip, openTip: D.openTip, clSpan: span
     });
+    // Closed leaf fills the clear opening; skipped when the door is open.
+    const o0 = 0.052, o1 = 0.052 + clearW;
+    colliders.push({
+      type: 'seg',
+      ax: hx + (dx / span) * o0, az: hz + (dz / span) * o0,
+      bx: hx + (dx / span) * o1, bz: hz + (dz / span) * o1,
+      half: 0.020, doorKind: 'bathdoor'
+    });
   })();
   // Bed is built in furnishInterior (1.40 × 2.00 m mattress, ~480 mm high).
   polyBlock(F.shower, 0.050, 0, materials.white);
@@ -3007,15 +3016,25 @@ function buildModel() {
     const legW = pX1 - pX0, legL = Math.abs(pZ1 - pZ0);
     const carcass = addBox(houseGroup, legW, 0.850, legL, materials.timber, (pX0 + pX1) / 2, 0.425, (pZ0 + pZ1) / 2);
     tagLayer(carcass, 'furniture');
-    const top = addBox(houseGroup, legW + 0.02, 0.050, legL + 0.02, materials.white, (pX0 + pX1) / 2, 0.875, (pZ0 + pZ1) / 2);
+    // v1z19: the +20 mm worktop oversize put the north edge at z = −4.708,
+    // 8 mm inside the cob face (z = −4.700). Stop 2 mm short of the cob
+    // (z = −4.698); keep a 10 mm overhang on the south only.
+    const cobFaceZ = wallZ;
+    const topNorth = cobFaceZ + 0.002;
+    const topSouth = Math.max(pZ0, pZ1) + 0.010;
+    const top = addBox(houseGroup, legW + 0.02, 0.050, topSouth - topNorth, materials.white,
+      (pX0 + pX1) / 2, 0.875, (topNorth + topSouth) / 2);
     tagLayer(top, 'furniture');
+    out.worktopNorthZ = topNorth;
     colliders.push({ type: 'aabb', x0: pX0, x1: pX1, z0: Math.min(pZ0, pZ1), z1: Math.max(pZ0, pZ1) });
     const rX0 = KM.hx0, rX1 = KM.hx1;
     const rZ0 = wz(KM.hy1 - northInset), rZ1 = wz(KM.hy0);
     const retW = rX1 - rX0, retD = Math.abs(rZ1 - rZ0);
     const retC = addBox(houseGroup, retW, 0.850, retD, materials.timber, (rX0 + rX1) / 2, 0.425, (rZ0 + rZ1) / 2);
     tagLayer(retC, 'furniture');
-    const retTop = addBox(houseGroup, retW + 0.02, 0.050, retD + 0.02, materials.white, (rX0 + rX1) / 2, 0.875, (rZ0 + rZ1) / 2);
+    const retSouth = Math.max(rZ0, rZ1) + 0.010;
+    const retTop = addBox(houseGroup, retW + 0.02, 0.050, retSouth - topNorth, materials.white,
+      (rX0 + rX1) / 2, 0.875, (topNorth + retSouth) / 2);
     tagLayer(retTop, 'furniture');
     colliders.push({ type: 'aabb', x0: rX0, x1: rX1, z0: Math.min(rZ0, rZ1), z1: Math.max(rZ0, rZ1) });
     const sinkX = SINK_BOWL.x, sinkZ = wz(SINK_BOWL.y);
@@ -3490,6 +3509,7 @@ function buildModel() {
     return out;
   }
   const revg = buildRevG();
+  window.__revg = revg;
 
 
   // Kitchen work surfaces (all counters confirmed at 900 mm above FFL)
@@ -4728,82 +4748,179 @@ function thetaOf(x, z) {
   return a;
 }
 
+// Indoor / outdoor side of the house ring, used so a large step cannot pop
+// through a window (the old mid-plane test pushed a tunneled pose outside).
+let walkIndoor = true;
+
+function angInRange(th, a0, a1) {
+  if (a1 < a0) a1 += 360;
+  let t = th;
+  if (t < a0) t += 360;
+  return t >= a0 && t <= a1;
+}
+
+function isOpenDoorOpening(op, th) {
+  const door = doors.find((d) => d.kind === op.kind);
+  return !!(door && door.open && angInRange(th, op.a0, op.a1));
+}
+
+function doorKindOpen(kind) {
+  if (!kind) return false;
+  const dd = doors.find((d) => d.kind === kind);
+  return !!(dd && dd.open);
+}
+
+function pushCircleCircle(x, z, r, cx, cz, cr) {
+  const dx = x - cx, dz = z - cz;
+  const d = Math.hypot(dx, dz);
+  const min = cr + r;
+  if (d < min) {
+    if (d > 1e-8) {
+      const k = min / d;
+      return [cx + dx * k, cz + dz * k];
+    }
+    return [cx + min, cz];
+  }
+  return [x, z];
+}
+
+function pushCircleSeg(x, z, r, ax, az, bx, bz, half) {
+  const ex = bx - ax, ez = bz - az;
+  const len2 = ex * ex + ez * ez;
+  const t = len2 > 1e-16 ? Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / len2)) : 0;
+  const px = ax + t * ex, pz = az + t * ez;
+  const dx = x - px, dz = z - pz;
+  const d = Math.hypot(dx, dz);
+  const min = (half || 0) + r;
+  if (d < min) {
+    if (d > 1e-8) {
+      const k = min / d;
+      return [px + dx * k, pz + dz * k];
+    }
+    const len = Math.sqrt(len2) || 1;
+    return [x - ez / len * min, z + ex / len * min];
+  }
+  return [x, z];
+}
+
+function pushCircleAABB(x, z, r, c) {
+  const qx = Math.max(c.x0, Math.min(x, c.x1));
+  const qz = Math.max(c.z0, Math.min(z, c.z1));
+  const dx = x - qx, dz = z - qz;
+  const d = Math.hypot(dx, dz);
+  if (d > 1e-8) {
+    if (d < r) {
+      const k = r / d;
+      return [qx + dx * k, qz + dz * k];
+    }
+    return [x, z];
+  }
+  // Centre inside the box: leave through the nearest face, then the radius.
+  const px0 = x - c.x0, px1 = c.x1 - x, pz0 = z - c.z0, pz1 = c.z1 - z;
+  const m = Math.min(px0, px1, pz0, pz1);
+  if (m === px0) return [c.x0 - r, z];
+  if (m === px1) return [c.x1 + r, z];
+  if (m === pz0) return [x, c.z0 - r];
+  return [x, c.z1 + r];
+}
+
 function collide(pos) {
   let x = pos.x, z = pos.z;
   const r = RADIUS;
-  // house ring
   const ring = colliders.find((c) => c.type === 'ring');
-  if (ring) {
-    const rho = Math.hypot(x, z);
-    if (rho > ring.rIn - r && rho < ring.rOut + r) {
+  const arc = colliders.find((c) => c.type === 'arc');
+
+  // v1z19: a few cheap 2D iterations so we slide instead of sticking or
+  // tunnelling, cheap enough for the SM-A165F.
+  for (let iter = 0; iter < 6; iter++) {
+    if (ring) {
+      const rho = Math.hypot(x, z);
       const th = thetaOf(x, z);
       let inDoor = false;
       for (const op of ring.openings) {
-        let a0 = op.a0, a1 = op.a1;
-        if (a1 < a0) a1 += 360;
-        let t = th;
-        if (t < a0) t += 360;
-        const door = doors.find((d) => d.kind === op.kind);
-        if (t >= a0 && t <= a1 && door && door.open) inDoor = true;
+        if (isOpenDoorOpening(op, th)) inDoor = true;
       }
       if (!inDoor) {
-        // push out to nearer face
-        const mid = (ring.rIn + ring.rOut) / 2;
-        if (rho < mid) {
-          const t = (ring.rIn - r) / (rho || 1e-6);
+        const innerLimit = ring.rIn - r;
+        const outerLimit = ring.rOut + r;
+        if (rho > innerLimit && rho < outerLimit) {
+          const mid = (ring.rIn + ring.rOut) / 2;
+          const preferIn = walkIndoor || rho <= mid;
+          const target = preferIn ? innerLimit : Math.max(outerLimit, rho);
+          const t = target / (rho || 1e-6);
           x *= t; z *= t;
+        }
+      } else {
+        // Open door: stay clear of the jambs (opening edges, already inset to the posts).
+        const shrink = Math.atan(r / Math.max(0.5, ring.rIn)) * 180 / Math.PI;
+        for (const op of ring.openings) {
+          if (!isOpenDoorOpening(op, th)) continue;
+          const edges = [op.a0, op.a1];
+          for (const a of edges) {
+            const rad = a * Math.PI / 180;
+            const jx = ring.rIn * Math.sin(rad), jz = ring.rIn * Math.cos(rad);
+            const ox = ring.rOut * Math.sin(rad), oz = ring.rOut * Math.cos(rad);
+            [x, z] = pushCircleSeg(x, z, r, jx, jz, ox, oz, 0);
+          }
+          // If the centre drifts past a shrunken edge while still in the wall band, clamp.
+          if (!angInRange(th, op.a0 + shrink, op.a1 - shrink)) {
+            const rho2 = Math.hypot(x, z);
+            if (rho2 > ring.rIn - r && rho2 < ring.rOut + r) {
+              /* jamb segment already pushed */
+            }
+          }
+        }
+      }
+    }
+    // Soft set dressing first; walls, posts, partitions and counters last
+    // so a bed or couch against a wall cannot shove the walker through it.
+    for (const c of colliders) {
+      if (c.type === 'aabb' && c.soft) {
+        if (doorKindOpen(c.doorKind)) continue;
+        [x, z] = pushCircleAABB(x, z, r, c);
+      }
+    }
+    for (const c of colliders) {
+      if (c.type === 'post') [x, z] = pushCircleCircle(x, z, r, c.x, c.z, c.r);
+      else if (c.type === 'seg') {
+        if (doorKindOpen(c.doorKind)) continue;
+        [x, z] = pushCircleSeg(x, z, r, c.ax, c.az, c.bx, c.bz, c.half || 0);
+      } else if (c.type === 'aabb' && !c.soft) {
+        if (doorKindOpen(c.doorKind)) continue;
+        [x, z] = pushCircleAABB(x, z, r, c);
+      }
+    }
+    if (arc && arc.pts) {
+      let best = 1e9, bx = x, bz = z;
+      for (let i = 0; i < arc.pts.length - 1; i++) {
+        const ax = arc.pts[i].x, az = arc.pts[i].z, cx = arc.pts[i + 1].x, cz = arc.pts[i + 1].z;
+        const ex = cx - ax, ez = cz - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
+        const px = ax + t * ex, pz = az + t * ez;
+        const d = Math.hypot(x - px, z - pz);
+        if (d < best) { best = d; bx = px; bz = pz; }
+      }
+      const min = (arc.half || 0) + r;
+      if (best < min) {
+        if (best > 1e-6) {
+          const k = min / best;
+          x = bx + (x - bx) * k;
+          z = bz + (z - bz) * k;
         } else {
-          const t = (ring.rOut + r) / (rho || 1e-6);
-          x *= t; z *= t;
+          x = bx + min; // degenerate, shift off the polyline
         }
       }
     }
   }
-  // posts
-  for (const c of colliders) {
-    if (c.type !== 'post') continue;
-    const dx = x - c.x, dz = z - c.z;
-    const d = Math.hypot(dx, dz);
-    const min = c.r + r;
-    if (d < min && d > 1e-6) {
-      const k = min / d;
-      x = c.x + dx * k;
-      z = c.z + dz * k;
+  if (ring) {
+    const rho = Math.hypot(x, z);
+    const th = thetaOf(x, z);
+    let inDoor = false;
+    for (const op of ring.openings) {
+      if (isOpenDoorOpening(op, th)) inDoor = true;
     }
-  }
-  // aabbs (furniture, partitions)
-  for (const c of colliders) {
-    if (c.type !== 'aabb') continue;
-    if (c.doorKind) { const dd = doors.find((d) => d.kind === c.doorKind); if (dd && dd.open) continue; }
-    const x0 = c.x0 - r, x1 = c.x1 + r, z0 = c.z0 - r, z1 = c.z1 + r;
-    if (x > x0 && x < x1 && z > z0 && z < z1) {
-      const px0 = x - x0, px1 = x1 - x, pz0 = z - z0, pz1 = z1 - z;
-      const m = Math.min(px0, px1, pz0, pz1);
-      if (m === px0) x = x0;
-      else if (m === px1) x = x1;
-      else if (m === pz0) z = z0;
-      else z = z1;
-    }
-  }
-  // shed walls are AABBs (v1y)
-  // curved wall: distance to polyline
-  const arc = colliders.find((c) => c.type === 'arc');
-  if (arc && arc.pts) {
-    let best = 1e9, bx = x, bz = z, nx, nz;
-    for (let i = 0; i < arc.pts.length - 1; i++) {
-      const ax = arc.pts[i].x, az = arc.pts[i].z, cx = arc.pts[i+1].x, cz = arc.pts[i+1].z;
-      const ex = cx-ax, ez = cz-az;
-      const t = Math.max(0, Math.min(1, ((x-ax)*ex + (z-az)*ez) / (ex*ex + ez*ez || 1)));
-      const px = ax + t*ex, pz = az + t*ez;
-      const d = Math.hypot(x-px, z-pz);
-      if (d < best) { best = d; bx = px; bz = pz; }
-    }
-    const min = arc.half + r;
-    if (best < min && best > 1e-6) {
-      const k = min / best;
-      x = bx + (x - bx) * k;
-      z = bz + (z - bz) * k;
-    }
+    if (!inDoor) walkIndoor = rho <= (ring.rIn + ring.rOut) / 2;
+    else walkIndoor = rho <= (ring.rIn + ring.rOut) / 2;
   }
   pos.x = x; pos.z = z;
 }
@@ -5243,9 +5360,19 @@ function updateWalk(dt) {
   moveVX += (desireX - moveVX) * k;
   moveVZ += (desireZ - moveVZ) * k;
   if (Math.hypot(moveVX, moveVZ) > 0.0008) {
-    player.x += moveVX * dt;
-    player.z += moveVZ * dt;
+    const ox = player.x, oz = player.z;
+    const ix = moveVX * dt, iz = moveVZ * dt;
+    player.x += ix;
+    player.z += iz;
     collide(player);
+    // Slide: drop the blocked normal from residual velocity so we do not stick.
+    const nx = ix - (player.x - ox), nz = iz - (player.z - oz);
+    const nlen = Math.hypot(nx, nz);
+    if (nlen > 1e-8) {
+      const nnx = nx / nlen, nnz = nz / nlen;
+      const vn = moveVX * nnx + moveVZ * nnz;
+      if (vn > 0) { moveVX -= vn * nnx; moveVZ -= vn * nnz; }
+    }
   } else {
     moveVX = 0;
     moveVZ = 0;
@@ -5259,6 +5386,8 @@ function updateWalk(dt) {
   if (Math.abs(floorY - ft) < 0.0005) floorY = ft;
   if (Math.abs(eyeOffset - et) < 0.0005) eyeOffset = et;
   player.y = floorY + eyeOffset;
+  // First person: the camera is the walker. RADIUS (0.27) plus the indoor near
+  // plane (45 mm) keeps the eye out of walls; there is no spring-arm offset.
   camera.position.copy(player);
   const look = new THREE.Vector3(
     player.x + Math.sin(yaw) * Math.cos(pitch),
@@ -6033,8 +6162,27 @@ window.__roundhouse = {
     })
   })),
   getPlayer: () => ({x: player.x, y: player.y, z: player.z, yaw, pitch, yawTarget, pitchTarget, vx: moveVX, vz: moveVZ}),
+  walkRadius: () => RADIUS,
+  kitchenWorktop: () => {
+    const rg = computedClashes && computedClashes.revg;
+    return { northZ: (window.__revg && window.__revg.worktopNorthZ) != null ? window.__revg.worktopNorthZ : null, cobFaceZ: wz(4.70) };
+  },
+  tryStep(dx, dz) {
+    const ox = player.x, oz = player.z;
+    player.x += dx; player.z += dz;
+    collide(player);
+    return { x: player.x, z: player.z, mx: player.x - ox, mz: player.z - oz, rho: Math.hypot(player.x, player.z) };
+  },
+  setKeys(map) {
+    keys = Object.create(null);
+    if (map) Object.keys(map).forEach((k) => { if (map[k]) keys[k] = true; });
+  },
+  setJoy(x, y, active = true) {
+    joy.x = x; joy.y = y; joy.active = !!active;
+  },
   setPlayer(x,z,y=null, yawi=null, pitchi=null) {
     player.set(x, y != null ? y : FFL_Y, z);
+    walkIndoor = Math.hypot(x, z) <= 4.875;
     if (yawi != null || pitchi != null) snapLook(yawi != null ? yawi : yaw, pitchi != null ? pitchi : pitch);
     moveVX = moveVZ = 0;
     collide(player);
