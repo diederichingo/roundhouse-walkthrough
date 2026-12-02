@@ -754,3 +754,11 @@ No design-size change. Issued door, curtain, C1 and partition centreline coordin
 **P2 / P3 skins:** `partitionToSoffit` was offsetting the 25 mm cobInner skins along the wall tangent, so they sat on the centreline (P2 west face 2.2455). The offset now uses the true wall normal. Finished faces are 75 mm off the centreline (100 mm frame + 25 mm skin per face, B-14): P2 west 2.183, P2 east 2.333; P3 south y = 0.025, P3 north y = 0.175. C1’s east end (2.181) meets P2 west with the 2 mm no-coplanar joint.
 
 **Clash trims (finish only):** P2’s east skin is notched 2 mm south of the west bath jamb (issued hinge stays). The wardrobe fill’s south inset is 77 mm so it sits 2 mm off P3’s new north face (y = 0.175). Els’s curtain rail stops at x = 2.181 (2 mm off the new west face) so the cloth is not buried in the skin; the issued 1 060 / 891 line is unchanged. C1 is unchanged.
+
+## v1z18 (2 Dec 2026, early morning): kitchen cob wall was on the south
+
+No design-size change. The issued 1 100 mm kitchen cob wall (rev-g item 2, front_r 4.70 m north, 20 mm compressible strip at the N post) and its 1.949 m widened plinth stay as issued.
+
+**What Tom photographed (Walk, Fast, from about (−2.20, −0.35) looking SSE):** two beige uprights in front of south windows 24/25, next to the living-room couch. The lower panel (cobInner, 1 100 AFF, x −1.295 to −0.120, inner face z = +4.700) was that kitchen wall, plus its east twin, landed on the south because `ExtrudeGeometry` + `rotateX(-π/2)` maps shape Y to −world Z, and the shape was drawn in world-Z. The tall panel behind it is the issued inner cob of the south round wall (east of the S post, plinth to 2 555 AFF) and is not removed.
+
+**Fix:** the kitchen wall and widened plinth shapes now use −world Z as shape Y, so they sit on the north 4.70 m chord where issued. The south living-room view no longer has the 1 100 mm wall in front of the window. Couch, coffee table, and the south ring cob are unchanged.

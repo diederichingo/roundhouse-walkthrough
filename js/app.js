@@ -1,5 +1,5 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z17. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z18. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
  * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z17';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z18';
 
-const APP_VERSION = '1z17';
+const APP_VERSION = '1z18';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -2943,12 +2943,14 @@ function buildModel() {
       const rimHalf = mm(KW.rim_len) / 2;
       const shape = new THREE.Shape();
       const xL = -rimHalf, xR = rimHalf;
-      shape.moveTo(xL, wallZ);
-      shape.lineTo(xR, wallZ);
+      // v1z18: ExtrudeGeometry + rotateX(-π/2) maps shape Y to −world Z.
+      // Using world Z here had put the 4.70 m kitchen wall and rim on the south.
+      shape.moveTo(xL, -wallZ);
+      shape.lineTo(xR, -wallZ);
       const nArc = 16;
       for (let i = 0; i <= nArc; i++) {
         const x = xR + (xL - xR) * (i / nArc);
-        const z = -Math.sqrt(Math.max(0, rPlIn * rPlIn - x * x));
+        const z = Math.sqrt(Math.max(0, rPlIn * rPlIn - x * x));
         shape.lineTo(x, z);
       }
       shape.closePath();
@@ -2967,12 +2969,12 @@ function buildModel() {
       function wallPiece(xL, xR) {
         if (xR - xL < 0.05) return;
         const shape = new THREE.Shape();
-        shape.moveTo(xL, wallZ);
-        shape.lineTo(xR, wallZ);
+        shape.moveTo(xL, -wallZ);
+        shape.lineTo(xR, -wallZ);
         const nArc = 24;
         for (let i = 0; i <= nArc; i++) {
           const x = xR + (xL - xR) * (i / nArc);
-          const z = -Math.sqrt(Math.max(0, rInner * rInner - x * x));
+          const z = Math.sqrt(Math.max(0, rInner * rInner - x * x));
           shape.lineTo(x, z);
         }
         shape.closePath();
