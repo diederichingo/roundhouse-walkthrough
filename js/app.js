@@ -1,5 +1,5 @@
 /**
- * Els's roundhouse, Penamacor — Option B walkthrough, v1z16. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
+ * Els's roundhouse, Penamacor — Option B walkthrough, v1z17. Smooth is the default on phones too (MSAA2+FXAA, pixel-ratio cap 1.25).
  * Kitchen and stove unchanged from rev m. Not for construction.
  */
 import * as THREE from 'three';
@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z16';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z17';
 
-const APP_VERSION = '1z16';
+const APP_VERSION = '1z17';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -30,7 +30,7 @@ const WARDROBE = {
   corners: [[3.182, 0.100], [4.569, 0.100], [4.569, 0.500], [3.182, 0.500]],
   openDir: [0, 1],
   omitEdges: [0], // south edge sits on P3
-  sharedInset: 0.080,
+  sharedInset: 0.077, // v1z17: 2 mm off P3's issued north face (y = 0.175)
   note: 'rev n: 400 × 1386, open face north; E end 100 clear of the back-door jamb'
 };
 // Closet C1 (Roundhouse 12:56): issued NE (2.258, 0.015) NW (0.742, 0.015)
@@ -1986,7 +1986,7 @@ function buildModel() {
   }
   const INSTALL_PLY = 0.022, INSTALL_LATH = 0.008, INSTALL_COB = 0.035, INSTALL_LIME = 0.007;
   function installEastWall(cz, len, y0, y1) {
-    if (y1 <= y0 + 0.01 || len < 0.04) return;
+    if (y1 <= y0 + 0.01 || len < 0.010) return;
     const h = y1 - y0, ym = (y0 + y1) / 2, cx = ux1;
     addBox(houseGroup, FRAME_T, h, len, materials.insulation, cx, ym, cz);
     addBox(houseGroup, INSTALL_PLY, h, len, materials.ply, cx - FRAME_T / 2 - INSTALL_PLY / 2, ym, cz);
@@ -2024,8 +2024,10 @@ function buildModel() {
   sandwichSlab((nX0 + ux1 + uHalf) / 2, uZNorth, ux1 + uHalf - nX0, 'z', PL_TOP + 0.002, plateTop, -1);
   sandwichSlab((sX0 + ux1 + uHalf) / 2, uZSouth, ux1 + uHalf - sX0, 'z', PL_TOP + 0.002, plateTop, +1);
   const eN0 = uZNorth + uHalf, eS1 = uZSouth - uHalf;
-  installEastWall((eN0 + dZ0) / 2, dZ0 - eN0, PL_TOP + 0.002, plateTop);
-  installEastWall((dZ1 + eS1) / 2, eS1 - dZ1, PL_TOP + 0.002, plateTop);
+  // v1z17: build the short north pier (was skipped at len < 40 mm) and stop
+  // both piers 2 mm shy of the jamb faces so the joint is tight, not coplanar.
+  installEastWall((eN0 + dZ0 - 0.002) / 2, (dZ0 - 0.002) - eN0, PL_TOP + 0.002, plateTop);
+  installEastWall((dZ1 + 0.002 + eS1) / 2, eS1 - (dZ1 + 0.002), PL_TOP + 0.002, plateTop);
   installEastWall((dZ0 + dZ1) / 2, dZ1 - dZ0, doorHead + 0.100, plateTop);
   addBox(houseGroup, 0.070, 0.040, dZ1 - dZ0, materials.timber, ux1, (doorH + doorHead) / 2, (dZ0 + dZ1) / 2);
   addBox(houseGroup, 0.150, 0.100, dZ1 - dZ0, materials.timber, ux1, doorHead + 0.050, (dZ0 + dZ1) / 2);
@@ -2046,6 +2048,22 @@ function buildModel() {
   // South jamb already required (k2: “already there”); 150 mm, so 1 120 clear to SE-util.
   addBox(houseGroup, 0.070, doorHead - PL_TOP, 0.150, materials.timber, ux1, (PL_TOP + doorHead) / 2, (eextS + 0.050 + dZ0) / 2);
   addBox(houseGroup, 0.070, doorHead - PL_TOP, 0.150, materials.timber, ux1, (PL_TOP + doorHead) / 2, (dZ1 + dZ1 + 0.150) / 2);
+  // v1z17: linings close the daylight returns between the frame and the wall.
+  // 3 mm off the leaf (the issued leaf reveal is unchanged); 2 mm shy of the
+  // installation-wall faces; 2 mm overlap with each jamb so no light shows.
+  (function shedDoorLinings() {
+    const leafHingeZ = dZ0 + 0.040;
+    const leafEndZ = leafHingeZ + (doorW - 0.003);
+    const reveal = 0.003;
+    const wallX0 = ux1 - FRAME_T / 2 - INSTALL_PLY + 0.002;
+    const wallX1 = ux1 + FRAME_T / 2 + INSTALL_LATH + INSTALL_COB + INSTALL_LIME - 0.002;
+    const cxL = (wallX0 + wallX1) / 2, thick = wallX1 - wallX0;
+    const y0L = PL_TOP + 0.002, y1L = doorHead, hL = y1L - y0L, ymL = (y0L + y1L) / 2;
+    const n0 = dZ0 - 0.002, n1 = leafHingeZ - reveal;
+    addBox(houseGroup, thick, hL, n1 - n0, materials.timber, cxL, ymL, (n0 + n1) / 2);
+    const s0 = leafEndZ + reveal, s1 = dZ1 + 0.002;
+    addBox(houseGroup, thick, hL, s1 - s0, materials.timber, cxL, ymL, (s0 + s1) / 2);
+  })();
   // SE-shed post (the NE corner is the E-ext post, built into the wall).
   G.utilPosts.forEach((p) => {
     const y0 = PL_TOP + mm(p.base), bodyTop = plateTop - 0.100;
@@ -2615,10 +2633,11 @@ function buildModel() {
       m.rotation.y = ang;
     }
   }
-  function partitionToSoffit(ax, az, bx, bz) {
+  function partitionToSoffit(ax, az, bx, bz, opts = {}) {
     // Frame 100 + skins 25 each face. Sole 50 on a DPC at FFL; closing plate under a 10 mm strip.
     const ang = -Math.atan2(bz - az, bx - ax);
-    const nx = Math.cos(ang), nz = -Math.sin(ang);
+    // Local +Z after rotation.y = ang is the wall normal, not the tangent.
+    const nx = Math.sin(ang), nz = Math.cos(ang);
     const len = Math.hypot(bx - ax, bz - az);
     const n = Math.max(1, Math.ceil(len / 0.05));
     for (let i = 0; i < n; i++) {
@@ -2637,10 +2656,30 @@ function buildModel() {
       const yPlateBot = yFrameTop - 0.050;
       addBox(houseGroup, seg, 0.050, 0.100, materials.timber, mx, (yPlateBot + yFrameTop) / 2, mz).rotation.y = ang;
       const y0s = 0.050, hSkin = y1 - y0s;
-      // Skins 25 mm, both faces, to the T&G. 3 mm overlap hides 50 mm station seams.
+      // Skins 25 mm, both faces, to the T&G. Offset 62.5 mm (half frame + half skin)
+      // along the true normal so finished faces sit 75 mm off the centreline.
+      // 3 mm overlap hides 50 mm station seams.
       for (const sign of [-1, 1]) {
-        const sx = mx + sign * 0.0625 * nx, sz = mz + sign * 0.0625 * nz;
-        const sk = addBox(houseGroup, seg + 0.003, hSkin, 0.025, materials.cobInner, sx, (y0s + y1) / 2, sz);
+        let sx0 = x0, sz0 = z0, sx1 = x1, sz1 = z1;
+        const notch = opts.skinZMin && opts.skinZMin.sign === sign ? opts.skinZMin : null;
+        if (notch) {
+          const zMin = notch.z0;
+          const aIn = sz0 >= zMin, bIn = sz1 >= zMin;
+          if (!aIn && !bIn) continue;
+          if (!aIn) {
+            const t = (zMin - z0) / ((z1 - z0) || 1);
+            sx0 = x0 + (x1 - x0) * t; sz0 = zMin;
+          }
+          if (!bIn) {
+            const t = (zMin - z0) / ((z1 - z0) || 1);
+            sx1 = x0 + (x1 - x0) * t; sz1 = zMin;
+          }
+        }
+        const smx = (sx0 + sx1) / 2, smz = (sz0 + sz1) / 2;
+        const sseg = Math.hypot(sx1 - sx0, sz1 - sz0);
+        if (sseg < 0.008) continue;
+        const sx = smx + sign * 0.0625 * nx, sz = smz + sign * 0.0625 * nz;
+        const sk = addBox(houseGroup, sseg + 0.003, hSkin, 0.025, materials.cobInner, sx, (y0s + y1) / 2, sz);
         sk.rotation.y = ang;
       }
       const fr = addBox(houseGroup, seg, yPlateBot - y0s, 0.100, materials.insulation, mx, (y0s + yPlateBot) / 2, mz);
@@ -2657,7 +2696,23 @@ function buildModel() {
     partitionToSoffit(ax, az, bx, bz);
   });
   // P2: (2.258, 0.015) to (2.258, −2.833). Built 2 mm south of the issued north end so the curtain and jamb are not coplanar.
-  partitionToSoffit(P2_WALL.a[0], wz(P2_WALL.a[1] - 0.002), P2_WALL.b[0], wz(P2_WALL.b[1]));
+  // v1z17: east skin would occupy x 2.308–2.333 and hit the west bath jamb; notch it 2 mm south of the jamb (issued hinge stays).
+  const p2EastSkinZ0 = (function () {
+    const hx = BATH_DOOR.hinge[0], hz = wz(BATH_DOOR.hinge[1]);
+    const tx = BATH_DOOR.closedTip[0], tz = wz(BATH_DOOR.closedTip[1]);
+    const dx = tx - hx, dz = tz - hz, sp = Math.hypot(dx, dz) || 1;
+    const c = dx / sp, sn = -dz / sp;
+    let zMax = -Infinity;
+    for (const lx of [0.002, 0.050]) {
+      for (const lz of [-0.035, 0.035]) {
+        const x = hx + lx * c + lz * sn;
+        if (x >= 2.307 && x <= 2.334) zMax = Math.max(zMax, hz - lx * sn + lz * c);
+      }
+    }
+    return zMax + 0.002;
+  })();
+  partitionToSoffit(P2_WALL.a[0], wz(P2_WALL.a[1] - 0.002), P2_WALL.b[0], wz(P2_WALL.b[1]),
+    { skinZMin: { sign: -1, z0: p2EastSkinZ0 } });
   // P3 remaining under the wardrobe: (3.224, 0.100) to (4.636, 0.100).
   partitionToSoffit(P3_REST.a[0] + 0.002, wz(P3_REST.a[1]), P3_REST.b[0], wz(P3_REST.b[1]));
   function polyBlock(poly, h, y0, mat, inflate=0) {
@@ -2839,7 +2894,8 @@ function buildModel() {
     // W and E jambs, 50 mm, 2 mm off the adjacent faces.
     addBox(group, 0.048, openingH, 0.070, materials.timber, 0.002 + 0.024, openingH / 2, 0);
     addBox(group, 0.048, openingH, 0.070, materials.timber, span - 0.002 - 0.024, openingH / 2, 0);
-    addBox(group, clearW, 0.070, 0.048, materials.timber, span / 2, openingH - 0.035, 0);
+    // v1z17: head overlaps each jamb by 2 mm so the flush joint cannot read as a hairline.
+    addBox(group, clearW + 0.004, 0.070, 0.048, materials.timber, span / 2, openingH - 0.035, 0);
     const leaf = makeDoorLeaf(clearW, openingH - 0.010, 0.040, 'in', +1);
     leaf.sign = -1;
     // Leaf starts just past the W jamb (50 mm + 2 mm).
@@ -3298,6 +3354,19 @@ function buildModel() {
           z = omt * omt * A.z + 2 * omt * u * C.z + u * u * B.z;
         }
         rail.push(new THREE.Vector3(x, 0, z));
+      }
+      // v1z17: stop 2 mm off P2's issued west face (2.183) so the cloth is not
+      // buried in the 25 mm skin. The issued A–C–B line is unchanged.
+      const p2WestStop = P2_WALL.a[0] - 0.075 - 0.002;
+      while (rail.length > 2 && rail[rail.length - 1].x > p2WestStop) {
+        const last = rail[rail.length - 1], prev = rail[rail.length - 2];
+        if (prev.x <= p2WestStop) {
+          const u = (p2WestStop - prev.x) / ((last.x - prev.x) || 1);
+          last.x = p2WestStop;
+          last.z = prev.z + (last.z - prev.z) * u;
+          break;
+        }
+        rail.pop();
       }
       const midZ = rail[Math.floor(rail.length / 2)].z;
       const railY = ceilingCloseAFF(midZ) - 0.030;

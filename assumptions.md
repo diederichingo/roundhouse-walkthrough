@@ -743,3 +743,14 @@ No design-size change. Closet C1 carcass, P2 west skin, and the issued 1 060 / 8
 **Indoor plinth flicker (bathroom and bedroom):** the house plinth’s inner face now starts 8 mm above the indoor floor (the exterior ring is still 2 mm above grade). The earth floor is inset 6 mm from the plinth inner face. The inner-wall stone ribbon starts at 8 mm AFF. Partition DPCs sit 2 mm under the floor. Stone / earth polygonOffset is stronger (3 / 2). Indoors, the camera near plane is 45 mm (120 mm outdoors) so the floor/plinth at your feet is not clipped.
 **Flicker (phone 390×844, Smooth, midday summer, 0.2° yaw, official scorer, 23:04–23:10 WET):** bathroom plinth (east outer band, from inside) 3.841 FAIL → 0.521 PASS. Bedroom inner-wall plinth 0.247 PASS → 0.246 PASS.
 
+## v1z17 (2 Dec 2026, early morning): shed-door frame slit, P2/P3 issued faces
+
+No design-size change. Issued door, curtain, C1 and partition centreline coordinates stay as in rev n.
+
+**Shed door frame:** the 25 mm north pier of the east installation wall was never built (`installEastWall` skipped lengths under 40 mm), leaving a daylight slit between the 70 mm north jamb and the adjacent wall. The pier is now built, both piers stop 2 mm shy of the jamb faces, and timber linings close the opening returns (3 mm off the leaf so the issued 3 mm reveal is unchanged; 2 mm shy of the wall faces; 2 mm overlap with each jamb). No visible light at the frame.
+
+**Bath-door head:** the 70 mm head now overlaps each jamb by 2 mm so the previous flush joint cannot read as a hairline.
+
+**P2 / P3 skins:** `partitionToSoffit` was offsetting the 25 mm cobInner skins along the wall tangent, so they sat on the centreline (P2 west face 2.2455). The offset now uses the true wall normal. Finished faces are 75 mm off the centreline (100 mm frame + 25 mm skin per face, B-14): P2 west 2.183, P2 east 2.333; P3 south y = 0.025, P3 north y = 0.175. C1’s east end (2.181) meets P2 west with the 2 mm no-coplanar joint.
+
+**Clash trims (finish only):** P2’s east skin is notched 2 mm south of the west bath jamb (issued hinge stays). The wardrobe fill’s south inset is 77 mm so it sits 2 mm off P3’s new north face (y = 0.175). Els’s curtain rail stops at x = 2.181 (2 mm off the new west face) so the cloth is not buried in the skin; the issued 1 060 / 891 line is unchanged. C1 is unchanged.
