@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1b1916">
+  <meta name="rh-version" content="1z21d-preview">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Els’s roundhouse — Option B walkthrough · v1z21d-preview</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css?v=1z21d-preview">
+  <script>
+  (function () {
+    var EXPECTED = '1z21d-preview';
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) {
+          rs.forEach(function (r) { r.unregister(); });
+        });
+      }
+    } catch (e) {}
+    function bump(live) {
+      try {
+        var u = new URL(location.href);
+        if (u.searchParams.get('v') === live && u.searchParams.get('_rh')) return;
+        u.searchParams.set('v', live);
+        u.searchParams.set('_rh', String(Date.now()));
+        location.replace(u.href);
+      } catch (err) {}
+    }
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.version) return;
+        if (String(data.version) !== EXPECTED) bump(String(data.version));
+      })
+      .catch(function () {});
+  })();
+  </script>
+</head>
+<body>
+  <div id="loading">Loading the roundhouse…</div>
+  <canvas id="c"></canvas>
+  <div id="ui">
+    <header class="top">
+      <div class="brand">
+        <h1>Els’s roundhouse, Penamacor
+          <span>Option B walkthrough · not for construction</span>
+        </h1>
+        <span id="verBadge" class="ver-badge" title="Walkthrough version">v1z21d-preview</span>
+      </div>
+      <div class="modes" role="group" aria-label="View mode">
+        <button id="btnOrbit" aria-pressed="true">Orbit</button>
+        <button id="btnWalk" aria-pressed="false">Walk</button>
+      </div>
+      <div class="posture" role="group" aria-label="Stand or sit">
+        <button type="button" id="btnStand" aria-pressed="true">Stand</button>
+        <button type="button" id="btnSit" aria-pressed="false">Sit</button>
+      </div>
+      <div class="tools" role="group" aria-label="View options">
+        <button class="tool" id="btnRoofOff" aria-pressed="false" aria-label="Roof off">Roof off</button>
+        <button class="tool" id="btnStructure" aria-pressed="false" aria-label="Structure only">Structure</button>
+        <span class="quality-lab" title="Smooth is the default, including on phones. Fast is a lighter fallback.">Quality:</span>
+        <button class="tool" id="btnQualityFast" aria-pressed="false" aria-label="Fast quality">Fast</button>
+        <button class="tool" id="btnQualitySmooth" aria-pressed="false" aria-label="Smooth quality">Smooth</button>
+        <button class="tool clash" id="btnClash" aria-pressed="false">Clashes</button>
+        <button class="tool" id="btnHeights" aria-pressed="false">Heights</button>
+        <button class="tool" id="btnMeasure" aria-pressed="false">Tape</button>
+        <button class="tool" id="btnTime" aria-pressed="false" aria-expanded="false" aria-controls="timeMenu" aria-haspopup="true">Time</button>
+      </div>
+      <div class="look-controls">
+        <div class="look-mode" role="group" aria-label="Look mode">
+          <span class="look-mode-lab">Look:</span>
+          <button type="button" id="btnLookJoy" aria-pressed="false">Joystick</button>
+          <button type="button" id="btnLookDrag" aria-pressed="false">Drag</button>
+        </div>
+        <label class="look-sens" for="lookSensSlider">
+          Look sensitivity
+          <input type="range" id="lookSensSlider" min="0.2" max="2" step="0.05" value="1" aria-label="Look sensitivity">
+          <span id="lookSensVal">1.0×</span>
+        </label>
+      </div>
+    </header>
+    <button id="togglePanel" aria-label="Toggle panel">i</button>
+    <div id="timeMenu" hidden>
+      <div class="time-row">
+        <span class="time-lab">Season</span>
+        <div class="time-seg" role="group" aria-label="Season">
+          <button type="button" data-season="summer" aria-pressed="true">Summer</button>
+          <button type="button" data-season="winter" aria-pressed="false">Winter</button>
+        </div>
+      </div>
+      <div class="time-row">
+        <span class="time-lab">Time of day</span>
+        <div class="time-seg time-seg-4" role="group" aria-label="Time of day">
+          <button type="button" data-period="morning" aria-pressed="false">Morning</button>
+          <button type="button" data-period="midday" aria-pressed="true">Midday</button>
+          <button type="button" data-period="afternoon" aria-pressed="false">Afternoon</button>
+          <button type="button" data-period="night" aria-pressed="false">Night</button>
+        </div>
+      </div>
+      <div id="timeMenuReadout">Midday Summer</div>
+    </div>
+    <div id="structLegend" hidden>
+      <div class="leg-title">Structure</div>
+      <div class="leg-item"><i style="background:#c56a2d"></i>Posts</div>
+      <div class="leg-item"><i style="background:#e8b63a"></i>Beams</div>
+      <div class="leg-item"><i style="background:#2a9d8f"></i>Purlins</div>
+      <div class="leg-item"><i style="background:#e76f27"></i>Braces</div>
+      <div class="leg-item"><i style="background:#d8c56a"></i>Joists</div>
+      <div class="leg-item"><i style="background:#5b86c7"></i>Studs</div>
+      <div class="leg-item"><i style="background:#9b6fb8"></i>Plates</div>
+      <div class="leg-item"><i style="background:#d0d5d8"></i>Steel</div>
+    </div>
+    <aside id="panel">
+      <h2>Sun · Penamacor</h2>
+      <div class="row">
+        <div>
+          <label for="sunDate">Date</label>
+          <input id="sunDate" type="date" value="2026-06-21">
+        </div>
+        <div>
+          <label for="sunTime">Time (Europe/Lisbon)</label>
+          <input id="sunTime" type="time" value="14:00">
+        </div>
+      </div>
+      <label for="sunSlider">Time of day</label>
+      <input id="sunSlider" type="range" min="0" max="1439" value="840">
+      <div id="sunReadout">—</div>
+      <p class="sun-hint">Starts at Midday Summer. The Time button sets Morning, Midday, Afternoon or Night in Summer or Winter. The slider still runs a full-day study.</p>
+      <p class="sun-hint" id="closetProposal">PREVIEW v1z21d-preview: layout is rev 2026-12-03o2d (FREEZE) (sketch v7, Tom OK). Bath north wall P3 at y −0.400; a closed back-door closet (350 deep, 4 doors under a 2 100 bulkhead) with a west wall of three straight chords round the bath-door swing (5 studs incl. PWC-S1A); a bed-head wall at y −0.470 makes C1 and the curtain vestibule one bed-head closet, entered through the curtain; the bedroom is reached by the open south walkway and through the bathroom (DH-2500). Shower 848 × 954 at x 3.663–4.511. The L kitchen long leg is east of the N post (as issued in o2). Not the main walkthrough.</p>
+
+      <p id="raiseNote" class="raise-note">Chosen Option B — 16.5 × 12.4 m roof, 1.5 m east overhang, roof raised 200 mm. Plan rev 2026-11-26j2.</p>
+
+      <h2>Views</h2>
+      <div id="views">
+        <button type="button" data-view="kitchen">Kitchen (wall and high window)</button>
+        <button type="button" data-view="kitchen-person">Kitchen with person</button>
+        <button type="button" data-view="utility-door">Shed from the east</button>
+        <button type="button" data-view="kitchen-peninsula">Kitchen peninsula</button>
+        <button type="button" data-view="utility-ceiling">Utility interior / ceiling</button>
+        <button type="button" data-view="install-wall">Installation wall (outside)</button>
+        <button type="button" data-view="inner-wall">Inner wall and partitions</button>
+        <button type="button" data-view="outside-corner">Outside corner (uniform render)</button>
+        <button type="button" data-view="bathroom-person">Bathroom with person</button>
+        <button type="button" data-view="living">Living room</button>
+        <button type="button" data-view="couch-view">Couch view (ASSUMED)</button>
+        <button type="button" data-view="window-reveal">Window reveal</button>
+        <button type="button" data-view="post-coverage">Post coverage</button>
+        <button type="button" data-view="ceiling">Ceiling</button>
+        <button type="button" data-view="south-window-1">South window 1 (from inside)</button>
+        <button type="button" data-view="south-window-2">South window 2 (from inside)</button>
+        <button type="button" data-view="south-window-24">South window 24 (living SW)</button>
+        <button type="button" data-view="south-window-25">South window 25 (living SSW)</button>
+      </div>
+
+      <h2>Clash checker</h2>
+      <p style="margin:0 0 6px;font-size:12px;color:var(--muted)">Turn clashes on, then open a view. Each view frames one point to review, with labels on screen.</p>
+      <ul id="clashList"></ul>
+      <div id="presets"></div>
+      <div id="acceptedWrap" hidden>
+        <h3 class="accepted-h">Accepted</h3>
+        <ul id="acceptedList"></ul>
+      </div>
+
+      <h2>Confirmed</h2>
+      <ol id="confirmed">
+        <li>Roof 16.5 × 12.4 m, 1.5 m east overhang, raised 200 mm (rev 2026-11-25f).</li>
+        <li>Kitchen counters 900 mm above the finished inside floor (all kitchen counters).</li>
+        <li>Typical window tops 2 300 mm above FFL. Kitchen window 15 is 900 × 1 100, sill 1 200, head 2 300, rail top 1 185 (rev h; the 2 360 on B-15 rev g was wrong). The high window is 970 × 1 190, sill 2 600, head 3 790, a factory unit with two top-hung sashes, hinges and a winder.</li>
+        <li>Structural timber is Douglas fir, C24 or equivalent. The central beam may be C24-graded pine at the same section; no round or ungraded poles (rev g item 12).</li>
+        <li>House, utility N/S/W and kitchen under-sill walls are a sandwich: 150 mm timber frame with insulation and up to 50 mm cob/plaster skin each face (250 mm total). All outside walls have the same lime render plus limewash finish and colour, including the utility E wall and the N/S/W returns, so the house reads as one colour with no visible change at the corners (rev j). The skin thins or stops at the posts and knee braces; the timber stays exposed or lime-washed (Roundhouse Control, 25 Nov 2026). The utility east (installation) wall is the same outer face line at CL+125: 150 mm frame, 22 mm ply inside (face at CL−97) with timber stop beads at the two inside corners, and outside 25 × 8 laths at 40 c/c, then a cob/clay skin and lime render, 50 mm including the laths (rev i). No boards on battens.</li>
+        <li>Kitchen window 15: timber rail top 1 185 mm (85 mm above the 1 100 shelf), 15 mm fit gap, then the window from 1 200 to 2 300 (rev h).</li>
+        <li>The 15 mm gap between the 15 mm packer (top 385 mm) and the 400 mm window sill is an intended fit gap, filled with shims and sill tape — not a mismatch.</li>
+      </ol>
+
+      <h2>Assumed</h2>
+      <ol id="assumptions">
+        <li>Curved inner wall as drawn is 200 mm × 2 355 mm (unconfirmed / CHECK): 100 mm frame + 50 mm cob/plaster each face, flush with the 200 mm plinth, from plinth top (20 mm AFF) to 2 375 mm AFF, with a 100 × 50 sole on DPC, a 100 × 50 head (closing plate, not tied to the roof in the drawings) and a 100 × 100 end post. Rev j: an upper closing in the same sandwich runs from the head plate (top 2 375) to the sloped T&amp;G: 3 507 mm at the centre post, 3 288 mid-arc, 3 063 at IW-ES. At the centre post the wall closes to the x = 0 beam soffit (about 3 284). IW-ES is full height, 100 × 100 × about 2 933.</li>
+        <li>Kitchen counter 600 mm deep (ASSUMED) × 900 mm high (confirmed). Window 15 sizes are confirmed (see Confirmed).</li>
+        <li>Window frames 70 mm deep, sitting in the 150 mm timber frame (~50 mm cob reveal + 40 mm timber each side). A lining or deeper frame may be needed because 70 mm does not span 250 mm (proposal CHECK).</li>
+        <li>Insulation product CHECK (150 mm expanded cork is the preferred candidate). The 50 mm skin is the example maximum (CHECK with Matilde).</li>
+        <li>Upper closing is the same 250 mm sandwich (unconfirmed / CHECK): US studs are 50 mm in the plane, 150 mm across the wall (~600 mm spacing, 50 studs). The two studs that left 23 mm bays at the E/W ring posts (88.3° / 271.7°) are omitted. 20 mm slip under the roof. Skins and cavity run past the head plate so it is not a cold band.</li>
+        <li>FFL 180 mm above grade (provisional in the plan).</li>
+        <li>Interior ceiling: 150 mm insulation under the green panel between the purlins (decided). 50 × 200 joists N–S, flush with the purlin soffit, at about 600 mm centres; T&amp;G timber running E–W underneath, in the house and over the utility (rev h). T&amp;G soffits about 2 905 mm at the S inner face, 3 504 mm at the centre, 4 118 mm at the N wall CL. Main beams stay fully visible below. The 20 mm slip under the roof covering is kept (walls carry no roof load). T&amp;G sits tight to the inner linings (1 mm to avoid z-fighting; rev j drops the 10 mm utility shadow gap). Utility: two 50 × 200 trimmers UTR-N / UTR-S about 2.86 m just inside the N/S closings, W end on a hanger to a W edge joist, E end on the x = +9 beam; joists at ~600 c/c, split at the mid purlin. At the four centre E–W brace heads the T&amp;G and membrane stop at a trimmed opening with a collar. Insulation product and joist hangers still CHECK.</li>
+        <li>Roof sandwich panels 60 mm thick (covering thickness still to pick with the supplier, typically 40–60 mm).</li>
+        <li>Level site; no outdoor solar array or flashings. Indoor battery and inverter (sizes ASSUMED) sit on the utility west wall with 1 m clear in front. North eave has no gutter yet.</li>
+        <li>South gutter (ASSUMED): 150 mm half-round, hung on rise-and-fall brackets from the flush south eave purlin (roof edge unchanged). Fall 3 mm/m to three 100 mm downpipes at the SW corner post (x = −5.00 m), the SE corner post (x = +5.00 m) and the SE-ext post (x = +9.00 m), all clear of windows and doors. A crown at x = 0 (solid south cob, between the living and bedroom windows) and a shorter crown at x = +7.00 m.</li>
+        <li>v1z12 folds in closet C1 (issued 1 516 × 485, east trimmed to P2’s west face so it does not sit on the centreline) and an anti-aliasing pass for phone edge shimmer, on top of v1z11 rev n. Open face of C1 and the 2 100 AFF bulkhead are CHECK Els. Kitchen and stove are unchanged from rev m.</li>
+        <li>Partitions P1–P3 run full height to the T&amp;G (P1 2.17 m, T&amp;G 3 506; P2 2.85 m, T&amp;G 3 506–3 156; P3 1.62 m, T&amp;G 3 515): 100 × 50 studs, skins at most 25 mm each face, no footing (CHECK Tom). Closets have sides to the T&amp;G and a framed bulkhead from 2 100 to the T&amp;G (positions CHECK Els). The bathroom curtain rail stays at 2 200 mm. Bed 450 mm; fixtures 400 mm. The 1 100 mm kitchen shelf is a worktop and is not raised.</li>
+        <li>Garden door leaves split 56 / 44, opening out (rev g item 3); back-door leaf 70 % of the clear opening, opening out. Utility door 800 mm clear / 880 mm rough opening, hinged east, opening out; leaf 2 100 mm, rough head / UDH underside 2 140, UDH 150 × 100 (top 2 240), two cripple studs 150 × 50 × 310, 40 mm linings (rev h).</li>
+        <li>Typical windows are fixed glass (opening type not drawn). The high window is a factory unit: frame, mullion, two top-hung outward sashes, hinge butts and a compact winder gearbox on the unit (rev h). Window 1 has a 90° restrictor stay on the west jamb (interior, galvanised), about 65 mm clear of the S brace (CHECK).</li>
+        <li>Kitchen counter 600 mm deep (ASSUMED) × 900 mm high (confirmed), full length of the 2.59 m straight wall. Gas hob 600 × 520 mm ASSUMED, under window 15. Boiler, geyser and shelves: sizes ASSUMED. Geyser to battery 2.400 m centre to centre (rev h / i / j; B-13 has said 2.4 m since rev h). Ledge 150 × 30, 3.75 m, on six 100 × 50 node studs (~553 c/c) and eight brackets (rev h). Curtain rail height 2 200 mm ASSUMED (stays at the old partition height).</li>
+        <li>Furniture plan from Els’s sketch (drawings: not to scale).</li>
+        <li>Sun: 40.17° N, 7.17° W, Europe/Lisbon clock time. Azimuth is from north, clockwise, with −Z as north.</li>
+        <li>World axes: +X east, +Y up, −Z north (so a view looking north has east on the right).</li>
+        <li>Eye height 1.70 m; collision radius 0.22 m.</li>
+      </ol>
+    </aside>
+    <div id="hudLabels"></div>
+    <div id="measureHud">Tap two points</div>
+    <div id="compass" title="North. The rose turns with the view: N points toward world north.">
+      <div class="compass-bezel">
+        <div id="compassRose" class="compass-rose">
+          <span class="tick n">N</span>
+          <span class="tick e">E</span>
+          <span class="tick s">S</span>
+          <span class="tick w">W</span>
+        </div>
+        <div class="compass-view" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="hint">Orbit: drag to look, scroll or pinch to zoom. Walk: WASD and mouse on a computer; move joystick and hold-to-look (joystick look, default on a phone) or drag to look. Stand/Sit sets eye height (1.75 m / 1.15 m). Going out a door steps down 180 mm to grade. Tap a door or the curtain to open it.</div>
+    <div id="joy"><div class="knob"></div></div>
+  </div>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js",
+      "three/addons/postprocessing/EffectComposer.js": "./vendor/addons/postprocessing/EffectComposer.js",
+      "three/addons/postprocessing/RenderPass.js": "./vendor/addons/postprocessing/RenderPass.js",
+      "three/addons/postprocessing/ShaderPass.js": "./vendor/addons/postprocessing/ShaderPass.js",
+      "three/addons/postprocessing/OutputPass.js": "./vendor/addons/postprocessing/OutputPass.js",
+      "three/addons/shaders/FXAAShader.js": "./vendor/addons/shaders/FXAAShader.js",
+      "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/addons/geometries/RoundedBoxGeometry.js"
+    }
+  }
+  </script>
+  <script type="module" src="js/app.js?v=1z21d-preview"></script>
+</body>
+</html>
