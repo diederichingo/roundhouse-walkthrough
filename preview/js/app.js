@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z21g-preview';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z21h-preview';
 
-const APP_VERSION = '1z21g-preview';
+const APP_VERSION = '1z21h-preview';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -1042,6 +1042,46 @@ function buildModel() {
     }
   }
 
+  // v1z21h: stepped ship-lap at the window head.
+  // The 70 mm frame sits at R ± 0.035, so the 50 mm inner cob (rIn–rFrameIn)
+  // leaves a 40 mm radial cavity; a flush joint reads as a dark slit, and the
+  // mullion's inner face (closer than the frame head) reads as a spike.
+  // Inner/outer skins drop 40 mm below the head line (in front of the trimmed
+  // mullion) so a horizontal leak ray at 2.45 cannot slip under the soffit.
+  // A lip 2 mm above the lower head overlaps the rabbeted top of the
+  // head 10 mm in plan (2 mm shy of the rabbet). No through-slot, no coplanar faces.
+  const WIN_FRAME_D = 0.070;
+  const WIN_HEAD_RABBET = 0.012;
+  const WIN_HEAD_STEP = 0.010;
+  const WIN_HEAD_INNER_DROP = 0.040;
+  function sandwichWindowHead(a0, a1, headY, y1, segs = 16) {
+    const yInner = headY - WIN_HEAD_INNER_DROP;           // 2.440
+    const yLip = headY - WIN_HEAD_STEP + 0.002;           // 2.472
+    const rInnerOut = rFrameIn - 0.002;                   // 4.923
+    const rOuterIn = rFrameOut + 0.002;                   // 5.077
+    const rHeadIn = R - WIN_FRAME_D / 2 + WIN_HEAD_RABBET - 0.002;  // 4.975
+    const rHeadOut = R + WIN_FRAME_D / 2 - WIN_HEAD_RABBET + 0.002; // 5.025
+    for (const [b0, b1] of rangesExceptSection(a0, a1)) {
+      houseGroup.add(ringBand(rOuterIn, rOut, b0, b1, yInner, y1, materials.limeOuter, segs));
+      houseGroup.add(ringBand(rHeadOut, rOuterIn, b0, b1, yLip, y1, materials.limeOuter, segs));
+      const coreY0 = Math.max(yLip + 0.010, headY), coreY1 = Math.min(y1, HEAD_SOF);
+      if (coreY1 > coreY0 + 1e-4) {
+        houseGroup.add(ringBand(rHeadIn, rHeadOut, b0, b1, coreY0, coreY1, materials.insulation, segs));
+      }
+      houseGroup.add(ringBand(rIn, rInnerOut, b0, b1, yInner, y1, materials.cobInner, segs));
+      houseGroup.add(ringBand(rInnerOut + 0.002, rHeadIn, b0, b1, yLip, y1, materials.cobInner, segs));
+      // Pocket closer: fills the 40 mm cavity beside the lower head, under the
+      // lip, so a grazing view cannot see insulation or the outer lime.
+      const rPocket = R - WIN_FRAME_D / 2 - 0.002; // 4.963
+      const rPocketOut = R + WIN_FRAME_D / 2 + 0.002; // 5.037
+      if (rPocket > rInnerOut + 0.004) {
+        houseGroup.add(ringBand(rInnerOut + 0.002, rPocket, b0, b1, yInner - 0.002, yLip - 0.002, materials.cobInner, segs));
+        houseGroup.add(ringBand(rPocketOut, rOuterIn, b0, b1, yInner - 0.002, yLip - 0.002, materials.limeOuter, segs));
+      }
+      addSkinBacking(b0, b1, yInner, y1, segs);
+    }
+  }
+
   // v1z21f: opaque plaster 2 mm behind the inner skin (rIn+0.002..0.008), with a
   // small angular overlap so hairline seams cannot show sky or a bright edge.
   // Faces are not coplanar with the inner cob (2 mm radial offset).
@@ -1425,7 +1465,8 @@ function buildModel() {
       // (shims + sill tape), then the 400 mm sill. Not a mismatch.
       houseGroup.add(ringBand(rFrameIn, rFrameOut, a0, a1, SOLE_TOP, SOLE_TOP + PACKER, materials.timber, 4));
       houseGroup.add(ringBand(rIn, rOut, a0, a1, SOLE_TOP + PACKER, SILL - 0.002, materials.sillTape, 4));
-      sandwichRing(a0, a1, WIN_HEAD, HEAD_SOF, 4);
+      // v1z21h: stepped ship-lap (inner skins drop 20 mm; lip overlaps the rabbet).
+      sandwichWindowHead(a0, a1, WIN_HEAD, HEAD_SOF, 16);
       addWindow(a0, a1, SILL, WIN_HEAD, kind === 'big' ? 1.27 : 0.72, 1.90);
       if (s.no === 1) addWindow1Restrictor(a0, a1, SILL, WIN_HEAD);
     } else if (kind === 'kitchen') {
@@ -1433,7 +1474,7 @@ function buildModel() {
       sandwichRing(a0, a1, PL_TOP + 0.002, K_RAIL_BOT, 6);
       houseGroup.add(ringBand(rFrameIn, rFrameOut, a0, a1, K_RAIL_BOT, K_RAIL_TOP, materials.timber, 4));
       houseGroup.add(ringBand(rIn, rOut, a0, a1, K_RAIL_TOP, K_SILL, materials.sillTape, 4));
-      sandwichRing(a0, a1, K_HEAD, HEAD_SOF, 4);
+      sandwichWindowHead(a0, a1, K_HEAD, HEAD_SOF, 16);
       addWindow(a0, a1, K_SILL, K_HEAD, 0.90, 1.10);
     } else if (kind === 'gardendoor' || kind === 'backdoor') {
       addDoorOpening(s, a0, a1, kind);
@@ -1456,7 +1497,13 @@ function buildModel() {
     const jambL = addBox(group, frameT, h, frameD, materials.timber, -w/2 + frameT/2, 0, 0);
     const jambR = addBox(group, frameT, h, frameD, materials.timber,  w/2 - frameT/2, 0, 0);
     addBox(group, w, frameT, frameD, materials.timber, 0, -h/2 + frameT/2, 0);
-    addBox(group, w, frameT, frameD, materials.timber, 0,  h/2 - frameT/2, 0);
+    // v1z21h: full-depth lower head stops 10 mm under the head line; the top
+    // 10 mm is rabbeted 12 mm in from each face so the cob soffit can overlap
+    // it in plan without sharing a face or intersecting the lower head.
+    const lowerHeadH = frameT - WIN_HEAD_STEP; // 45 mm
+    addBox(group, w, lowerHeadH, frameD, materials.timber, 0, h/2 - WIN_HEAD_STEP - lowerHeadH/2, 0);
+    const rabbetD = frameD - 2 * WIN_HEAD_RABBET; // 46 mm
+    addBox(group, w, WIN_HEAD_STEP, rabbetD, materials.timber, 0, h/2 - WIN_HEAD_STEP/2, 0);
     // Interior sill board: 20 mm thick, 80 mm proud inward, top 1 mm below the
     // frame so it is not coplanar with the sill-tape band or the frame soffit.
     if (Math.abs(z0 - 0.580) < 0.02) {
@@ -1630,14 +1677,26 @@ function buildModel() {
   // Timber members (jambs, mullions, cob studs) — skip posts (drawn as roof posts)
   verts.forEach((v) => {
     if (v.member === 'post') return;
+    // v1z21h: mullions and window jambs stop 2 mm under WIN_HEAD so they die
+    // in the frame head (they used to run to HEAD_SOF and poke through the slit).
+    // Cob studs and door-only jambs still run to the head plate.
+    const touchesWin = segs.some((s) =>
+      (Math.abs(s.th0 - v.theta) < 1e-4 || Math.abs(s.th1 - v.theta) < 1e-4) &&
+      (s.kind === 'big' || s.kind === 'small' || s.kind === 'kitchen'));
+    // Mullions and window jambs still run to HEAD_SOF so they fill the
+    // angular slot between inset cob bays (a0/a1 are inset by memberHalfDeg).
+    // Trimming them under the frame head left a 1.7° sky slot at 2.45–2.55.
+    // The dropped cob soffit and ship-lap lip sit in front of the inner face,
+    // so the member no longer reads as a spike in the old slit.
+    const yTop = HEAD_SOF;
     if (v.member === 'mullion') {
-      houseGroup.add(taperedMullion(v.theta, mm(v.w_in), mm(v.w_out), 0.150, PL_TOP, HEAD_SOF, materials.timber));
+      houseGroup.add(taperedMullion(v.theta, mm(v.w_in), mm(v.w_out), 0.150, PL_TOP, yTop, materials.timber));
     } else {
       const w = v.member === 'cobstud' ? mm(v.w_cl) : 0.150;
       const d = 0.150;
       const p = polar(v.theta, R);
       const t = v.theta * DEG;
-      const m = addBox(houseGroup, w, HEAD_SOF - PL_TOP, d, materials.timber, p.x, (HEAD_SOF + PL_TOP) / 2, p.y);
+      const m = addBox(houseGroup, w, yTop - PL_TOP, d, materials.timber, p.x, (yTop + PL_TOP) / 2, p.y);
       m.rotation.y = Math.atan2(Math.sin(t), Math.cos(t));
       m.userData.viewLayer = 'timber';
       m.userData.member = 'stud';
@@ -2823,12 +2882,14 @@ function buildModel() {
       const y1 = yTng;
       const yFrameTop = yTng - 0.010;
       const yPlateBot = yFrameTop - 0.050;
-      addBox(houseGroup, seg, 0.050, 0.100, materials.timber, mx, (yPlateBot + yFrameTop) / 2, mz).rotation.y = ang;
+      if (!opts.noPlate) {
+        addBox(houseGroup, seg, 0.050, 0.100, materials.timber, mx, (yPlateBot + yFrameTop) / 2, mz).rotation.y = ang;
+      }
       const y0s = 0.050, hSkin = y1 - y0s;
       // Skins 25 mm, both faces, to the T&G. Offset 62.5 mm (half frame + half skin)
       // along the true normal so finished faces sit 75 mm off the centreline.
       // 3 mm overlap hides 50 mm station seams.
-      for (const sign of [-1, 1]) {
+      for (const sign of (opts.noSkin ? [] : [-1, 1])) {
         let sx0 = x0, sz0 = z0, sx1 = x1, sz1 = z1;
         const notch = opts.skinZMin && opts.skinZMin.sign === sign ? opts.skinZMin : null;
         if (notch) {
@@ -3065,14 +3126,16 @@ function buildModel() {
     // PWB-S02 at x −0.125, trimmer PWB-T01 at x +0.125, noggins PWB-N1 / N2.
     // The C-S brace (KB-DN) passes through a clay-sealed window (385 × 200)
     // with 50 mm free each side of the 100 × 100 brace (no clash). Nothing
-    // is fixed to the brace. PWB-CP crossing B-X0 is an open item, unchanged.
+    // is fixed to the brace. PWB-CP is cut at the B-X0 faces (267.1 + 2 107.6, ASSUMED pending Tom).
     const BH = BED_HEAD_WALL;
     const z = wz(BH.y);
     const xW = -0.415;
     const xE = BH.xP2 - 0.075 + 0.010;
     const beamHalf = 0.102;
-    partitionToSoffit(xW, z, -beamHalf, z, { noCollider: true });
-    partitionToSoffit(beamHalf, z, xE, z, { noCollider: true });
+    // Frame / sole / insulation only; skins and PWB-CP are drawn as one notched
+    // pair and two cut plates so there is no vertical hairline at beamHalf.
+    partitionToSoffit(xW, z, -beamHalf, z, { noCollider: true, noSkin: true, noPlate: true });
+    partitionToSoffit(beamHalf, z, xE, z, { noCollider: true, noSkin: true, noPlate: true });
     colliders.push({ type: 'seg', ax: xW, az: z, bx: xE, bz: z, half: 0.075, wall: 'bed-head' });
     const brace = braceMeshes.find((m) => m.userData.brace && m.userData.brace.post === 'centre'
       && m.userData.brace.dir === 'N-S' && m.userData.brace.side === -1);
@@ -3120,59 +3183,72 @@ function buildModel() {
     o2a.pwbNogginLenMm = Math.round((nogX1 - nogX0) * 1000);
     const yWinBot = N1_Z + nogH / 2; // 3.105, top of N1
     const yWinTop = N2_Z - nogH / 2; // 3.490, bottom of N2
-    function prism(x0, x1, topFn, y0, holeFn) {
-      const yBot = (y0 == null) ? 0.050 : y0;
-      const t0 = topFn(zN), t1 = topFn(zS);
-      const shape = new THREE.Shape();
-      shape.moveTo(zN, yBot);
-      shape.lineTo(zS, yBot);
-      shape.lineTo(zS, t1);
-      shape.lineTo(zN, t0);
-      shape.closePath();
-      if (holeFn) {
-        const hN0 = holeFn.under(zN), hN1 = holeFn.over(zN);
-        const hS0 = holeFn.under(zS), hS1 = holeFn.over(zS);
-        const hole = new THREE.Path();
-        hole.moveTo(zN, hN0);
-        hole.lineTo(zN, hN1);
-        hole.lineTo(zS, hS1);
-        hole.lineTo(zS, hS0);
-        hole.closePath();
-        shape.holes.push(hole);
-      }
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: x1 - x0, bevelEnabled: false });
-      geo.rotateY(-Math.PI / 2);
-      skinUV(geo);
-      const m = new THREE.Mesh(geo, materials.cobInner);
-      m.position.x = x1;
-      m.castShadow = true; m.receiveShadow = true;
-      tagLayer(m, 'skin');
-      houseGroup.add(m);
-      if (yBot <= 0.055) addBox(houseGroup, x1 - x0, 0.050, 0.100, materials.timber, (x0 + x1) / 2, 0.025, z);
-    }
-    const bHalf = 0.052;
-    prism(-beamHalf, -bHalf, beamTop);
-    prism(bHalf, beamHalf, beamTop);
-    // Middle skins: full below the window, full above it to the beam soffit,
-    // and clay/lath in the 385 × 200 window with a 2 mm clearance hole around
-    // the brace (50 mm free to the studs is already in the frame).
-    prism(-bHalf, bHalf, () => yWinBot + 0.002, 0.050);
-    prism(-bHalf, bHalf, beamTop, yWinTop - 0.002);
-    if (brace && o2a.braceUnderAtWallMm && o2a.braceAxisAtWallMm != null) {
+    // PWB-CP cut at the B-X0 faces: 267.1 + 2 107.6 (file, x −0.3671 to 2.2076).
+    // Ends stop 2 mm off the beam so they do not share a plane with B-X0.
+    // ASSUMED pending Tom (open item on o2e).
+    const cpY = 3.7912, cpH = 0.050, cpD = 0.100, cpGap = 0.002;
+    const cpW = addBox(houseGroup, (-0.100 - cpGap) - (-0.3671), cpH, cpD, materials.timber,
+      ((-0.3671) + (-0.100 - cpGap)) / 2, cpY, z);
+    const cpE = addBox(houseGroup, (2.2076 - (0.100 + cpGap)), cpH, cpD, materials.timber,
+      ((0.100 + cpGap) + 2.2076) / 2, cpY, z);
+    [cpW, cpE].forEach((m, i) => { m.userData.viewLayer = 'timber'; m.userData.member = 'plate'; m.userData.pwb = i ? 'PWB-CP-E' : 'PWB-CP-W'; });
+    o2a.pwbCpWestMm = 267;
+    o2a.pwbCpEastMm = 2108;
+
+    // One notched skin per face: full height to the T&G beside the beam, stops
+    // 2 mm off the beam faces and 2 mm under the soffit in the middle, with the
+    // clay-sealed brace hole kept. No vertical joint at beamHalf.
+    const yBot = 0.050;
+    const yTng = ceilingCloseAFF(z) + 0.003;
+    const ySof = soffitFFL(-z) - 0.002;
+    const beamW = -0.100 - 0.002, beamE = 0.100 + 0.002;
+    const T_SKIN = 0.025;
+    let holeFn = null;
+    if (brace) {
       const b = brace.userData;
       const pz0 = b.axis ? -b.axis.a[1] : 0;
       const slope = b.leg / b.tHoriz;
       const vHalf = 0.050 * Math.hypot(b.leg, b.tHoriz) / b.tHoriz;
       const CLEAR = 0.002;
-      const holeFn = {
+      holeFn = {
         under: (zz) => b.foot + (zz - pz0) * slope - vHalf - CLEAR,
         over: (zz) => b.foot + (zz - pz0) * slope + vHalf + CLEAR
       };
-      if (holeFn.under(zN) > yWinBot + 0.01 && holeFn.over(zS) < yWinTop - 0.01) {
-        // Only the middle strip (the beside-beam prisms already close x 0.052–0.102);
-        // do not overlap those coplanar faces.
-        prism(-bHalf, bHalf, () => yWinTop, yWinBot, holeFn);
+    }
+    for (const sign of [-1, 1]) {
+      const zC = z + sign * 0.0625;
+      const shape = new THREE.Shape();
+      shape.moveTo(xW, yBot);
+      shape.lineTo(xE, yBot);
+      shape.lineTo(xE, yTng);
+      shape.lineTo(beamE, yTng);
+      shape.lineTo(beamE, ySof);
+      shape.lineTo(beamW, ySof);
+      shape.lineTo(beamW, yTng);
+      shape.lineTo(xW, yTng);
+      shape.closePath();
+      if (holeFn) {
+        const zz = z + sign * 0.075;
+        const yLo = holeFn.under(zz), yHi = holeFn.over(zz);
+        const hole = new THREE.Path();
+        hole.moveTo(-0.050 - 0.002, yLo);
+        hole.lineTo(-0.050 - 0.002, yHi);
+        hole.lineTo( 0.050 + 0.002, yHi);
+        hole.lineTo( 0.050 + 0.002, yLo);
+        hole.closePath();
+        shape.holes.push(hole);
       }
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: T_SKIN, bevelEnabled: false });
+      skinUV(geo);
+      const m = new THREE.Mesh(geo, materials.cobInner);
+      m.position.z = zC - T_SKIN / 2;
+      m.castShadow = true; m.receiveShadow = true;
+      tagLayer(m, 'skin');
+      houseGroup.add(m);
+      const back = new THREE.Mesh(geo.clone(), materials.cobBack);
+      back.position.z = zC - T_SKIN / 2 - sign * 0.002;
+      tagLayer(back, 'skin');
+      houseGroup.add(back);
     }
     o2a.bedHeadClearMm = Math.round(((BH.xP2 - 0.050) - BH.xCurveFace) * 1000);
     o2a.bedHeadClMm = Math.round((BH.xP2 - BH.xCurveCL) * 1000);
@@ -4705,7 +4781,7 @@ function buildModel() {
       doorwayWidthAssumed: true,
       shedSlabIssuedM2: 18.08,
       shedSlabModelledM2: shedSlabInfo ? shedSlabInfo.area_m2 : null,
-      note: 'P3, closet west wall and the bed-head wall use 25 mm finish per face as P2. Walkway WH-2500, bed-head PWB-S02/T01/N1/N2 and closet 354.4 bi-folds aligned to o2e centrelines. Doorway width as now, ASSUMED.'
+      note: 'P3, closet west wall and the bed-head wall use 25 mm finish per face as P2. Walkway WH-2500, bed-head PWB-S02/T01/N1/N2 and closet 354.4 bi-folds aligned to o2e. PWB-CP cut at B-X0 (267.1 + 2 107.6, ASSUMED pending Tom). Doorway width as now, ASSUMED.'
     };
     const cap = IW_N.bedFace, p2n = P2_WALL.a;
     const clearToCl = Math.hypot(p2n[0] - cap[0], p2n[1] - cap[1]);
@@ -7035,6 +7111,21 @@ window.__roundhouse = {
     return out.sort((a, c) => c.over - a.over);
   },
   roofRaise: () => ROOF_RAISE,
+  castScreen(px, py, w, h) {
+    const meshes = [];
+    houseGroup.traverse((m) => { if (m.isMesh && m.visible) meshes.push(m); });
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2((px / w) * 2 - 1, -(py / h) * 2 + 1), camera);
+    const hits = rc.intersectObjects(meshes, false).slice(0, 6).map((f) => ({
+      d: +f.distance.toFixed(4),
+      layer: f.object.userData.viewLayer || '',
+      member: f.object.userData.member || '',
+      role: f.object.userData.role || '',
+      mc: (f.object.material && f.object.material.color) ? f.object.material.color.getHexString() : '',
+      at: [f.point.x, f.point.y, f.point.z].map((v) => +v.toFixed(4))
+    }));
+    return { cam: [+camera.position.x.toFixed(3), +camera.position.y.toFixed(3), +camera.position.z.toFixed(3)], hits };
+  },
   castRays(list, includeAll = true) {
     const meshes = [], saved = [];
     houseGroup.traverse((m) => { if (m.isMesh && m.visible) meshes.push(m); });
