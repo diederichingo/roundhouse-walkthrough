@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z21f-preview';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z21g-preview';
 
-const APP_VERSION = '1z21f-preview';
+const APP_VERSION = '1z21g-preview';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -64,9 +64,9 @@ const P3_RETURN = null;
 // Closet west wall: from the bath-door east jamb (3.182, 0.500) along r = 1.100 m
 // from the bath-door hinge (100 mm outside the 1 000 leaf) to P3 (3.326, −0.400).
 const CLOSET_WEST = { hinge: [2.308, 0.015], r: 1.100, jamb: [3.182, 0.500], yEnd: -0.400 };
-// Back-door closet: front doors at y = 0.000 (1 418 clear, west wall to ring), back =
-// P3 north face y = −0.350, 350 clear deep. 4 leaves ≈354 under a 2 100 bulkhead (CHECK Tom).
-const BD_CLOSET = { yFront: 0.000, yBack: -0.350, leaves: 4, doorH: 2.100 };
+// Back-door closet: front doors at y = 0.000 (1 417.5 clear, x 3.4575–4.875), back =
+// P3 north face y = −0.350, 350 clear deep. o2e: 4 leaves of 354.4 on a track, 2 bi-fold pairs folding west, under a 2 100 bulkhead.
+const BD_CLOSET = { yFront: 0.000, yBack: -0.350, leaves: 4, leafW: 0.3544, doorH: 2.100, xPivotA: 3.4575, xPivotB: 4.1662, xEast: 4.875, clearW: 1.4175 };
 // Bed-head wall: CL y = −0.470 from the curved-wall CL (x −0.484) to the P2 CL (2.258).
 // PWB-SP runs from the curve east face (x −0.367); 2 742 CL / 2 575 clear.
 const BED_HEAD_WALL = { y: -0.470, xCurveCL: -0.484, xCurveFace: -0.367, xP2: 2.258 };
@@ -2900,6 +2900,7 @@ function buildModel() {
   buildClosetJambFiller();
   buildP2SouthFillet();
   buildBedBathDoorwayHead();
+  buildSouthWalkwayHeader();
 
   function closetWestPts() {
     // Rev o2b (C3, one set): lead 112.8 jamb -> arc start, then three straight chords between
@@ -2985,56 +2986,66 @@ function buildModel() {
 
   function buildBackDoorCloset() {
     // Closed box, front doors at y = 0.000 (only opening), back = P3 north face.
-    // 4 leaves ≈354 over the 1 418 frame clear, under a 2 100 bulkhead to the T&G (CHECK Tom).
-    // Leaves are modelled on the finished faces: west = closet-wall skin, east = ring face.
+    // o2e: 4 leaves of 354.4 on a track over the 1 417.5 clear (x 3.4575–4.875),
+    // parked as 2 bi-fold pairs folding west, under a 2 100 bulkhead to the T&G.
+    // Pair A pivots at the west jamb 3.4575; pair B at 4.1662. East stack stays
+    // 342 mm clear of the 1 280 back-door opening line.
     const B = BD_CLOSET;
     const zF = wz(B.yFront);
-    const xFrameW = o2a.xArc(B.yFront) + 0.050;           // 3.458 frame face (issued 1 418 clear)
-    const xW = xFrameW + 0.025;                            // finished skin
-    const xE = Math.sqrt(4.875 * 4.875 - B.yFront * B.yFront); // inner ring finished face
+    const xFrameW = B.xPivotA;                            // 3.4575 issued frame face
+    const xW = xFrameW + 0.025;                           // finished skin (west wall)
+    const xE = B.xEast;                                   // 4.875 inner ring face at y = 0
     o2a.closetFrontClearMm = Math.round((xE - xFrameW) * 1000);
     o2a.closetFrontFinishedMm = Math.round((xE - xW) * 1000);
     o2a.closetDepthFrameMm = Math.round((B.yFront - B.yBack) * 1000);
     o2a.closetDepthFinishedMm = Math.round((B.yFront - (B.yBack + 0.025)) * 1000);
-    // Bulkhead 2 100 → T&G, 50 mm, north face on the door line (y = 0).
     const bulkZ = zF + 0.025;
     fillToTng(xW - 0.010, bulkZ, xE + 0.006, bulkZ, 0.050, materials.cobInner, B.doorH + 0.002);
-    // Head and two jamb strips (timber), behind the leaves.
     addBox(houseGroup, xE - xW, 0.040, 0.050, materials.timber, (xW + xE) / 2, B.doorH - 0.020, bulkZ);
-    // Leaves: two pairs (hinges at the west wall, mid, mid, ring), opening north into the atelier.
+    // Head track screwed up into CLD-HR (o2e hardware; no timber change).
+    const track = addBox(houseGroup, xE - xFrameW, 0.012, 0.020, materials.metal,
+      (xFrameW + xE) / 2, B.doorH - 0.006, zF + 0.010);
+    track.userData.viewLayer = 'steel';
+    track.userData.member = 'CLD-track';
     const group = new THREE.Group();
     group.position.set(0, 0, zF);
-    const n = B.leaves, gap = 0.003;
-    const wTot = (xE - 0.002) - (xW + 0.002);
-    const lw = wTot / n;
+    const lw = B.leafW;                                   // 354.4 mm issued
+    const pivots = [B.xPivotA, B.xPivotB];
     o2a.closetLeafMm = Math.round(lw * 1000);
+    o2a.closetPivotAMm = Math.round(B.xPivotA * 1000);
+    o2a.closetPivotBMm = Math.round(B.xPivotB * 1000);
     const leaves = [];
-    const H = B.doorH - 0.040 - 0.006, T = 0.022;
-    for (let i = 0; i < n; i++) {
-      const left = (i % 2 === 0); // hinge on the leaf's west edge for 0, 2; east edge for 1, 3
-      const hingeX = left ? (xW + 0.002 + i * lw) : (xW + 0.002 + (i + 1) * lw);
-      const pivot = new THREE.Group();
-      pivot.position.set(hingeX, 0.003, -(0.002 + T / 2));
-      const leaf = new THREE.Group();
-      const dir = left ? 1 : -1;
+    const H = B.doorH - 0.040 - 0.006;
+    const T = 0.030;                                      // 2-leaf stack ≈ 60 mm (o2e assumed)
+    const gap = 0.001;
+    for (let p = 0; p < 2; p++) {
+      const pairWest = pivots[p];
+      const jamb = new THREE.Group();
+      jamb.position.set(pairWest, 0.003, -(0.002 + T / 2));
+      const leafA = new THREE.Group();
       const w = lw - gap;
-      const panel = addBox(leaf, w, H, T, materials.door, dir * (gap / 2 + w / 2), H / 2, 0);
-      panel.userData.viewLayer = 'door';
-      // Knob
+      const panelA = addBox(leafA, w, H, T, materials.door, gap / 2 + w / 2, H / 2, 0);
+      panelA.userData.viewLayer = 'door';
+      const innerPivot = new THREE.Group();
+      innerPivot.position.set(lw, 0, 0);
+      const leafB = new THREE.Group();
+      const panelB = addBox(leafB, w, H, T, materials.door, gap / 2 + w / 2, H / 2, 0);
+      panelB.userData.viewLayer = 'door';
       const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), materials.metal);
-      knob.position.set(dir * (lw - 0.05), 1.0, -(T / 2 + 0.018));
-      leaf.add(knob);
-      pivot.add(leaf);
-      group.add(pivot);
-      // Rotation +θ swings +X toward −Z (north). West-hinged (+X) leaves use +1, east-hinged (−X) −1.
-      leaves.push({ pivot, leaf, w, h: H, sign: left ? 1 : -1, angle: 0, target: 0, swing: 'out', dir });
+      knob.position.set(lw - 0.05, 1.0, -(T / 2 + 0.018));
+      leafB.add(knob);
+      innerPivot.add(leafB);
+      leafA.add(innerPivot);
+      jamb.add(leafA);
+      group.add(jamb);
+      const jambLeaf = { pivot: jamb, leaf: leafA, w, h: H, sign: 1, angle: 0, target: 0, swing: 'out', dir: 1, bifold: 'jamb' };
+      const innerLeaf = { pivot: innerPivot, leaf: leafB, w, h: H, sign: 1, angle: 0, target: 0, swing: 'out', dir: 1, bifold: 'inner', jamb: jambLeaf };
+      leaves.push(jambLeaf, innerLeaf);
     }
     houseGroup.add(group);
     doors.push({ name: 'Back-door closet doors', kind: 'bdcloset', group, leaves, open: false,
-      clearW: xE - xFrameW, openingH: B.doorH });
-    // Closed doors block; open doors let the walker reach the 325-350 mm interior.
+      clearW: xE - xFrameW, openingH: B.doorH, bifold: true });
     colliders.push({ type: 'seg', ax: xW, az: zF - 0.012, bx: xE, bz: zF - 0.012, half: 0.015, doorKind: 'bdcloset' });
-    // ASSUMED interior (Els stock): one hat shelf at 1 750 and a rail at 1 650.
     const zBack = wz(B.yBack + 0.025);
     const sx0 = xW + 0.010, sx1 = Math.sqrt(4.875 * 4.875 - 0.2 * 0.2) - 0.020;
     const sh = addBox(houseGroup, sx1 - sx0, 0.022, Math.abs(zBack - zF) - 0.060, materials.timber,
@@ -3045,69 +3056,128 @@ function buildModel() {
     rail.position.set((sx0 + sx1) / 2, 1.650, (zF + zBack) / 2 + 0.010);
     tagLayer(rail, 'furniture');
     houseGroup.add(rail);
-    furnishingLabels.push({ text: 'back-door closet 350 deep, 4 doors under 2 100 (CHECK Tom)', x: (xW + xE) / 2, y: 2.25, z: zF - 0.05, groups: ['heights', 'atelier'] });
+    furnishingLabels.push({ text: 'back-door closet 350 deep, 2 bi-fold pairs (354.4 leaves) folding west under 2 100', x: (xW + xE) / 2, y: 2.25, z: zF - 0.05, groups: ['heights', 'atelier'] });
     furnishingLabels.push({ text: 'ASSUMED shelf + rail (Els stock)', x: (xW + xE) / 2, y: 1.85, z: zF - 0.05, groups: ['heights', 'atelier'] });
   }
 
   function buildBedHeadWall() {
-    // PWB: CL y = −0.470 from the curved wall to P2. The main beam at x = 0 (soffit ~3 606
-    // here) and the centre post's south knee brace both cross this line under the T&G;
-    // the wall is scribed round them (CHECK Timber / Tom: PWB-CP and PWB-S02 as issued
-    // would run into the beam and the brace).
+    // PWB: CL y = −0.470 from the curved wall to P2. Aligned to o2e:
+    // PWB-S02 at x −0.125, trimmer PWB-T01 at x +0.125, noggins PWB-N1 / N2.
+    // The C-S brace (KB-DN) passes through a clay-sealed window (385 × 200)
+    // with 50 mm free each side of the 100 × 100 brace (no clash). Nothing
+    // is fixed to the brace. PWB-CP crossing B-X0 is an open item, unchanged.
     const BH = BED_HEAD_WALL;
     const z = wz(BH.y);
-    const xW = -0.415;                    // into the curved wall (south skin meets the curve)
-    const xE = BH.xP2 - 0.075 + 0.010;    // 10 mm into the P2 skin
+    const xW = -0.415;
+    const xE = BH.xP2 - 0.075 + 0.010;
     const beamHalf = 0.102;
     partitionToSoffit(xW, z, -beamHalf, z, { noCollider: true });
     partitionToSoffit(beamHalf, z, xE, z, { noCollider: true });
     colliders.push({ type: 'seg', ax: xW, az: z, bx: xE, bz: z, half: 0.075, wall: 'bed-head' });
-    // Beam / brace zone: prisms across the full 150 mm finished thickness, tops sloped.
     const brace = braceMeshes.find((m) => m.userData.brace && m.userData.brace.post === 'centre'
       && m.userData.brace.dir === 'N-S' && m.userData.brace.side === -1);
-    const zN = z - 0.075, zS = z + 0.075; // north / south finished faces (world z)
+    const zN = z - 0.075, zS = z + 0.075;
     const beamTop = (zz) => soffitFFL(-zz) - 0.002;
-    let braceTop = null;
     if (brace) {
       const b = brace.userData;
-      const pz0 = b.axis ? -b.axis.a[1] : 0; // world z of the brace foot (file: post face, y −0.1)
-      const slope = b.leg / b.tHoriz;      // rise per metre south
+      const pz0 = b.axis ? -b.axis.a[1] : 0;
+      const slope = b.leg / b.tHoriz;
       const vHalf = 0.050 * Math.hypot(b.leg, b.tHoriz) / b.tHoriz;
       const braceAxisAt = (zz) => b.foot + (zz - pz0) * slope;
       const braceUnder = (zz) => braceAxisAt(zz) - vHalf;
       o2a.braceAxisAtWallMm = Math.round(braceAxisAt(z) * 1000);
       o2a.braceUnderAtWallMm = [Math.round(braceUnder(zN) * 1000), Math.round(braceUnder(zS) * 1000)];
-      o2a.braceCrossesWall = true; // v1z21e: shown as the file has it (design issue handled elsewhere); wall not scribed
+      o2a.braceCrossesWall = true;
     }
     o2a.beamSoffitAtWallMm = Math.round(soffitFFL(-z) * 1000);
     o2a.tngAtWallMm = Math.round(tngSoffitFFL(-z) * 1000);
-    function prism(x0, x1, topFn) {
+    // o2e file: 50 × 100 × 3 716.2 studs, CLs at x ±0.125 (faces flush with
+    // B-X0 at x ±0.100). Beam-facing faces are inset 2 mm so they do not
+    // share a plane with the beam (stations stay at the file CLs).
+    const STUD_X = 0.050, STUD_Z = 0.100, STUD_LEN = 3.7162, STUD_Y0 = 0.050;
+    const sCLW = -0.125, sCLE = 0.125;
+    const INSET = 0.002;
+    function addPwbStud(xCL, id, beamSide) {
+      const w = STUD_X - INSET;
+      const x = xCL + beamSide * (INSET / 2);
+      const st = addBox(houseGroup, w, STUD_LEN, STUD_Z, materials.timber, x, STUD_Y0 + STUD_LEN / 2, z);
+      st.userData.viewLayer = 'timber';
+      st.userData.member = 'stud';
+      st.userData.pwb = id;
+    }
+    addPwbStud(sCLW, 'PWB-S02', -1);
+    addPwbStud(sCLE, 'PWB-T01', +1);
+    o2a.pwbS02xMm = Math.round(sCLW * 1000);
+    o2a.pwbTrimmerXMm = Math.round(sCLE * 1000);
+    // PWB-N1 / N2: 100 × 50 × 200, CLs at z 3.080 / 3.515 (faces 3 055–3 105
+    // and 3 490–3 540), between the inner faces of S02 and T01 (x ±0.100).
+    const N1_Z = 3.080, N2_Z = 3.515, nogH = 0.050, nogX0 = -0.100, nogX1 = 0.100;
+    const ngL = addBox(houseGroup, nogX1 - nogX0, nogH, STUD_Z, materials.timber,
+      (nogX0 + nogX1) / 2, N1_Z, z);
+    const ngH = addBox(houseGroup, nogX1 - nogX0, nogH, STUD_Z, materials.timber,
+      (nogX0 + nogX1) / 2, N2_Z, z);
+    [ngL, ngH].forEach((m, i) => { m.userData.viewLayer = 'timber'; m.userData.member = 'noggin'; m.userData.pwb = i ? 'PWB-N2' : 'PWB-N1'; });
+    o2a.pwbNogginLenMm = Math.round((nogX1 - nogX0) * 1000);
+    const yWinBot = N1_Z + nogH / 2; // 3.105, top of N1
+    const yWinTop = N2_Z - nogH / 2; // 3.490, bottom of N2
+    function prism(x0, x1, topFn, y0, holeFn) {
+      const yBot = (y0 == null) ? 0.050 : y0;
       const t0 = topFn(zN), t1 = topFn(zS);
       const shape = new THREE.Shape();
-      // local X = world z, local Y = world y; extrude along local Z → world −x
-      shape.moveTo(zN, 0.050);
-      shape.lineTo(zS, 0.050);
+      shape.moveTo(zN, yBot);
+      shape.lineTo(zS, yBot);
       shape.lineTo(zS, t1);
       shape.lineTo(zN, t0);
       shape.closePath();
+      if (holeFn) {
+        const hN0 = holeFn.under(zN), hN1 = holeFn.over(zN);
+        const hS0 = holeFn.under(zS), hS1 = holeFn.over(zS);
+        const hole = new THREE.Path();
+        hole.moveTo(zN, hN0);
+        hole.lineTo(zN, hN1);
+        hole.lineTo(zS, hS1);
+        hole.lineTo(zS, hS0);
+        hole.closePath();
+        shape.holes.push(hole);
+      }
       const geo = new THREE.ExtrudeGeometry(shape, { depth: x1 - x0, bevelEnabled: false });
-      geo.rotateY(-Math.PI / 2);   // local Z → world −X, local X → world Z
+      geo.rotateY(-Math.PI / 2);
       skinUV(geo);
       const m = new THREE.Mesh(geo, materials.cobInner);
       m.position.x = x1;
       m.castShadow = true; m.receiveShadow = true;
       tagLayer(m, 'skin');
       houseGroup.add(m);
-      addBox(houseGroup, x1 - x0, 0.050, 0.100, materials.timber, (x0 + x1) / 2, 0.025, z);
+      if (yBot <= 0.055) addBox(houseGroup, x1 - x0, 0.050, 0.100, materials.timber, (x0 + x1) / 2, 0.025, z);
     }
     const bHalf = 0.052;
     prism(-beamHalf, -bHalf, beamTop);
     prism(bHalf, beamHalf, beamTop);
-    prism(-bHalf, bHalf, braceTop ? (zz) => Math.min(beamTop(zz), braceTop(zz)) : beamTop);
+    // Middle skins: full below the window, full above it to the beam soffit,
+    // and clay/lath in the 385 × 200 window with a 2 mm clearance hole around
+    // the brace (50 mm free to the studs is already in the frame).
+    prism(-bHalf, bHalf, () => yWinBot + 0.002, 0.050);
+    prism(-bHalf, bHalf, beamTop, yWinTop - 0.002);
+    if (brace && o2a.braceUnderAtWallMm && o2a.braceAxisAtWallMm != null) {
+      const b = brace.userData;
+      const pz0 = b.axis ? -b.axis.a[1] : 0;
+      const slope = b.leg / b.tHoriz;
+      const vHalf = 0.050 * Math.hypot(b.leg, b.tHoriz) / b.tHoriz;
+      const CLEAR = 0.002;
+      const holeFn = {
+        under: (zz) => b.foot + (zz - pz0) * slope - vHalf - CLEAR,
+        over: (zz) => b.foot + (zz - pz0) * slope + vHalf + CLEAR
+      };
+      if (holeFn.under(zN) > yWinBot + 0.01 && holeFn.over(zS) < yWinTop - 0.01) {
+        // Only the middle strip (the beside-beam prisms already close x 0.052–0.102);
+        // do not overlap those coplanar faces.
+        prism(-bHalf, bHalf, () => yWinTop, yWinBot, holeFn);
+      }
+    }
     o2a.bedHeadClearMm = Math.round(((BH.xP2 - 0.050) - BH.xCurveFace) * 1000);
     o2a.bedHeadClMm = Math.round((BH.xP2 - BH.xCurveCL) * 1000);
     o2a.bedHeadSouthFace = BH.y - 0.075;
-    furnishingLabels.push({ text: 'bed-head wall y −0.470 (2 742 CL / 2 575 clear)', x: 1.2, y: 2.3, z: zS + 0.02, groups: ['heights', 'bedroom'] });
+    furnishingLabels.push({ text: 'bed-head wall y −0.470 (2 742 CL / 2 575 clear); PWB-S02 / T01 at x ±125', x: 1.2, y: 2.3, z: zS + 0.02, groups: ['heights', 'bedroom'] });
   }
 
   function skinUV(geo) {
@@ -3196,6 +3266,91 @@ function buildModel() {
       groups: ['heights', 'bedroom']
     });
     // No walk collider — the head is at 2.50 m, above the walker.
+  }
+
+  function buildSouthWalkwayHeader() {
+    // v1z21g aligned to o2e (rev2026-12-04o2e). Open below only: 1 242.2 × 2 450
+    // clear, no door. Closed above with WH-2500 (CL 2 500, soffit 2 450), wall-end
+    // block WH-AB, ring-end block WH-RB, five infill studs WH-S01..S05, and
+    // closing plate WH-CP sloped 7° with the T&G. Clay/lath both faces, no gaps
+    // to the roof. Same header height as the bath DH (soffit 2 450).
+    const GAP = 0.002;
+    const T_FRAME = 0.100, T_SKIN = 0.025;
+    const pole = { x: -0.1933, yN: -3.5876 };
+    const headA = { x: -0.1981, yN: -3.6775 };
+    const headB = { x: -0.2623, yN: -4.8679 };
+    const abCL = { x: -0.1968, yN: -3.6525 };
+    const dx = headB.x - headA.x, dyN = headB.yN - headA.yN;
+    const planLen = Math.hypot(dx, dyN);
+    const ux = dx / planLen, uyN = dyN / planLen;
+    const nx = -uyN, nyN = ux; // east / beam-side normal in file plan
+    const ang = -Math.atan2(-(headB.yN - headA.yN), headB.x - headA.x);
+    const ySof = 2.450; // clear height under WH-2500
+    function addMem(mark, sx, sy, sz, x, y, z, rotY) {
+      const m = addBox(houseGroup, sx, sy, sz, materials.timber, x, y, z);
+      if (rotY != null) m.rotation.y = rotY;
+      m.userData.viewLayer = 'timber';
+      m.userData.member = mark;
+      return m;
+    }
+    const headLen = planLen - GAP;
+    const headMx = headA.x + ux * (headLen / 2);
+    const headMyN = headA.yN + uyN * (headLen / 2);
+    addMem('WH-2500', headLen, 0.050, 0.100, headMx, 2.500, wz(headMyN), ang);
+    addMem('WH-AB', 0.050, 0.300, 0.100, abCL.x, 2.600, wz(abCL.yN), ang);
+    const rbA = { x: -0.8914, yN: -4.8371 }, rbB = { x: -0.0423, yN: -4.9183 };
+    const rbDx = rbB.x - rbA.x, rbDyN = rbB.yN - rbA.yN;
+    const rbLen = Math.hypot(rbDx, rbDyN);
+    const rbAng = -Math.atan2(-rbDyN, rbDx);
+    addMem('WH-RB', rbLen, 0.100, 0.050, (rbA.x + rbB.x) / 2, 2.500, wz((rbA.yN + rbB.yN) / 2), rbAng);
+    const studs = [
+      { id: 'WH-S01', x: -0.1995, yN: -3.7025, z0: 2.550, z1: 3.3693 },
+      { id: 'WH-S02', x: -0.2148, yN: -3.9876, z0: 2.550, z1: 3.3343 },
+      { id: 'WH-S03', x: -0.2302, yN: -4.2727, z0: 2.550, z1: 3.2993 },
+      { id: 'WH-S04', x: -0.2455, yN: -4.5578, z0: 2.550, z1: 3.2643 },
+      { id: 'WH-S05', x: -0.2609, yN: -4.8430, z0: 2.550, z1: 3.2293 }
+    ];
+    for (const s of studs) {
+      addMem(s.id, 0.050, s.z1 - s.z0, 0.100, s.x, (s.z0 + s.z1) / 2, wz(s.yN), ang);
+    }
+    const cpA = { x: -0.1981, yN: -3.6775, z: 3.3974 };
+    const cpB = { x: -0.2623, yN: -4.8679, z: 3.2512 };
+    const cpLen3 = Math.hypot(cpB.x - cpA.x, cpB.yN - cpA.yN, cpB.z - cpA.z);
+    const cpMx = (cpA.x + cpB.x) / 2, cpMyN = (cpA.yN + cpB.yN) / 2, cpMz = (cpA.z + cpB.z) / 2;
+    const cp = addBox(houseGroup, cpLen3 - GAP, 0.050, 0.100, materials.timber, cpMx, cpMz, wz(cpMyN));
+    const alongV = new THREE.Vector3(cpB.x - cpA.x, cpB.z - cpA.z, -(cpB.yN - cpA.yN)).normalize();
+    const thruV = new THREE.Vector3(nx, 0, -nyN).normalize();
+    const upV = new THREE.Vector3().crossVectors(alongV, thruV).normalize();
+    cp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(alongV, upV, thruV));
+    cp.userData.viewLayer = 'timber';
+    cp.userData.member = 'WH-CP';
+    // Clay/lath both faces, from the wall-end (s = 40, north face of WH-AB)
+    // to 2 mm short of the ring, soffit 2 450 to the T&G (tucked 3 mm).
+    const s0 = 0.040, s1 = 1.2822 - GAP, skinLen = s1 - s0;
+    const nSeg = Math.max(1, Math.ceil(skinLen / 0.05));
+    for (const [sign, mat] of [[-1, materials.cob], [1, materials.cobInner]]) {
+      const off = sign * (T_FRAME / 2 + T_SKIN / 2);
+      for (let i = 0; i < nSeg; i++) {
+        const a = s0 + skinLen * i / nSeg, b = s0 + skinLen * (i + 1) / nSeg;
+        const midS = (a + b) / 2;
+        const sx = pole.x + ux * midS + off * nx;
+        const syN = pole.yN + uyN * midS + off * nyN;
+        const yNnorth = Math.max(pole.yN + uyN * a + off * nyN, pole.yN + uyN * b + off * nyN);
+        const top = ceilingCloseAFF(wz(yNnorth)) + 0.003;
+        const m = addBox(houseGroup, (b - a) + 0.003, top - ySof, T_SKIN, mat,
+          sx, (ySof + top) / 2, wz(syN));
+        m.rotation.y = ang;
+        tagLayer(m, 'skin');
+      }
+    }
+    o2a.walkwayClearWmm = 1242;
+    o2a.walkwayClearHmm = 2450;
+    o2a.wh2500LenMm = 1192;
+    furnishingLabels.push({
+      text: 'walkway head WH-2500, soffit 2 450, clear 1 242 × 2 450 (o2e)',
+      x: headMx - 0.08, y: 2.58, z: wz(headMyN),
+      groups: ['heights']
+    });
   }
 
   function polyBlock(poly, h, y0, mat, inflate=0) {
@@ -4532,15 +4687,16 @@ function buildModel() {
     const doorwayToRing = Math.sqrt(4.875 * 4.875 - 2.833 * 2.833) - 2.258;
     const doorwayToSeg3 = Math.hypot(DOORWAY_HEAD.b[0] - DOORWAY_HEAD.a[0], DOORWAY_HEAD.b[1] - DOORWAY_HEAD.a[1]);
     const revO1 = {
-      check: 'Rev 2026-12-03o2d layout (FREEZE) + v1z21e timber items',
+      check: 'Rev 2026-12-04o2e (on o2d-1 freeze) + v1z21e timber items',
       kitchen: { corners: [[-0.7, 4.7], [0.7, 4.7], [0.7, 1.6], [0.1, 1.6], [0.1, 4.1], [-0.7, 4.1]], legMm: Math.round((KITCHEN_M.y1 - KITCHEN_M.y0) * 1000), longLegX: [KITCHEN_M.x0, KITCHEN_M.x1] },
       sink: SINK_BOWL,
       drainInvertMm: Math.round(DRAIN_SLEEVE.invert * 1000),
       cobWallChordMm: Math.round(mm(G.kitchenWall.chord) * 1000),
       p3: { clY: P3_O2.a[1], issuedLenMm: 1532, modelledLenMm: o2a.p3LenMm },
       closetWestLenMm: o2a.closetWestLenMm, closetWestIssuedMm: 1041, closetWestChordsMm: [112.8, 293.2, 304.3, 335.9],
-      backDoorCloset: { frontClearMm: o2a.closetFrontClearMm, frontFinishedMm: o2a.closetFrontFinishedMm, depthFrameMm: o2a.closetDepthFrameMm, depthFinishedMm: o2a.closetDepthFinishedMm, leafMm: o2a.closetLeafMm, bulkheadMm: 2100 },
-      bedHead: { clMm: o2a.bedHeadClMm, clearMm: o2a.bedHeadClearMm, beamSoffitMm: o2a.beamSoffitAtWallMm, tngMm: o2a.tngAtWallMm, braceUnderMm: o2a.braceUnderAtWallMm, braceAxisMm: o2a.braceAxisAtWallMm, braceCrossesWall: o2a.braceCrossesWall },
+      backDoorCloset: { frontClearMm: o2a.closetFrontClearMm, frontFinishedMm: o2a.closetFrontFinishedMm, depthFrameMm: o2a.closetDepthFrameMm, depthFinishedMm: o2a.closetDepthFinishedMm, leafMm: o2a.closetLeafMm, pivotAMm: o2a.closetPivotAMm, pivotBMm: o2a.closetPivotBMm, bulkheadMm: 2100, bifoldWest: true },
+      bedHead: { clMm: o2a.bedHeadClMm, clearMm: o2a.bedHeadClearMm, beamSoffitMm: o2a.beamSoffitAtWallMm, tngMm: o2a.tngAtWallMm, braceUnderMm: o2a.braceUnderAtWallMm, braceAxisMm: o2a.braceAxisAtWallMm, braceCrossesWall: o2a.braceCrossesWall, pwbS02xMm: o2a.pwbS02xMm, pwbT01xMm: o2a.pwbTrimmerXMm, pwbNogginLenMm: o2a.pwbNogginLenMm },
+      walkwayHead: { clearWmm: o2a.walkwayClearWmm, clearHmm: o2a.walkwayClearHmm, headerLenMm: o2a.wh2500LenMm, soffitMm: 2450, mark: 'WH-2500' },
       hwFraming: o2a.hwFraming,
       shower: o2a.shower,
       doorwayHeadAffMm: Math.round(DOORWAY_HEAD.aff * 1000),
@@ -4549,7 +4705,7 @@ function buildModel() {
       doorwayWidthAssumed: true,
       shedSlabIssuedM2: 18.08,
       shedSlabModelledM2: shedSlabInfo ? shedSlabInfo.area_m2 : null,
-      note: 'P3, closet west wall and the bed-head wall use 25 mm finish per face as P2 (CHECK Tom). Doorway width as now, ASSUMED. Closet leaves ASSUMED pending Tom.'
+      note: 'P3, closet west wall and the bed-head wall use 25 mm finish per face as P2. Walkway WH-2500, bed-head PWB-S02/T01/N1/N2 and closet 354.4 bi-folds aligned to o2e centrelines. Doorway width as now, ASSUMED.'
     };
     const cap = IW_N.bedFace, p2n = P2_WALL.a;
     const clearToCl = Math.hypot(p2n[0] - cap[0], p2n[1] - cap[1]);
@@ -6015,7 +6171,8 @@ function tickDoors(dt) {
       const cur = leaf.angle || 0;
       const next = cur + Math.sign(tgt - cur) * Math.min(Math.abs(tgt - cur), 2.6 * dt);
       leaf.angle = next;
-      leaf.pivot.rotation.y = next;
+      if (leaf.bifold === 'inner' && leaf.jamb) leaf.pivot.rotation.y = -2 * leaf.jamb.angle;
+      else leaf.pivot.rotation.y = next;
     });
   });
 }
@@ -6736,7 +6893,8 @@ window.__roundhouse = {
       d.leaves.forEach((leaf) => {
         leaf.target = target;
         leaf.angle = target * (leaf.sign || 1);
-        leaf.pivot.rotation.y = leaf.angle;
+        if (leaf.bifold === 'inner' && leaf.jamb) leaf.pivot.rotation.y = -2 * leaf.jamb.angle;
+        else leaf.pivot.rotation.y = leaf.angle;
       });
     });
   },
