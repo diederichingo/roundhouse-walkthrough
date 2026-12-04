@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z21e-preview';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z21f-preview';
 
-const APP_VERSION = '1z21e-preview';
+const APP_VERSION = '1z21f-preview';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -228,7 +228,7 @@ let sunSource = 'preset'; // 'preset' (Time menu) or 'manual' (date / time / sli
 let sunIntent = { date: '2026-06-21', time: '13:31' };
 let sunWriting = false;
 let sunControlFocused = false;
-let houseGroup, clashGroup, labelGroup, measureGroup;
+let houseGroup, clashGroup, labelGroup, measureGroup, siteCompass;
 let doors = [];
 let curtains = [];
 let posts = [];
@@ -403,6 +403,12 @@ function makeMaterials() {
   materials.cobInner = new THREE.MeshStandardMaterial({
     map: textures.cob, color: 0xe8d3b0, roughness: 0.95, metalness: 0.0
   });
+  // v1z21f: untextured backing, 2 mm behind the inner skin, so panel seams cannot
+  // read as bright slits. Not coplanar with the inner face.
+  materials.cobBack = new THREE.MeshStandardMaterial({
+    color: 0xe0c9a4, roughness: 0.98, metalness: 0.0,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+  });
   // One lime render + limewash for every exterior face (rev j): house, utility N/S/W and E, no colour change at the corners.
   textures.limewash = noiseTexture(64, [232, 222, 204], [218, 208, 190], 0.22);
   textures.limewash.repeat.set(8, 4);
@@ -560,7 +566,7 @@ function classifyByMaterial(m, mat) {
   if (!m || !mat) return;
   const first = Array.isArray(mat) ? mat[0] : mat;
   const ud = m.userData;
-  if (first === materials.cob || first === materials.cobInner || first === materials.limeOuter || first === materials.lime || first === materials.sillTape) {
+  if (first === materials.cob || first === materials.cobInner || first === materials.cobBack || first === materials.limeOuter || first === materials.lime || first === materials.sillTape) {
     ud.viewLayer = 'skin';
   } else if (first === materials.insulation) {
     ud.viewLayer = 'insulation';
@@ -718,6 +724,8 @@ function meshShownInView(m) {
   if (!layer || layer === 'overlay') return true;
   if (layer === 'rainwater') return !roofOff && !structureOnly;
   if (layer === 'site') {
+    // v1z21f: the ground compass is Orbit-only (it sat in the bedroom window in Walk).
+    if (member === 'compass' && mode !== 'orbit') return false;
     if (!structureOnly) return true;
     return member === 'ground' || member === 'compass';
   }
@@ -781,25 +789,31 @@ function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null, e
     function cylUv(thDeg, y, r) {
       return [(thDeg * DEG) * r / 2, y / 2];
     }
-    function addTri(a, b, c, normal, uvA, uvB, uvC) {
-      const nn = normal.clone().normalize();
-      const pts = [a, b, c], uvs = [uvA, uvB, uvC];
+    function addTri(a, b, c, na, nb, nc, uvA, uvB, uvC) {
+      const pts = [a, b, c], uvs = [uvA, uvB, uvC], ns = [na, nb, nc];
       for (let i = 0; i < 3; i++) {
+        const nn = ns[i].clone().normalize();
         pos.push(pts[i].x, pts[i].y, pts[i].z);
         nrm.push(nn.x, nn.y, nn.z);
         uv.push(uvs[i][0], uvs[i][1]);
       }
     }
-    function addQuad(a, b, c, d, normal, uvA, uvB, uvC, uvD) {
-      addTri(a, b, c, normal, uvA, uvB, uvC);
-      addTri(a, c, d, normal, uvA, uvC, uvD);
+    function addQuad(a, b, c, d, na, nb, nc, nd, uvA, uvB, uvC, uvD) {
+      addTri(a, b, c, na, nb, nc, uvA, uvB, uvC);
+      addTri(a, c, d, na, nc, nd, uvA, uvC, uvD);
     }
     for (let i = 0; i < n; i++) {
       const ta = th0 + (th1 - th0) * (i / n);
       const tb = th0 + (th1 - th0) * ((i + 1) / n);
+      const taR = ta * DEG, tbR = tb * DEG;
       const mid = (ta + tb) / 2 * DEG;
+      const outA = new THREE.Vector3(Math.sin(taR), 0, Math.cos(taR));
+      const outB = new THREE.Vector3(Math.sin(tbR), 0, Math.cos(tbR));
+      const inA = outA.clone().negate();
+      const inB = outB.clone().negate();
       const outN = new THREE.Vector3(Math.sin(mid), 0, Math.cos(mid));
-      const inN = outN.clone().negate();
+      const up = new THREE.Vector3(0, 1, 0);
+      const dn = new THREE.Vector3(0, -1, 0);
       const i0 = polarY(ta, rIn, y0), o0 = polarY(ta, rOut, y0);
       const o1 = polarY(ta, rOut, y1), i1 = polarY(ta, rIn, y1);
       const i0b = polarY(tb, rIn, y0), o0b = polarY(tb, rOut, y0);
@@ -809,12 +823,13 @@ function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null, e
       const uvO0 = cylUv(ta, y0, rOut), uvO0b = cylUv(tb, y0, rOut);
       const uvO1 = cylUv(ta, y1, rOut), uvO1b = cylUv(tb, y1, rOut);
       if (which === 'inner') {
-        // Looking from the centre: after −Z = north, increasing theta (CCW) goes right on the south wall.
-        addQuad(i0, i0b, i1b, i1, inN, uvI0, uvI0b, uvI1b, uvI1);
+        // Smooth cylindrical normals (v1z21f): flat per-quad normals read as pale
+        // hairlines at glancing angles on the interior skin.
+        addQuad(i0, i0b, i1b, i1, inA, inB, inB, inA, uvI0, uvI0b, uvI1b, uvI1);
       } else {
-        addQuad(o0b, o0, o1, o1b, outN, uvO0b, uvO0, uvO1, uvO1b);
-        addQuad(i1, o1, o1b, i1b, new THREE.Vector3(0, 1, 0), uvI1, uvO1, uvO1b, uvI1b);
-        addQuad(i0b, i0, o0, o0b, new THREE.Vector3(0, -1, 0), uvI0b, uvI0, uvO0, uvO0b);
+        addQuad(o0b, o0, o1, o1b, outB, outA, outA, outB, uvO0b, uvO0, uvO1, uvO1b);
+        addQuad(i1, o1, o1b, i1b, up, up, up, up, uvI1, uvO1, uvO1b, uvI1b);
+        addQuad(i0b, i0, o0, o0b, dn, dn, dn, dn, uvI0b, uvI0, uvO0, uvO0b);
       }
     }
     if (which === 'shell' && endCaps) {
@@ -826,12 +841,12 @@ function ringBand(rIn, rOut, th0, th1, y0, y1, mat, segs = 8, innerMat = null, e
       const c = polarY(th0, rOut, y1), d = polarY(th0, rIn, y1);
       const uvA = cylUv(th0, y0, rIn), uvB = cylUv(th0, y0, rOut);
       const uvC = cylUv(th0, y1, rOut), uvD = cylUv(th0, y1, rIn);
-      addQuad(a, d, c, b, n0, uvA, uvD, uvC, uvB);
+      addQuad(a, d, c, b, n0, n0, n0, n0, uvA, uvD, uvC, uvB);
       const e = polarY(th1, rIn, y0), f = polarY(th1, rOut, y0);
       const g = polarY(th1, rOut, y1), h = polarY(th1, rIn, y1);
       const uvE = cylUv(th1, y0, rIn), uvF = cylUv(th1, y0, rOut);
       const uvG = cylUv(th1, y1, rOut), uvH = cylUv(th1, y1, rIn);
-      addQuad(e, f, g, h, n1, uvE, uvF, uvG, uvH);
+      addQuad(e, f, g, h, n1, n1, n1, n1, uvE, uvF, uvG, uvH);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -1023,7 +1038,18 @@ function buildModel() {
         houseGroup.add(ringBand(rFrameIn, rFrameOut, b0, b1, coreY0, coreY1, materials.insulation, segs));
       }
       houseGroup.add(ringBand(rIn, rFrameIn, b0, b1, y0, y1, materials.cobInner, segs));
+      addSkinBacking(b0, b1, y0, y1, segs);
     }
+  }
+
+  // v1z21f: opaque plaster 2 mm behind the inner skin (rIn+0.002..0.008), with a
+  // small angular overlap so hairline seams cannot show sky or a bright edge.
+  // Faces are not coplanar with the inner cob (2 mm radial offset).
+  const SKIN_BACK_OVERLAP = 0.12; // deg ≈ 10 mm at r 4.88
+  function addSkinBacking(a0, a1, y0, y1, segs = 8) {
+    if (y1 <= y0 + 0.005 || a1 <= a0 + 0.02) return;
+    const o0 = a0 - SKIN_BACK_OVERLAP, o1 = a1 + SKIN_BACK_OVERLAP;
+    houseGroup.add(ringBand(rIn + 0.002, rIn + 0.008, o0, o1, y0, y1, materials.cobBack, segs, materials.cobBack, false));
   }
 
   // Ground
@@ -1159,8 +1185,9 @@ function buildModel() {
   const PURLIN_NOTCH = 0.018;
   function addUpperClosingBand(b0, b1, y0, y1, segsN = 3) {
     if (y1 <= y0 + 0.01 || b1 <= b0 + 0.04) return;
-    houseGroup.add(ringBand(rFrameOut, rOut, b0, b1, y0, y1, materials.limeOuter, segsN));
-    houseGroup.add(ringBand(rIn, rFrameIn, b0, b1, y0, y1, materials.cobInner, segsN));
+    houseGroup.add(ringBand(rFrameOut, rOut, b0, b1, y0, y1, materials.limeOuter, segsN, null, false));
+    houseGroup.add(ringBand(rIn, rFrameIn, b0, b1, y0, y1, materials.cobInner, segsN, null, false));
+    addSkinBacking(b0, b1, y0, y1, segsN);
     if (y1 > HEAD_TOP + 0.02) {
       const iy0 = Math.max(y0, HEAD_TOP);
       if (y1 > iy0 + 0.02) houseGroup.add(ringBand(rFrameIn, rFrameOut, b0, b1, iy0, y1, materials.insulation, segsN));
@@ -1317,14 +1344,68 @@ function buildModel() {
     // 25 mm inner / outer skin zones around the beam, so the wall meets it.
     houseGroup.add(ringBand(R + POST_HALF, rOut, a0, a1, beamSof, beamTop, materials.limeOuter, 3));
     houseGroup.add(ringBand(rIn, R - POST_HALF, a0, a1, beamSof, beamTop, materials.cobInner, 3));
+    addSkinBacking(a0, a1, beamSof, beamTop, 3);
     // Full sandwich from the beam top up to the slip (closes the hole above).
     if (top > beamTop + 0.005) {
       houseGroup.add(ringBand(rFrameOut, rOut, a0, a1, beamTop, top, materials.limeOuter, 3));
       houseGroup.add(ringBand(rIn, rFrameIn, a0, a1, beamTop, top, materials.cobInner, 3));
+      addSkinBacking(a0, a1, beamTop, top, 3);
       houseGroup.add(ringBand(rFrameIn, rFrameOut, a0, a1, beamTop, top, materials.insulation, 3));
     }
   }
   [0, 90, 180, 270].forEach(closePostToRoof);
+
+  // v1z21f: ASSUMED visual-only cob/clay wall-head infill up to the roof, so the
+  // issued 20 mm slip and the under-beam stop (soffit − 20) do not show sky.
+  // Not a change to the slip joint or the roof build-up. Faces are radially
+  // offset 2 mm from the structural skins so they are not coplanar.
+  (function closeWallHeadToRoof() {
+    const HW = G.highWindow;
+    const postH = (POST_HALF / R) * 180 / Math.PI;
+    const postThetasH = [0, 90, 180, 270];
+    function inPost(th) {
+      return postThetasH.some((p) => {
+        let d = Math.abs(th - p); if (d > 180) d = 360 - d;
+        return d <= postH + 0.05;
+      });
+    }
+    function inHW(th, y0, y1) {
+      if (!HW) return false;
+      if (th <= HW.th_e || th >= HW.th_w) return false;
+      const sill = mm(HW.sill), head = mm(HW.head);
+      return y1 > sill && y0 < head;
+    }
+    const STEP = 3.0;
+    for (let t0 = 0; t0 < 359.99; t0 += STEP) {
+      const t1 = Math.min(360, t0 + STEP);
+      const midTh = (t0 + t1) / 2;
+      const mid = polar(midTh, R);
+      const yN = -mid.y;
+      const roofY = coverFFL(yN) - 0.002;
+      const underBeam = Math.abs(Math.abs(mid.x) - 5.0) <= 0.100;
+      if (underBeam && !inPost(midTh)) {
+        const beamSof = soffitFFL(yN);
+        const beamTop = beamTopFFL(yN);
+        const y0 = beamSof - 0.020;
+        // Skins beside the beam (inset/outset 2 mm vs the 25 mm structural skins).
+        houseGroup.add(ringBand(rIn - 0.002, R - POST_HALF, t0, t1, y0, beamTop, materials.cobInner, 3));
+        houseGroup.add(ringBand(R + POST_HALF, rOut + 0.002, t0, t1, y0, beamTop, materials.limeOuter, 3));
+        addSkinBacking(t0, t1, y0, beamTop, 3);
+        if (roofY > beamTop + 0.005) {
+          houseGroup.add(ringBand(rIn - 0.002, rFrameIn, t0, t1, beamTop, roofY, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut + 0.002, t0, t1, beamTop, roofY, materials.limeOuter, 3));
+          houseGroup.add(ringBand(rFrameIn, rFrameOut, t0, t1, beamTop, roofY, materials.insulation, 3));
+          addSkinBacking(t0, t1, beamTop, roofY, 3);
+        }
+      }
+      // Whole-ring cap of the 20 mm slip, 2 mm inward of the inner skin.
+      const cap0 = coverFFL(yN) - 0.022;
+      if (roofY > cap0 + 0.002 && !inHW(midTh, cap0, roofY)) {
+        houseGroup.add(ringBand(rIn - 0.002, rIn + 0.010, t0, t1, cap0, roofY, materials.cobInner, 3, materials.cobInner, false));
+        houseGroup.add(ringBand(rOut - 0.010, rOut + 0.002, t0, t1, cap0, roofY, materials.limeOuter, 3, materials.limeOuter, false));
+      }
+    }
+  })();
 
   // Wall fills, windows, doors, members
   const doorDefs = [];
@@ -4384,6 +4465,7 @@ function buildModel() {
 
   const compass = addCompassRose(houseGroup, GRADE);
   tagLayer(compass, 'site', 'compass');
+  siteCompass = compass;
 
 
   // Rev 2026-11-26g CHECKs, recomputed from the mesh.
@@ -5637,6 +5719,7 @@ function setMode(next, opts = {}) {
   document.getElementById('btnWalk').setAttribute('aria-pressed', String(mode === 'walk'));
   document.body.classList.toggle('walk', mode === 'walk');
   orbit.enabled = mode === 'orbit' && !fly;
+  if (siteCompass) siteCompass.visible = mode === 'orbit';
   if (mode === 'walk') {
     fly = null;
     if (!opts.keepPlayer) {
