@@ -10,9 +10,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z21d-preview';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=1z21e-preview';
 
-const APP_VERSION = '1z21d-preview';
+const APP_VERSION = '1z21e-preview';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -1070,6 +1070,17 @@ function buildModel() {
       plinthRanges.push([s.th0 - h, s.th0 + h]);
     }
   });
+  // v1z21f: stone plinth continues under the four ring posts (E / W at the door jambs had a
+  // 0.5 m see-through hole between floor and the steel post base; grass and the black
+  // base plate showed beside the doors, Tom 23:15).
+  verts.forEach((v) => {
+    if (v.member !== 'post') return;
+    const h = memberHalfDeg(v);
+    const t0 = ((v.theta % 360) + 360) % 360;
+    if (t0 - h < 0) { plinthRanges.push([0, t0 + h]); plinthRanges.push([360 + t0 - h, 360]); }
+    else if (t0 + h > 360) { plinthRanges.push([t0 - h, 360]); plinthRanges.push([0, t0 + h - 360]); }
+    else plinthRanges.push([t0 - h, t0 + h]);
+  });
   plinthRanges.sort((a, b) => a[0] - b[0]);
   const mergedPl = [];
   plinthRanges.forEach((r) => {
@@ -1101,6 +1112,13 @@ function buildModel() {
   segs.forEach((s) => {
     if (s.kind !== 'backdoor') return;
     houseGroup.add(ringBand(rPlIn - 0.010, rPlOut + 0.010, s.th0, s.th1, -0.060, 0.005, materials.stone, 10, null, true));
+  });
+  // v1z21f: pad between the plinth top and the steel base of each ring post (0.40 → post foot).
+  G.posts.forEach((p) => {
+    if (p.kind !== 'ring') return;
+    const y0 = PL_TOP + mm(p.base);
+    const yb = PL_TOP - 0.010;
+    addBox(houseGroup, 0.200, y0 - 0.020 - yb, 0.200, materials.stone, mm(p.x), (yb + y0 - 0.020) / 2, wz(mm(p.y)));
   });
   // close last vertex member (S post has its own pad)
   // Ring-post and cob under posts: small plinth sectors already from adjacent segs.
@@ -1138,6 +1156,7 @@ function buildModel() {
   // cold band. 20 mm slip joint stays; laths and skins stop short of the moving roof.
   // US member is 150 × 50 (was 100 × 50), 150 mm across the wall, flush with the head plate.
   const US_SPACING = 0.600;
+  const PURLIN_NOTCH = 0.018;
   function addUpperClosingBand(b0, b1, y0, y1, segsN = 3) {
     if (y1 <= y0 + 0.01 || b1 <= b0 + 0.04) return;
     houseGroup.add(ringBand(rFrameOut, rOut, b0, b1, y0, y1, materials.limeOuter, segsN));
@@ -1243,17 +1262,6 @@ function buildModel() {
       const ranges = [[tA, post - postH], [post + postH, tB]];
       for (const [a0, a1] of ranges) {
         if (a1 - a0 < 0.3) continue;
-        const mid = polar((a0 + a1) / 2, R);
-        const yN = -mid.y;
-        const plateTop = soffitFFL(yN) - 0.020;
-        const plateBot = plateTop - 0.050;
-        const ang = (a1 - a0) * DEG;
-        const chord = 2 * R * Math.sin(ang / 2);
-        const pl = addBox(houseGroup, chord, 0.050, 0.100, materials.timber,
-          mid.x, (plateBot + plateTop) / 2, mid.y);
-        pl.rotation.y = Math.atan2(mid.x, mid.y);
-        pl.userData.viewLayer = 'timber';
-        pl.userData.member = 'plate';
         // Packer + skin/infill strip at the beam's N/S face, up to the covering slip.
         const edgeTh = (a0 === ranges[0][0]) ? a0 : a1;
         const ep = polar(edgeTh, R);
@@ -1269,6 +1277,28 @@ function buildModel() {
         }
       }
     }
+    // v1z21e: the four cut-list under-beam plates (100 × 50), at the file's y ranges, top 20 mm
+    // under the sloping beam soffit, following the ring chord; length = cut length.
+    const UBP = [
+      { id: 'UBP-08', sx: +1, y0: -0.106, y1: -0.995, len: 0.8966 },
+      { id: 'UBP-09', sx: +1, y0: 0.106, y1: 0.687, len: 0.5854 },
+      { id: 'UBP-20', sx: -1, y0: -0.107, y1: -0.482, len: 0.3773 },
+      { id: 'UBP-21', sx: -1, y0: 0.106, y1: 0.701, len: 0.5998 }
+    ];
+    UBP.forEach((u) => {
+      const ym = (u.y0 + u.y1) / 2, dy = (u.y1 - u.y0) / Math.abs(u.y1 - u.y0);
+      const pt = (yN) => new THREE.Vector3(u.sx * Math.sqrt(R * R - yN * yN), soffitFFL(yN) - 0.020 - 0.025, -yN);
+      const A = pt(u.y0), B = pt(u.y1);
+      const dir = B.clone().sub(A).normalize();
+      const C = pt(ym);
+      const xAx = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize();
+      const yAx = new THREE.Vector3().crossVectors(dir, xAx).normalize();
+      const pl = addBox(houseGroup, 0.100, 0.050, u.len, materials.timber, C.x, C.y, C.z);
+      pl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAx, yAx, dir));
+      pl.userData.viewLayer = 'timber';
+      pl.userData.member = 'plate';
+      pl.userData.ubp = u.id;
+    });
   })();
 
   // Close the wall up to the beam and the roof in each ring-post sector. The
@@ -1368,6 +1398,10 @@ function buildModel() {
   // Window 1: 90° restrictor stay on the west (S-post) jamb, interior. Rev h decision.
   // About 65 mm clear of the S inward knee brace at 90°.
   function addWindow1Restrictor(a0, a1, z0, z1) {
+    // v1z21f: not drawn. Two loose galvanised boxes (a 420 mm bar and a 160 mm arm) stood on
+    // the bedroom window sill and read as a stray black T (Tom 23:16). The stay is hardware
+    // of the Rev h decision (window 1, 90° restrictor); re-add as a sill-mounted stay on request.
+    if (true) return;
     const p = polar(a0, rIn - 0.02); // west jamb, just inside the inner skin
     const t = a0 * DEG;
     const nx = Math.sin(t), nz = Math.cos(t);
@@ -1600,7 +1634,9 @@ function buildModel() {
     const z = wz(mm(ymm));
     const yTop = coverFFL(mm(ymm));
     [[roofX0, 0], [0, 5.0], [5.0, roofX1]].forEach(([x0, x1]) => {
-      addBox(houseGroup, x1 - x0, 0.200, 0.150, materials.timber, (x0 + x1) / 2, yTop - 0.100, z);
+      // v1z21e: 18 mm seat notch: purlin axis 82 mm above the main-beam top (file), i.e. the
+      // 200 mm purlin sits 18 mm lower; the beam top fills the notch.
+      addBox(houseGroup, x1 - x0, 0.200, 0.150, materials.timber, (x0 + x1) / 2, yTop - 0.100 - PURLIN_NOTCH, z);
     });
   });
 
@@ -1894,7 +1930,9 @@ function buildModel() {
   buildSouthGutter();
 
 
-  // Knee braces
+  // Knee braces: v1z21e places each on the o2d centrelines work-point axis (post-face foot to
+  // head under the soffit, 600 leg); shop length from the file, centred on the axis.
+  const KB_O2D = {"SW corner|N-S|1":[-5.0,-5.45,2.4184,-5.0,-4.85,3.0184,1.181,"SW-N"],"SW corner|E-W|1":[-4.9,-5.55,2.5483,-4.3,-5.55,3.1483,1.029,"SW-E"],"SE corner|N-S|1":[5.0,-5.45,2.4184,5.0,-4.85,3.0184,1.181,"SE-N"],"SE corner|E-W|-1":[4.9,-5.55,2.5483,4.3,-5.55,3.1483,1.029,"SE-W"],"SE corner|E-W|1":[5.1,-5.55,2.5483,5.7,-5.55,3.1483,1.029,"SE-E"],"NW corner|N-S|-1":[-5.0,5.45,3.6094,-5.0,4.85,4.2094,0.909,"NW-S"],"NW corner|E-W|1":[-4.9,5.55,3.9235,-4.3,5.55,4.5235,1.029,"NW-E"],"NE corner|N-S|-1":[5.0,5.45,3.6094,5.0,4.85,4.2094,0.909,"NE-S"],"NE corner|E-W|-1":[4.9,5.55,3.9235,4.3,5.55,4.5235,1.029,"NE-W"],"NE corner|E-W|1":[5.1,5.55,3.9235,5.7,5.55,4.5235,1.029,"NE-E"],"S ring|N-S|-1":[0.0,-5.1,2.3141,0.0,-5.7,2.9141,0.909,"S-S"],"S ring|N-S|1":[0.0,-4.9,2.4859,0.0,-4.3,3.0859,1.181,"S-N"],"E ring|N-S|-1":[5.0,-0.1,2.928,5.0,-0.7,3.528,0.909,"E-S"],"E ring|N-S|1":[5.0,0.1,3.0999,5.0,0.7,3.6999,1.181,"E-N"],"E ring|E-W|-1":[4.9,-0.0,3.2359,4.3,-0.0,3.8359,1.029,"E-W"],"E ring|E-W|1":[5.1,-0.0,3.2359,5.7,-0.0,3.8359,1.029,"E-E"],"N ring|N-S|-1":[0.0,4.9,3.5419,0.0,4.3,4.1419,0.909,"N-S"],"N ring|N-S|1":[0.0,5.1,3.8541,0.0,5.54,4.2941,0.923,"N-N"],"W ring|N-S|-1":[-5.0,-0.1,2.928,-5.0,-0.7,3.528,0.909,"W-S"],"W ring|N-S|1":[-5.0,0.1,3.0999,-5.0,0.7,3.6999,1.181,"W-N"],"W ring|E-W|-1":[-5.1,0.0,3.3159,-5.62,0.0,3.8359,0.915,"W-W"],"W ring|E-W|1":[-4.9,0.0,3.2359,-4.3,0.0,3.8359,1.029,"W-E"],"centre|N-S|-1":[0.0,-0.1,2.928,0.0,-0.7,3.528,0.909,"C-S"],"centre|N-S|1":[0.0,0.1,3.0999,0.0,0.7,3.6999,1.181,"C-N"],"centre|E-W|-1":[-0.1,0.0,3.2359,-0.7,0.0,3.8359,1.029,"C-W"],"centre|E-W|1":[0.1,0.0,3.2359,0.7,0.0,3.8359,1.029,"C-E"],"SE-ext|N-S|1":[9.0,-5.45,2.4184,9.0,-4.85,3.0184,1.181,"SEX-N"],"SE-ext|E-W|-1":[8.9,-5.55,2.5483,8.3,-5.55,3.1483,1.029,"SEX-W"],"E-ext|N-S|-1":[9.0,-0.1,2.928,9.0,-0.7,3.528,0.909,"EX-S"],"E-ext|N-S|1":[9.0,0.1,3.0999,9.0,0.7,3.6999,1.181,"EX-N"],"E-ext|E-W|-1":[8.9,0.0,3.2359,8.3,0.0,3.8359,1.029,"EX-W"],"E-ext|E-W|1":[9.1,0.0,3.3159,9.62,0.0,3.8359,0.915,"EX-E"],"NE-ext|N-S|-1":[9.0,5.45,3.6094,9.0,4.85,4.2094,0.909,"NEX-S"],"NE-ext|E-W|-1":[8.9,5.55,3.9235,8.3,5.55,4.5235,1.029,"NEX-W"]};
   const braceMeshes = [];
   const END_POSTS = new Set(['SW corner', 'SE corner', 'NW corner', 'NE corner', 'SE-ext', 'NE-ext']);
   function addBrace(b) {
@@ -1908,6 +1946,8 @@ function buildModel() {
     if (b.post === 'N ring' && b.dir === 'N-S' && b.side === 1) leg = 0.440;
     if (b.post === 'W ring' && b.dir === 'E-W' && b.side === -1) leg = 0.520;
     if (b.post === 'E-ext' && b.dir === 'E-W' && b.side === 1) leg = 0.520;
+    const fk = KB_O2D[`${b.post}|${b.dir}|${b.side}`];
+    if (fk) { leg = Math.abs(fk[5] - fk[2]); px = fk[0]; }
     const postSoffit = soffitFFL(mm(b.y)); // main beam soffit at this northing
     const alongBeam = b.dir === 'N-S';
     // 12 level (E–W) braces on the six end posts sit flush with the outer post
@@ -1920,24 +1960,33 @@ function buildModel() {
       purlinY = outward * EAVE_CL;
       zBrace = pz - outward * 0.050; // world z = −y
     }
+    if (fk) zBrace = -fk[1];
     const purlinSof = coverFFL(purlinY) - 0.200;
     const topSof = alongBeam ? postSoffit : purlinSof;
-    const foot = topSof - leg;
+    const foot = fk ? fk[2] : topSof - leg;
     const s = b.side; // +1 north or east
     let tHoriz;
-    if (alongBeam) {
+    if (fk) {
+      tHoriz = alongBeam ? Math.abs(fk[4] - fk[1]) : Math.abs(fk[3] - fk[0]);
+    } else if (alongBeam) {
       tHoriz = leg / (1 - s * TAN7);
     } else {
       tHoriz = leg;
     }
-    const length = Math.hypot(tHoriz, leg);
+    const length = fk ? fk[6] : Math.hypot(tHoriz, leg);
     const m = new THREE.Mesh(new RoundedBoxGeometry(0.100, 0.100, length, 2, 0.003), materials.timber);
     m.castShadow = true;
     m.receiveShadow = true;
     classifyByMaterial(m, materials.timber);
     houseGroup.add(m);
     // Place centre of brace, then rotate
-    if (alongBeam) {
+    if (fk) {
+      const A = new THREE.Vector3(fk[0], fk[2], -fk[1]), B = new THREE.Vector3(fk[3], fk[5], -fk[4]);
+      m.position.copy(A).add(B).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), B.clone().sub(A).normalize());
+      m.userData.headX = fk[3]; m.userData.headZ = -fk[4];
+      m.userData.axis = { a: [fk[0], fk[1], fk[2]], b: [fk[3], fk[4], fk[5]], shop: fk[6], id: fk[7] };
+    } else if (alongBeam) {
       // in Y-Z plane (up-north)
       const midZ = pz - s * tHoriz / 2;
       const midY = foot + leg / 2;
@@ -2384,8 +2433,8 @@ function buildModel() {
       return END.has(b.post);
     })();
     if (endLevel) return;
-    const headX = px + b.side * (m.userData.tHoriz || 0.600);
-    const headZ = pz;
+    const headX = m.userData.headX != null ? m.userData.headX : px + b.side * (m.userData.tHoriz || 0.600);
+    const headZ = m.userData.headZ != null ? m.userData.headZ : pz;
     const rho = Math.hypot(headX, headZ);
     if (rho > rCeil + 0.05) return;
     braceHeads.push({ x: headX, z: headZ, post: b.post, side: b.side });
@@ -2940,11 +2989,14 @@ function buildModel() {
     let braceTop = null;
     if (brace) {
       const b = brace.userData;
-      const pz0 = 0; // centre post at y = 0
+      const pz0 = b.axis ? -b.axis.a[1] : 0; // world z of the brace foot (file: post face, y −0.1)
       const slope = b.leg / b.tHoriz;      // rise per metre south
       const vHalf = 0.050 * Math.hypot(b.leg, b.tHoriz) / b.tHoriz;
-      braceTop = (zz) => b.foot + (zz - pz0) * slope - vHalf - 0.002;
-      o2a.braceUnderAtWallMm = [Math.round(braceTop(zN) * 1000), Math.round(braceTop(zS) * 1000)];
+      const braceAxisAt = (zz) => b.foot + (zz - pz0) * slope;
+      const braceUnder = (zz) => braceAxisAt(zz) - vHalf;
+      o2a.braceAxisAtWallMm = Math.round(braceAxisAt(z) * 1000);
+      o2a.braceUnderAtWallMm = [Math.round(braceUnder(zN) * 1000), Math.round(braceUnder(zS) * 1000)];
+      o2a.braceCrossesWall = true; // v1z21e: shown as the file has it (design issue handled elsewhere); wall not scribed
     }
     o2a.beamSoffitAtWallMm = Math.round(soffitFFL(-z) * 1000);
     o2a.tngAtWallMm = Math.round(tngSoffitFFL(-z) * 1000);
@@ -3622,14 +3674,49 @@ function buildModel() {
         if (m.isMesh && m.userData.viewLayer === 'timber') m.userData.viewLayer = 'opening';
       });
       houseGroup.add(group);
-      // 50 mm trimmer on the west side of the rough opening (item 6).
-      const trimTh = HW.th_trim || (HW.th_w + 50 * 180 / (Math.PI * R * 1000));
-      const tp = polar(trimTh, R);
-      const tt = trimTh * DEG;
-      const trimH = z1 - z0 + 0.030;
-      const trim = addBox(houseGroup, 0.050, trimH, 0.150, materials.timber, tp.x, (z0 + z1) / 2, tp.y);
-      trim.rotation.y = Math.atan2(Math.sin(tt), Math.cos(tt));
-      trim.userData.usStud = true;
+      // v1z21e: high-window framing from the o2d centrelines (HW-S sill, HW-H header, HW-T trimmer,
+      // HW-C1/C2 cripples). Opening N-post west face to the HW-T face, RO 1 000, sill / head 2 780 / 3 970.
+      const DEGR = 180 / Math.PI;
+      const stud = (th, y0, y1, id, w = 0.050, across = 0.150) => {
+        const q = polar(th, R), tt2 = th * DEG;
+        const bx = addBox(houseGroup, w, y1 - y0, across, materials.timber, q.x, (y0 + y1) / 2, q.y);
+        bx.rotation.y = Math.atan2(Math.sin(tt2), Math.cos(tt2));
+        bx.userData.usStud = true; bx.userData.hw = id;
+        return bx;
+      };
+      const chordBox = (id, yLo, yHi, th0, th1, across) => {
+        const P0 = polar(th0, R), P1 = polar(th1, R);
+        const L = Math.hypot(P1.x - P0.x, P1.y - P0.y);
+        const mx = (P0.x + P1.x) / 2, mz = (P0.y + P1.y) / 2;
+        const rr = Math.hypot(mx, mz);
+        const k = 0.0125 / rr; // 12.5 mm outward: sagitta is 25 mm, keep faces off the skin planes
+        const bx = addBox(houseGroup, L, yHi - yLo, across, materials.timber, mx * (1 + k), (yLo + yHi) / 2, mz * (1 + k));
+        bx.rotation.y = Math.atan2(P0.y - P1.y, P1.x - P0.x);
+        bx.userData.usStud = true; bx.userData.hw = id;
+        return bx;
+      };
+      const THW = 193.2;                                   // HW-T CL
+      const faceTh = THW - (0.025 / R) * DEGR;             // HW-T east face
+      // HW-T: 150 × 50 stud, head plate to the US-stud top (file length 1 976.7)
+      stud(THW, HEAD_TOP, HEAD_TOP + 1.9767, 'HW-T');
+      // HW-S sill 150 × 100, top 2 mm over the RO bottom, 1 000 long (file: on the head plate; ASSUMED level)
+      chordBox('HW-S', z0 - 0.098, z0 + 0.002, a0, a1, 0.150);
+      // HW-H header 150 × 50 flat; top = cripple foot (US-stud top rule - 611.8)
+      const hdrTop = 4.0350;
+      chordBox('HW-H', hdrTop - 0.050, hdrTop, a0, a1, 0.150);
+      // 27 mm ASSUMED packer between the RO edge (1 000) and the HW-T face
+      const pkW = (faceTh - a1) * DEG * R;
+      if (pkW > 0.004) {
+        const pth = (a1 + faceTh) / 2;
+        const q = polar(pth, R);
+        const pk = addBox(houseGroup, pkW - 0.002, hdrTop - HEAD_TOP, 0.140, materials.timber, q.x, (HEAD_TOP + hdrTop) / 2, q.y);
+        pk.rotation.y = Math.atan2(Math.sin(pth * DEG), Math.cos(pth * DEG));
+        pk.userData.usStud = true; pk.userData.hw = 'HW-packer';
+      }
+      // HW-C1 611.8 @183.4, HW-C2 603.2 @190.2: cripples above the header
+      stud(183.396, hdrTop, hdrTop + 0.6118, 'HW-C1');
+      stud(190.189, hdrTop, hdrTop + 0.6032, 'HW-C2');
+      o2a.hwFraming = { hdrTop, trimmerTh: THW, faceTh, packerMm: Math.round(pkW * 1000), cripples: [0.6118, 0.6032] };
       // Winder is part of the factory unit (gearbox on the sill), not a site-built floor rod.
     }
 
@@ -3787,19 +3874,10 @@ function buildModel() {
         }
         rail.push(new THREE.Vector3(x, 0, z));
       }
-      // v1z17: stop 2 mm off P2's issued west face (2.183) so the cloth is not
-      // buried in the 25 mm skin. The issued A–C–B line is unchanged.
-      const p2WestStop = P2_WALL.a[0] - 0.075 - 0.002;
-      while (rail.length > 2 && rail[rail.length - 1].x > p2WestStop) {
-        const last = rail[rail.length - 1], prev = rail[rail.length - 2];
-        if (prev.x <= p2WestStop) {
-          const u = (p2WestStop - prev.x) / ((last.x - prev.x) || 1);
-          last.x = p2WestStop;
-          last.z = prev.z + (last.z - prev.z) * u;
-          break;
-        }
-        rail.pop();
-      }
+      // v1z21f: the v1z17 trim stopped the cloth at P2's west-face x (2.181), which is 0.27 m
+      // before it reaches P2's north end (the curve arrives at B = (2.258, 0.015) from the
+      // north; P2 only starts at y 0.013). That left a ~280 mm gap on the P2 side (Tom
+      // 23:15). The rail now runs the full issued A–C–B line, ending 2 mm off P2's end face.
       const midZ = rail[Math.floor(rail.length / 2)].z;
       // Rev o2b/o2d: ceiling track under CURT-HB, head board flat, underside 2 100 AFF
       // (block CURT-AB in the cap). Bowed as drawn on B-06 → the 150 × 50 board sawn
@@ -3812,7 +3890,7 @@ function buildModel() {
         const hb = addBox(houseGroup, len, 0.050, 0.150, materials.timber, (a.x + b.x) / 2, 2.100 + 0.025, (a.z + b.z) / 2);
         hb.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
       }
-      const clothH = railY - 0.020;
+      const clothH = railY + 0.009 - 0.020; // top 1 mm under the head board (was 10 mm short)
       const clothGroup = new THREE.Group();
       houseGroup.add(clothGroup);
       const segs = [];
@@ -3824,15 +3902,15 @@ function buildModel() {
         rod.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
         tagLayer(rod, 'furniture');
         // 8 mm cloth, slightly off the rail line (not coplanar with a neighbour panel).
-        const cloth = addBox(clothGroup, len * 0.995, clothH, 0.008, materials.curtain,
-          midp.x, railY - clothH / 2, midp.z);
+        const cloth = addBox(clothGroup, len, clothH, 0.008, materials.curtain,
+          midp.x, 0.020 + clothH / 2, midp.z);
         cloth.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
         cloth.castShadow = false;
         cloth.receiveShadow = false;
         tagLayer(cloth, 'furniture');
         segs.push({
           t0: i / (rail.length - 1), t1: (i + 1) / (rail.length - 1),
-          len: len * 0.995, mesh: cloth
+          len, mesh: cloth
         });
       }
       function posOnRail(tt) {
@@ -3851,6 +3929,7 @@ function buildModel() {
         target: 0,
         group: clothGroup,
         segs,
+        rail,
         stackWidth: 0.30, // gathered length along the rail when open
         apply(a) {
           const span = 1 - a * (1 - this.stackWidth);
@@ -3860,9 +3939,9 @@ function buildModel() {
             const pb = posOnRail(u0 + s.t1 * span);
             const mid = pa.clone().add(pb).multiplyScalar(0.5);
             const lenNow = pa.distanceTo(pb);
-            s.mesh.position.set(mid.x, railY - clothH / 2, mid.z);
+            s.mesh.position.set(mid.x, 0.020 + clothH / 2, mid.z);
             s.mesh.rotation.y = -Math.atan2(pb.z - pa.z, pb.x - pa.x);
-            s.mesh.scale.x = s.len > 1e-4 ? Math.max(0.04, lenNow * 0.98 / s.len) : 0.04;
+            s.mesh.scale.x = s.len > 1e-4 ? Math.max(0.04, lenNow * 1.004 / s.len) : 0.04; // 0.4 % overlap: no seams
             s.mesh.scale.z = 1 + a * 1.15; // slightly thicker when bunched
           });
         }
@@ -4371,7 +4450,7 @@ function buildModel() {
     const doorwayToRing = Math.sqrt(4.875 * 4.875 - 2.833 * 2.833) - 2.258;
     const doorwayToSeg3 = Math.hypot(DOORWAY_HEAD.b[0] - DOORWAY_HEAD.a[0], DOORWAY_HEAD.b[1] - DOORWAY_HEAD.a[1]);
     const revO1 = {
-      check: 'Rev 2026-12-03o2d layout (FREEZE)',
+      check: 'Rev 2026-12-03o2d layout (FREEZE) + v1z21e timber items',
       kitchen: { corners: [[-0.7, 4.7], [0.7, 4.7], [0.7, 1.6], [0.1, 1.6], [0.1, 4.1], [-0.7, 4.1]], legMm: Math.round((KITCHEN_M.y1 - KITCHEN_M.y0) * 1000), longLegX: [KITCHEN_M.x0, KITCHEN_M.x1] },
       sink: SINK_BOWL,
       drainInvertMm: Math.round(DRAIN_SLEEVE.invert * 1000),
@@ -4379,7 +4458,8 @@ function buildModel() {
       p3: { clY: P3_O2.a[1], issuedLenMm: 1532, modelledLenMm: o2a.p3LenMm },
       closetWestLenMm: o2a.closetWestLenMm, closetWestIssuedMm: 1041, closetWestChordsMm: [112.8, 293.2, 304.3, 335.9],
       backDoorCloset: { frontClearMm: o2a.closetFrontClearMm, frontFinishedMm: o2a.closetFrontFinishedMm, depthFrameMm: o2a.closetDepthFrameMm, depthFinishedMm: o2a.closetDepthFinishedMm, leafMm: o2a.closetLeafMm, bulkheadMm: 2100 },
-      bedHead: { clMm: o2a.bedHeadClMm, clearMm: o2a.bedHeadClearMm, beamSoffitMm: o2a.beamSoffitAtWallMm, tngMm: o2a.tngAtWallMm, braceUnderMm: o2a.braceUnderAtWallMm },
+      bedHead: { clMm: o2a.bedHeadClMm, clearMm: o2a.bedHeadClearMm, beamSoffitMm: o2a.beamSoffitAtWallMm, tngMm: o2a.tngAtWallMm, braceUnderMm: o2a.braceUnderAtWallMm, braceAxisMm: o2a.braceAxisAtWallMm, braceCrossesWall: o2a.braceCrossesWall },
+      hwFraming: o2a.hwFraming,
       shower: o2a.shower,
       doorwayHeadAffMm: Math.round(DOORWAY_HEAD.aff * 1000),
       doorwayP2ToRingAtSouthMm: Math.round(doorwayToRing * 1000),
@@ -6714,6 +6794,60 @@ window.__roundhouse = {
     return out.sort((a, c) => c.over - a.over);
   },
   roofRaise: () => ROOF_RAISE,
+  castRays(list, includeAll = true) {
+    const meshes = [], saved = [];
+    houseGroup.traverse((m) => { if (m.isMesh && m.visible) meshes.push(m); });
+    meshes.forEach((m) => { saved.push(m.material.side); if (!Array.isArray(m.material)) m.material.side = THREE.DoubleSide; });
+    const rc = new THREE.Raycaster();
+    const res = list.map(([ox, oy, oz, dx, dy, dz, far]) => {
+      rc.set(new THREE.Vector3(ox, oy, oz), new THREE.Vector3(dx, dy, dz).normalize());
+      rc.far = far || 100;
+      const h = rc.intersectObjects(meshes, false);
+      if (!h.length) return null;
+      const f = h[0];
+      return { d: +f.distance.toFixed(4), layer: f.object.userData.viewLayer || '', member: f.object.userData.member || '', mat: f.object.material && f.object.material.name || '', mc: f.object.material && f.object.material.color ? f.object.material.color.getHexString() : '', at: [f.point.x, f.point.y, f.point.z].map((v) => +v.toFixed(4)) };
+    });
+    meshes.forEach((m, i) => { if (!Array.isArray(m.material)) m.material.side = saved[i]; });
+    return res;
+  },
+  getCurtainRail: () => curtains.map((c) => (c.rail || []).map((v) => [v.x, v.z])),
+  // v1z21f test hook: horizontal / tilted ray sweep for see-through leaks (no effect on rendering).
+  leakSweep(o) {
+    const meshes = [], saved = [];
+    houseGroup.traverse((m) => {
+      if (!m.isMesh || !m.visible) return;
+      let q = m, skip = false;
+      while (q) { if (q.userData && (q.userData.viewLayer === 'furniture' || q.userData.tap || q.userData.role)) skip = true; q = q.parent; }
+      if (skip) return;
+      meshes.push(m);
+    });
+    meshes.forEach((m) => { saved.push(m.material.side); if (!Array.isArray(m.material)) m.material.side = THREE.DoubleSide; });
+    const rc = new THREE.Raycaster();
+    const out = [], leaks = [];
+    const R0 = o.R || 5.0;
+    let n = 0;
+    for (const [ox, oz] of o.origins) {
+      for (const oy of o.heights) {
+        for (let az = 0; az < 360; az += o.dAz) {
+          const t = az * DEG, pitch = (o.pitch || 0) * DEG;
+          const d = new THREE.Vector3(Math.sin(t) * Math.cos(pitch), Math.sin(pitch), -Math.cos(t) * Math.cos(pitch));
+          rc.set(new THREE.Vector3(ox, oy, oz), d);
+          const h = rc.intersectObjects(meshes, false);
+          n++;
+          let leak = false, info = null;
+          if (!h.length) { leak = true; info = { none: true }; }
+          else {
+            const f = h[0], pr = Math.hypot(f.point.x, f.point.z);
+            const ly = f.object.userData.viewLayer || '';
+            if (pr > R0 + 0.15 && Math.hypot(ox, oz) < R0 - 0.2 && ly !== 'glazing' && ly !== 'opening') { leak = true; info = { r: +pr.toFixed(3), layer: f.object.userData.viewLayer || '', member: f.object.userData.member || '', mat: (f.object.material && f.object.material.name) || '', at: [+f.point.x.toFixed(3), +f.point.y.toFixed(3), +f.point.z.toFixed(3)] }; }
+          }
+          if (leak) leaks.push({ o: [ox, oy, oz], az: +az.toFixed(2), info });
+        }
+      }
+    }
+    meshes.forEach((m, i) => { if (!Array.isArray(m.material)) m.material.side = saved[i]; });
+    return { rays: n, leaks };
+  },
   gutterSpec: () => gutterSpec,
   setWalkView,
   setView,
@@ -6734,7 +6868,7 @@ window.__roundhouse = {
       hits.push({
         layer: m.userData.viewLayer, member: m.userData.member, role: m.userData.role,
         x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3),
-        sx: +sz.x.toFixed(3), sy: +sz.y.toFixed(3), sz: +sz.z.toFixed(3)
+        sx: +sz.x.toFixed(3), sy: +sz.y.toFixed(3), sz: +sz.z.toFixed(3), mc: (m.material && m.material.color) ? m.material.color.getHexString() : ""
       });
     });
     return hits.sort((a, b) => a.z - b.z);
