@@ -790,3 +790,82 @@ Layout is issued rev o1 (geometry report + timber_3d_centrelines). Back door, wi
 **Walk collision.** Obstacles updated for the longer counter, C1, shortened P3, the return, the garderobe carcass (the 804 mm aisle stays clear), and the kitchen cob. The doorway head is at 2.50 m and has no walk collider. The curtain opening stays passable.
 
 **Still open:** Q1 curtain gap; Q2 Justus model; Q3 bath-door swing; Q5 atelier closet (still withdrawn); Q7, Q8, Q9. CHECK: 25 mm clay/lime per face on P2 (Tom); slab dowels (engineer).
+
+## v1z21d-preview (rev 2026-12-03o2d, FINAL FREEZE; carries o2a/o2b) — PREVIEW ONLY, not the main walkthrough
+
+Inputs: timber_3d_centrelines_B_rev2026-12-03o2b (csv/json/README), geometry report / closure check / delta o2a→o2b, drawings B01–B15 o2b.
+
+Modelled from the files:
+- P3 (bath north wall) CL y −0.400, x 3.326 → ring (1 532).
+- Closet west wall = o2b one set: lead 112.8 + chords 293.2 / 304.3 / 335.9 through the PWC stud nodes (3.1822,0.5) (3.2950,0.5) (3.4061,0.2286) (3.4144,−0.0759) (3.3262,−0.4). Round node fills on the convex face at the kinks.
+- Back-door closet 350 deep (frame), 4 doors opening north, bulkhead 2 100 AFF to the T&G over the front.
+- Bed-head wall y −0.470 from the curved wall to P2; C1 + vestibule = bed-head closet behind the 891 curtain.
+- Shower tray 848 × 954 at x 3.663–4.511, y −0.450..−1.404 (o2b D: flush on the P3 frame face; tile/skin lap the flange).
+- South walkway open; DH-2500 kept; kitchen L as issued (long leg east of the N post).
+- N-post 20 mm strip hidden behind the finish; back-door plinth notch closed with a stone threshold band; VIEW_CAMS kitchen label fixed.
+
+ASSUMED:
+- 25 mm finish per face on P3, closet west wall and bed-head wall (as P2, CHECK Tom). Closet finished depth 325, finished front 1 388, leaves ≈346 (issued ≈354 on frame).
+- Closet hat shelf 1 750 and rail 1 650 (Els stock).
+- Bed-head closet interior: open shelving (sides, divider, shelves 300/1 100/1 600/2 000).
+- Bath-door head: closed above 2 100 to the T&G, 150 mm.
+- Bed-head wall scribed round the x = 0 main beam and the centre-post south knee brace (CHECK Timber/Tom).
+- Wedge east of the shower tray not modelled (CHECK fabricator).
+
+Not changed (timber): posts and beams already match the o2b file (0 mm in plan); purlins sit 18 mm high (the 18 mm seat notch is not modelled); knee braces follow the older rule (foot at post CL, head at the soffit above the post), 68–192 mm off the file's COMPUTED axes. PW3 studs and SMF shed horizontals are not modelled piece by piece.
+
+o2d (vs o2b, no member moved in the 3D file): PWC-S1A stud at the kink (3.295, 0.500) sits inside the wall/node fill (frame not shown piece by piece); CURT-AB block is inside the clay end cap (hidden); CURT-HB curtain head board now modelled, underside 2 100 AFF, with the track under it (curtain was hung near the ceiling before). ASSUMED: bowed board (150 × 50 sawn to the B-06 arc) rather than the recommended straight 1 050 track on the chord. Closet bulkhead studs/ties (CLD-*) are hidden behind the bulkhead skin.
+Ground polygon offset raised (factor/units 1 → 4) so the earth floor never loses to the ground at grazing angles (pre-existing in v1z20: desktop back-door view flickered 3.6).
+
+### o2d stud / PHS / UBP notes (v1z21d-preview)
+- Upper studs (US) are now placed at the 52 o2d `US-th` angles (the old 6.875° spacing was replaced by the file's ~6.79°). 50 of 52 drawn; **US-th183.4 and US-th190.2 fall inside the HW (high window) rough opening and are not drawn** — SUPERSEDED in v1z21e: they are the cripples HW-C1 / HW-C2 above the HW header (see below).
+- PHS (10 under-purlin studs at 27.2/332.8, 54.3/305.7, 108.7/251.3, 129.1/230.9, 156.2/203.8) coincide with US-th positions; **deduped by position: each is drawn exactly once** (verified per angle).
+- US-th101.9 / 258.1 sit beside the rev-j 59×59 beam-face packers (101.5 / 258.5); where a stud's 150 mm footprint reaches the ±5 m beams it now stops 20 mm under the beam soffit (no interpenetration).
+- UBP-08/09/20/21 (100×50 under-beam plates, "7 Upper closing", under the x=±5 beams) are not in the 3D centrelines. (SUPERSEDED in v1z21e: the four cut-list pieces are now modelled, no ASSUMED label.) The v1z21d model had derived 0.906 m under-beam plates symmetric about the E/W posts. Cut-list lengths 896.6 / 585.4 / 377.3 / 599.8 mm: UBP-08 matches, 09/20/21 are shorter than modelled. Exact placement needs the segment t-ranges / B-xx detail as 3D centrelines.
+
+
+### v1z21e-preview (rev 2026-12-03o2d geometry, CEO review fixes; root untouched)
+1. **High window** (N upper closing, west of the N post): opening from the N-post west face to the HW-T face, RO 1 000 (arc/chord 1 000 from the post face), sill 2 780, head 3 970 (as issued). Members added from the o2d file: **HW-T** 150×50 at 193.2°, head plate to US-stud top (1 976.7); **HW-S** sill 150×100 (1 000); **HW-H** header 150×50 flat (1 000); **HW-C1** 611.8 @183.4° and **HW-C2** 603.2 @190.2° standing on the header. US-16/17/18 (163.0 / 169.8 / 176.6°) stay full studs. The old 50 mm trimmer is removed.
+   - The file gives only lengths/sections for HW members (its z_a = 2.78 is a placeholder), so vertical positions are DERIVED: cripple base = header top = **4 035** (cripple length 611.8 / 603.2 from the file's US-stud top rule, cover − 70 mm; this is 50 mm below the model's own US top rule of cover − 20). Header 3 985–4 035 sits 15 mm over the 3 970 head. **ASSUMED:** header flat (50 mm vertical), sill top 2 mm over the RO bottom (file: "on the head plate"; invisible if lower).
+   - **DISAGREEMENT (27 mm):** HW-T CL 193.2° puts its inner face at 192.914°, 27 mm past the 1 000 RO edge (192.605°). RO and header are kept at 1 000 as issued; a 27 mm **ASSUMED** packer closes the gap between the RO and HW-T. CHECK Timber (is HW-T CL meant 25 mm further east, or the RO 1 027?).
+2. **C-S brace** now on the file axis (0, −0.1, 2.928) → (0, −0.7, 3.528): axis z 3 298 at the bed-head wall (y −0.470), underside 3 152 (north face) / 3 302 (south face); B-X0 soffit at the wall 3 606. It was modelled 100 mm too high (axis from the post CL). The bed-head wall is **no longer scribed round the brace**: the brace passes through the wall as the file has it (clash kept visible; design issue handled elsewhere). The wall is still stopped under the B-X0 soffit.
+3. **Knee braces**: all 34 on the file's work-point axes (post-face foot → head 50 under the soffit, 600 leg, 0.849 m axis); 100×100 at the file shop length (0.909 / 1.029 / 1.181 …) centred on the axis, so the long point buries in the post / beam. Measured axis-mid offset to the file: 0 mm on all 34 (was 68–192 mm). The four braces the file does not list (SW-W, NW-W, SE-ext-E, NE-ext-E) were already removed. The N-ring N-S brace is now at x = 0 as filed (the old 25 mm east shift is gone).
+4. **Purlins**: seat notch modelled as filed: axis 82 mm above the beam top (all lines, ±5 / 0 beams), i.e. 18 mm lower than v1z21d; the beam top fills the notch. The roof panel, T&G and joists stay at their issued levels (an 18 mm void above the purlin top is hidden inside the roof build-up). ASSUMED: no separate notch geometry (beam fills it).
+5. **UBP-08/09/20/21** replaced by the cut-list pieces, 100×50, top 20 mm under the sloping beam soffit, along the ring chord: UBP-08 896.6 (x = +5, y −0.106 … −0.995), UBP-09 585.4 (+0.106 … +0.687), UBP-20 377.3 (x = −5, −0.107 … −0.482), UBP-21 599.8 (+0.106 … +0.701). No ASSUMED label. Piece length is the cut length (the y range is 7 mm shorter on UBP-08, so it is centred on the range). The rev-j 50×50 packers and skin strips at the beam faces (y ±0.995) are unchanged.
+
+## v1z21e-preview — Tom's phone walk (3 Dec, Fast quality) gap fixes
+
+Found by Tom's 5 screenshots plus an automated ring-wall ray sweep (`leakSweep` test hook, 4×4 origin grid, horizontal and 18°/35° rays, 0.4° steps, glazing and open sashes excluded). Sweep result before the fixes: 188 leaks / 100 clusters; after: 80 / 32 (see below).
+
+1. **Floor-corner gap beside the doors (a1245c94, e0151fbc).** The plinth was left out under the four ring posts that frame the back door and the garden doors (θ ≈ 90.5 / 271–273°), so the 0.22 m steel post base floated over a hole to the ground. Fixed: plinth ranges now include the post vertices and a 200 × 200 stone pad sits under each ring-post base. The steel base plate itself (black in Fast mode) is real hardware and stays.
+2. **Closet curtain not reaching the wall (59b412fc).** The v1z17 trim stopped the cloth at x = P2 west face (2.181), but the issued A–C–B line only reaches P2 at its north end (B = 2.258, 0.015); the trim left a ≈ 0.27 m gap on the P2 side. The cloth now runs the full A–C–B line and ends 2 mm off P2's north end face. Cloth segments overlap by 0.4 % (hairline seams between segments closed) and the cloth top reaches the rail head board. Check: 0 of 418 sample points along the rail show a gap (curtgap.py).
+3. **Black T on the bedroom window sill (b5350242).** The Rev h window-1 "90° restrictor" stay, drawn as two loose galvanised boxes (420 mm bar + 160 mm arm) at θ ≈ 1°. It is no longer drawn. ASSUMED: the stay is hardware, not structure; re-add as a sill-mounted stay on request.
+4. **Upper wall above the ceiling edge (83601d57).** No open slit found in the ring wall from 0 to 3.0 m. Remaining sweep hits are (a) the high-window opening itself (θ 182–192°, glazing, by design), (b) a 3 mm door-leaf meeting reveal in the garden pair (θ ≈ 247.6°, REVEAL 0.003, by design), and (c) 1–2 isolated oblique rays at θ 262–280°, y ≈ 4.0, that pass between stud tops (file: 50 mm below the cover rule) and the roof cover underside. (c) is the issued stud height, not changed.
+5. No walkway header added (pending Tom).
+
+## v1z21f-preview — CEO polish (4 Dec)
+
+1. **Interior skin hairlines.** Pale vertical lines on the inner cob (visible looking up the curved wall in Fast) were faceting from flat per-quad normals on `ringBand`, plus possible micro-gaps at the 8° upper-closing joints. Fix: cylindrical smooth normals on the inner and outer skin faces; an opaque untextured backing (`cobBack`) 2 mm behind the inner face (rIn+0.002…0.008) with a 0.12° (~10 mm) angular overlap. No new coplanar faces (2 mm radial offset; backing uses polygonOffset).
+2. **Wall-head sky leaks (θ 262–280° and the rest of the ring).** Under the x=±5 beams the structural sandwich stopped 20 mm under the beam soffit, so oblique views showed sky beside and above the beam. Elsewhere the issued 20 mm roof slip could also flash sky. Fix: ASSUMED visual-only cob/clay wall-head infill up to 2 mm under the cover, around the beams (skins beside the beam, full sandwich from the beam top) and a thin cap of the 20 mm slip all around the ring. The high-window opening is left open. This is not a change to the issued slip joint or the roof build-up. Faces are radially offset 2 mm from the structural skins.
+3. **Ground compass rose.** Hidden in Walk (and Stand/Sit); still shown in Orbit. The on-screen heading rose is unchanged.
+4. Restrictor stay left out. No walkway header.
+
+## v1z21g-preview — south walkway header, bed-head framing, closet bi-folds (aligned to o2e)
+
+Tom asked for a closed wall “from the height of a door till under the ceiling” at the opening from the living room to the bath and sleeping room. The three items below follow `timber_3d_centrelines_B_rev2026-12-04o2e` (files win).
+
+- **Opening:** the south walkway, between the inner wall’s living end (IW-P-11 / IW-ES, CL −0.193, −3.588) and the south ring (bay 26 cob, just west of the S post). Confirmed in Walk, Stand, Fast, looking ESE from the living room (this is not DH-2500, which already has a 2 500 head and is closed above to the T&G).
+- **Walkway header (WH-2500), aligned to o2e.** Open only below: **1 242.2 × 2 450 clear**, no door and no walk collider. Closed above with header WH-2500 (100 × 50 × 1 192.2, centre 2 500 AFF, **soffit 2 450**), wall-end block WH-AB, ring-end block WH-RB, five infill studs WH-S01..S05 (285.5 c/c), and closing plate WH-CP sloped 7° with the T&G on a 10 mm strip. Clay/lath on both faces from the soffit to the T&G, 2 mm short of the ring, no gaps to the roof. Finished 150 mm (100 mm frame + 25 mm skins); west `cob` (living), east `cobInner`. Same soffit height as the bath DH-2500.
+- **Black square** on the right-hand wall in Tom’s photos: HV-S, the issued 120 × 120 high vent in bay 26 (θ 354.53°, 2 880 AFF, metal grille). Not a stray; left in place.
+
+### o2e alignment (rev2026-12-04o2e centrelines)
+
+1. **Bed-head wall, full height, framed around the C-S brace (KB-DN).** PWB-S02 at **x −125**, trimmer **PWB-T01 at x +125**, both 100 × 50 × 3 716.2 from z 0.050. Noggins **PWB-N1** (z 3 055–3 105) and **PWB-N2** (z 3 490–3 540), 100 × 50 × 200, between the inner faces (x ±100). The brace passes through a clay-sealed 385 × 200 window with **50 mm free each side** (no clash; nothing is fixed to the brace). Clay/lath fills the window with a 2 mm clearance hole around the brace. Beam-facing stud faces are inset 2 mm so they do not share a plane with B-X0 (file CLs unchanged). PWB-CP crossing B-X0 is an open item, not changed.
+2. **Back-door closet: 4 leaves of 354.4 on a track**, parked as **2 bi-fold pairs folding west**, clear of the back door. Pivots at x 3.4575 and 4.1662 over the 1 417.5 clear (x 3.4575–4.875). Head track into CLD-HR. Leaf thickness 30 mm so the folded stack is the o2e assumed 60 mm projection. East stack 342 mm clear of the 1 280 back-door opening line. Bulkhead still 2 100. Tap-to-open is a bi-fold (jamb leaf 90°, inner leaf −180° relative).
+
+## v1z21h-preview — window-head slit and bed-head beam junction (CEO, 4 Dec)
+
+Fixes on the o2e-aligned 1z21g preview. Live root unchanged.
+
+1. **Ring window heads.** The cob/skin sandwich above every ring window (big, small, and kitchen) started at WIN_HEAD 2.480, level with the top of the chorded frame head, while the mullions ran to HEAD_SOF 2.555. That left a slit between the curved cob soffit and the window heads, with the thin inner edge of each mullion poking into it. The 50 mm cob sits at rIn–rFrameIn (4.875–4.925) while the 70 mm frame is a chord at R ± 0.035, so a flush joint leaves a radial cavity, and the mullion's inner face (closer than the frame) reads as a spike above the head. Fix: a **stepped ship-lap**. Inner and outer skins drop **40 mm below the head line** (in front of the mullion), so a horizontal ray at 2.45 cannot slip under the soffit. The lower head stays 70 mm deep and stops **10 mm under WIN_HEAD** (and K_HEAD); the top 10 mm is rabbeted 12 mm in from each face; a cob/lime lip starts 2 mm above that lower head and overlaps the rabbet **10 mm in plan** (2 mm shy of the rabbet face). Mullions and window-adjacent jambs still run to **HEAD_SOF** so they fill the angular slot between inset cob bays (trimming them under the frame head left a sky slot at 2.45–2.55 that the leak sweep saw). The dropped cob soffit and ship-lap lip sit in front of the inner face, so the member does not read as a spike in the old slit. A pocket closer fills the residual cavity beside the lower head, under the lip (2 mm shy of the frame). No through-slot and no new coplanar faces.
+2. **Bed-head wall at B-X0.** `partitionToSoffit` split the skins at beamHalf 0.102, which read as a vertical hairline through the clay, and a short stud face was visible under the beam soffit at that joint. Skins are now a **single notched pair** (both faces): full height to the T&G beside the beam, ending 2 mm off the B-X0 faces and 2 mm under the soffit in the middle. The 50 mm clay-sealed brace window is unchanged. **PWB-CP is cut at the B-X0 faces**, 267.1 + 2 107.6 (file lengths; ends stop 2 mm off the beam). **ASSUMED pending Tom** (the o2e open item).

@@ -223,10 +223,12 @@ export function furnishInterior(ctx) {
   const addHud = (text, x, y, z, groups) => furnishingLabels.push({ text, x, y, z, groups });
   const mats = makeMats();
 
-  // ——— Rev o1: 1.60 × 2.00 m bed, head against C1, aligned with the 1 600 closet.
-  // Issued x 0.583–2.183, y −0.470 to −2.470. 2 mm off C1's south face and P2 west.
+  // ——— Rev o2a: 1.60 × 2.00 m bed, head against the bed-head wall (CL y −0.470).
+  // Issued x 0.583–2.183, y −0.470 to −2.470 is measured from the wall CL; the wall is
+  // 100 frame + 25 mm finish per face (as P2), so the head sits 2 mm off the finished
+  // south face (y −0.545) and the bed runs to y −2.547.
   const bedX0 = 0.583 + 0.002, bedX1 = 2.183 - 0.002;
-  const bedZ0 = wz(-0.470 - 0.002), bedZ1 = wz(-2.470);
+  const bedZ0 = wz(-0.545 - 0.002), bedZ1 = wz(-0.545 - 0.002 - 2.000);
   const bedCx = (bedX0 + bedX1) / 2, bedCz = (bedZ0 + bedZ1) / 2;
   const bedW = bedX1 - bedX0, bedL = bedZ1 - bedZ0;
   const BED_H = 0.480;
@@ -240,7 +242,7 @@ export function furnishInterior(ctx) {
   addHud('1.60 x 2.00 m', bedCx, BED_H + 0.18, bedCz, ['heights', 'bedroom']);
 
   // ——— Kitchen figure: woman ~60, 1.80 m, slim, white hair, red dress ———
-  // At the hob under window 15 (x −0.700 to −0.100, y 4.100 to 4.700), facing north. The long leg is now 3.10 m (rev o1).
+  // At the hob under window 15 (x −0.700 to −0.100, y 4.100 to 4.700), facing north. Rev o2: the 3.10 m long leg is east of the N post (x 0.1–0.7).
   const kX = -0.40, kZ = -3.80;
   const kFig = addWoman(houseGroup, mats, {
     height: 1.80, skin: mats.skinA, hair: mats.hairWhite, cloth: mats.red, shoe: mats.shoeDark,
@@ -309,8 +311,8 @@ export const VIEW_CAMS = {
     cam: { x: 5.6, y: 1.55, z: 0.6, tx: 8.4, ty: 2.0, tz: 2.0 }
   },
   'kitchen-peninsula': {
-    label: 'L kitchen (2 500 × 600, hob under window 15)',
-    cam: { x: 2.0, y: 2.3, z: -0.7, tx: -0.7, ty: 0.9, tz: -3.8 }
+    label: 'L kitchen (3 100 × 600, long leg east of the N post, hob under window 15)',
+    cam: { x: 2.0, y: 2.3, z: -0.7, tx: 0.0, ty: 0.9, tz: -3.6 }
   },
   'inner-wall': {
     label: 'Inner wall and partitions',

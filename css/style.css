@@ -507,3 +507,36 @@ body.structure-only #hint { display: none; }
 }
 
 .quality-lab { margin-left: 8px; font-size: 12px; opacity: 0.75; align-self: center; }
+
+/* ---------- v8 local: piece card, frame panel ---------- */
+#pieceSheet { position: fixed; right: 12px; bottom: 12px; width: min(420px, calc(100vw - 24px)); max-height: 52vh; overflow: auto;
+  background: rgba(22, 24, 28, 0.94); color: #eee; border-radius: 12px; padding: 12px 14px 8px; font: 13px/1.35 system-ui, sans-serif;
+  z-index: 40; box-shadow: 0 6px 24px rgba(0,0,0,.35); -webkit-overflow-scrolling: touch; }
+#pieceSheet[hidden] { display: none; }
+#pieceSheet h3 { margin: 6px 0 4px; font-size: 15px; color: #ffd24a; }
+#pieceSheet h3 small { color: #aaa; font-weight: 400; }
+#pieceSheet p { margin: 3px 0; }
+#pieceSheet .muted { color: #b5b9bf; font-size: 12px; }
+#pieceSheet .warn { color: #ffb27a; }
+#pieceSheet details { margin: 4px 0; }
+#pieceSheet summary { cursor: pointer; color: #9fd0ff; padding: 3px 0; }
+#pieceSheet ul { margin: 2px 0 4px 18px; padding: 0; }
+#pieceSheet li { margin: 2px 0; }
+#pieceSheet .ps-btns { position: sticky; bottom: -8px; display: flex; gap: 8px; padding: 8px 0; background: rgba(22,24,28,.97); }
+#pieceSheet .ps-btns button { flex: 1; min-height: 40px; border-radius: 8px; border: 1px solid #555; background: #2d3138; color: #fff; font-size: 13px; }
+#pieceSheet .ps-btns button[hidden] { display: none; }
+#framePanel { position: fixed; left: 12px; top: 120px; width: 250px; background: rgba(22,24,28,.92); color: #eee; border-radius: 12px;
+  padding: 10px 12px; font: 13px/1.35 system-ui, sans-serif; z-index: 35; max-height: calc(100vh - 140px); overflow: auto; }
+#framePanel[hidden] { display: none; }
+#framePanel .fp-title { font-weight: 600; margin-bottom: 6px; }
+#framePanel label { display: block; padding: 4px 0; min-height: 26px; }
+#framePanel input[type=range] { width: 100%; }
+#framePanel .fp-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+#framePanel button { min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #555; background: #2d3138; color: #fff; }
+#framePanel .fp-note { color: #b5b9bf; font-size: 12px; margin-top: 6px; }
+@media (max-width: 700px) {
+  #pieceSheet { right: 6px; left: 6px; width: auto; bottom: 6px; max-height: 46vh; }
+  #framePanel { left: 6px; top: auto; bottom: 6px; width: calc(100vw - 12px); max-height: 40vh; }
+}
+
+body.sheet-open #structLegend { display: none !important; }
