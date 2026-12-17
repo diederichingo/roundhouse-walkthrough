@@ -1251,7 +1251,7 @@ function buildModel() {
   ground.castShadow = false;
 
   // Earth floor inside the house
-  const floorGeo = new THREE.CircleGeometry(rPlIn - 0.006, 64);
+  const floorGeo = new THREE.CircleGeometry(rIn + 0.010, 64);
   floorGeo.rotateX(-Math.PI / 2);
   const floor = new THREE.Mesh(floorGeo, materials.earth);
   floor.position.y = 0.002;
@@ -1342,8 +1342,8 @@ function buildModel() {
   // with the floor (rev l, Tom 22:28): fill the notch with a threshold, 3 mm proud of
   // the floor and slab so it is never coplanar with either.
   segs.forEach((s) => {
-    if (s.kind !== 'backdoor') return;
-    houseGroup.add(ringBand(rPlIn - 0.010, rPlOut + 0.010, s.th0, s.th1, -0.060, 0.005, materials.stone, 10, null, true));
+    if (s.kind !== 'backdoor' && s.kind !== 'gardendoor') return;
+    houseGroup.add(ringBand(rPlIn - 0.020, rPlOut + 0.020, s.th0, s.th1, -0.060, 0.005, materials.stone, 10, null, true));
   });
   // v1z21f: pad between the plinth top and the steel base of each ring post (0.40 → post foot).
   G.posts.forEach((p) => {
@@ -1355,17 +1355,29 @@ function buildModel() {
   // close last vertex member (S post has its own pad)
   // Ring-post and cob under posts: small plinth sectors already from adjacent segs.
 
-  // Sole plate (not at doors)
+  // Sole plate (continuous under mullions, jambs and cob studs; stops only at posts and door openings)
   segs.forEach((s) => {
     const isDoor = s.kind === 'backdoor' || s.kind === 'gardendoor';
-    if (isDoor) return;
     const v0 = verts.find((v) => Math.abs(v.theta - s.th0) < 1e-4);
     const v1 = verts.find((v) => Math.abs(v.theta - s.th1) < 1e-4) || (s.th1 >= 359.9 ? verts[0] : null);
-    const a0 = s.th0 + (v0 ? memberHalfDeg(v0) : 0);
-    const a1 = s.th1 - (v1 ? memberHalfDeg(v1) : 0);
+    if (isDoor) {
+      // Close the plinth-to-sole slot under non-post door-edge jambs (JS-1) so no grass shows beneath them
+      [[v0, s.th0], [v1, s.th1]].forEach(([v, th]) => {
+        if (!v || v.member === 'post') return;
+        const h = memberHalfDeg(v);
+        for (const [b0, b1] of rangesExceptSection(th - h - 0.05, th + h + 0.05)) {
+          houseGroup.add(ringBand(rFrameIn, rFrameOut, b0, b1, PL_TOP, SOLE_TOP + 0.002, materials.timber, 4));
+          houseGroup.add(ringBand(rIn, rFrameIn, b0, b1, PL_TOP, SOLE_TOP + 0.002, materials.cobInner, 4));
+          houseGroup.add(ringBand(rFrameOut, rOut, b0, b1, PL_TOP, SOLE_TOP + 0.002, materials.limeOuter, 4));
+        }
+      });
+      return;
+    }
+    const a0 = s.th0 + (v0 && v0.member === 'post' ? memberHalfDeg(v0) : 0);
+    const a1 = s.th1 - (v1 && v1.member === 'post' ? memberHalfDeg(v1) : 0);
     if (a1 > a0 + 0.05) {
       for (const [b0, b1] of rangesExceptSection(a0, a1)) {
-        houseGroup.add(ringBand(R - 0.075, R + 0.075, b0, b1, PL_TOP + 0.002, SOLE_TOP, materials.timber, 8));
+        houseGroup.add(ringBand(R - 0.075, R + 0.075, b0, b1, PL_TOP, SOLE_TOP + 0.002, materials.timber, 8));
       }
     }
   });
@@ -1420,7 +1432,7 @@ function buildModel() {
     const a0 = s.th0 + (v0 && v0.member === 'post' ? memberHalfDeg(v0) : 0);
     const a1 = s.th1 - (v1 && v1.member === 'post' ? memberHalfDeg(v1) : 0);
     if (a1 <= a0 + 0.05) return;
-    const n = Math.max(3, Math.ceil((a1 - a0) / 8));
+    const n = Math.max(4, Math.ceil((a1 - a0) / 2));
     for (let i = 0; i < n; i++) {
       const t0 = a0 + (a1 - a0) * (i / n);
       const t1 = a0 + (a1 - a0) * ((i + 1) / n);
@@ -1583,7 +1595,7 @@ function buildModel() {
       const sill = mm(HW.sill), head = mm(HW.head);
       return y1 > sill && y0 < head;
     }
-    const STEP = 3.0;
+    const STEP = 2.0;
     for (let t0 = 0; t0 < 359.99; t0 += STEP) {
       const t1 = Math.min(360, t0 + STEP);
       const midTh = (t0 + t1) / 2;
@@ -1623,26 +1635,75 @@ function buildModel() {
     const v1 = verts.find((v) => Math.abs(v.theta - s.th1) < 1e-4) || (s.th1 >= 359.9 ? verts[0] : null);
     const a0 = s.th0 + (v0 ? memberHalfDeg(v0) : 0);
     const a1 = s.th1 - (v1 ? memberHalfDeg(v1) : 0);
+    const p0 = s.th0 + (v0 && v0.member === 'post' ? memberHalfDeg(v0) : 0);
+    const p1 = s.th1 - (v1 && v1.member === 'post' ? memberHalfDeg(v1) : 0);
     if (a1 <= a0) return;
 
     const kind = s.kind;
     if (kind === 'cob') {
-      sandwichRing(a0, a1, PL_TOP + 0.002, HEAD_SOF, 8);
+      const c0 = s.th0 + (v0 && v0.member !== 'cobstud' ? memberHalfDeg(v0) : 0);
+      const c1 = s.th1 - (v1 && v1.member !== 'cobstud' ? memberHalfDeg(v1) : 0);
+      sandwichRing(c0, c1, PL_TOP, HEAD_SOF, 8);
+      // Close the cob-side half of any adjacent window/door jamb (JS-1) at plinth-to-sole and above window head
+      for (const [b0, b1] of rangesExceptSection(p0, p1)) {
+        if (b0 < c0) {
+          houseGroup.add(ringBand(rIn, rFrameIn, b0, Math.min(b1, c0 + 0.05), PL_TOP, SOLE_TOP + PACKER, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut, b0, Math.min(b1, c0 + 0.05), PL_TOP, SOLE_TOP + PACKER, materials.limeOuter, 3));
+          houseGroup.add(ringBand(rIn, rFrameIn, b0, Math.min(b1, c0 + 0.05), WIN_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut, b0, Math.min(b1, c0 + 0.05), WIN_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.limeOuter, 3));
+        }
+        if (b1 > c1) {
+          houseGroup.add(ringBand(rIn, rFrameIn, Math.max(b0, c1 - 0.05), b1, PL_TOP, SOLE_TOP + PACKER, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut, Math.max(b0, c1 - 0.05), b1, PL_TOP, SOLE_TOP + PACKER, materials.limeOuter, 3));
+          houseGroup.add(ringBand(rIn, rFrameIn, Math.max(b0, c1 - 0.05), b1, WIN_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut, Math.max(b0, c1 - 0.05), b1, WIN_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.limeOuter, 3));
+        }
+      }
     } else if (kind === 'big' || kind === 'small') {
-      // No under-sill sandwich: sole + 15 mm packer, then the intended 15 mm fit gap
-      // (shims + sill tape), then the 400 mm sill. Not a mismatch.
-      houseGroup.add(ringBand(rFrameIn, rFrameOut, a0, a1, SOLE_TOP, SOLE_TOP + PACKER, materials.timber, 4));
-      houseGroup.add(ringBand(rIn, rOut, a0, a1, SOLE_TOP + PACKER, SILL - 0.002, materials.sillTape, 4));
-      // v1z21h: stepped ship-lap (inner skins drop 20 mm; lip overlaps the rabbet).
+      // Continuous under-sill closure from plinth top to window sill (skins + packer + sill tape)
+      // running across mullions/jambs so no bottom-corner holes or recessed cavities appear.
+      for (const [b0, b1] of rangesExceptSection(p0, p1)) {
+        houseGroup.add(ringBand(rIn, rFrameIn, b0, b1, PL_TOP, SOLE_TOP + PACKER, materials.cobInner, 6));
+        houseGroup.add(ringBand(rFrameOut, rOut, b0, b1, PL_TOP, SOLE_TOP + PACKER, materials.limeOuter, 6));
+        addSkinBacking(b0, b1, PL_TOP, SOLE_TOP + PACKER, 6);
+        houseGroup.add(ringBand(rFrameIn, rFrameOut, b0, b1, SOLE_TOP, SOLE_TOP + PACKER, materials.timber, 4));
+        houseGroup.add(ringBand(rIn, rOut, b0, b1, SOLE_TOP + PACKER, SILL, materials.sillTape, 6));
+      }
+      // Window head closure: stepped ship-lap across opening + flush skin cover over mullion/jamb tops.
       sandwichWindowHead(a0, a1, WIN_HEAD, HEAD_SOF, 16);
+      for (const [b0, b1] of rangesExceptSection(p0, p1)) {
+        if (b0 < a0) {
+          houseGroup.add(ringBand(rIn, rFrameIn, b0, Math.min(b1, a0 + 0.05), WIN_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut, b0, Math.min(b1, a0 + 0.05), WIN_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.limeOuter, 3));
+        }
+        if (b1 > a1) {
+          houseGroup.add(ringBand(rIn, rFrameIn, Math.max(b0, a1 - 0.05), b1, WIN_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut, Math.max(b0, a1 - 0.05), b1, WIN_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.limeOuter, 3));
+        }
+      }
       addWindow(a0, a1, SILL, WIN_HEAD, kind === 'big' ? 1.27 : 0.72, 1.90);
       if (s.no === 1) addWindow1Restrictor(a0, a1, SILL, WIN_HEAD);
     } else if (kind === 'kitchen') {
-      // Window 15 (rev h): rail top 1 185, window 1 200–2 300, 900 × 1 100. 15 mm fit gap.
-      sandwichRing(a0, a1, PL_TOP + 0.002, K_RAIL_BOT, 6);
+      // Window 15 (rev h): continuous wall below sill, plaster skins over rail, flush sill & head.
+      sandwichRing(a0, a1, PL_TOP, K_RAIL_BOT, 6);
+      for (const [b0, b1] of rangesExceptSection(p0, p1)) {
+        houseGroup.add(ringBand(rIn, rFrameIn, b0, b1, K_RAIL_BOT, K_RAIL_TOP, materials.cobInner, 4));
+        houseGroup.add(ringBand(rFrameOut, rOut, b0, b1, K_RAIL_BOT, K_RAIL_TOP, materials.limeOuter, 4));
+        addSkinBacking(b0, b1, K_RAIL_BOT, K_RAIL_TOP, 4);
+      }
       houseGroup.add(ringBand(rFrameIn, rFrameOut, a0, a1, K_RAIL_BOT, K_RAIL_TOP, materials.timber, 4));
       houseGroup.add(ringBand(rIn, rOut, a0, a1, K_RAIL_TOP, K_SILL, materials.sillTape, 4));
       sandwichWindowHead(a0, a1, K_HEAD, HEAD_SOF, 16);
+      for (const [b0, b1] of rangesExceptSection(p0, p1)) {
+        if (b0 < a0) {
+          houseGroup.add(ringBand(rIn, rFrameIn, b0, Math.min(b1, a0 + 0.05), K_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut, b0, Math.min(b1, a0 + 0.05), K_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.limeOuter, 3));
+        }
+        if (b1 > a1) {
+          houseGroup.add(ringBand(rIn, rFrameIn, Math.max(b0, a1 - 0.05), b1, K_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.cobInner, 3));
+          houseGroup.add(ringBand(rFrameOut, rOut, Math.max(b0, a1 - 0.05), b1, K_HEAD - WIN_HEAD_INNER_DROP, HEAD_SOF, materials.limeOuter, 3));
+        }
+      }
       addWindow(a0, a1, K_SILL, K_HEAD, 0.90, 1.10, { topHung: true });
     } else if (kind === 'gardendoor' || kind === 'backdoor') {
       addDoorOpening(s, a0, a1, kind);
@@ -1657,8 +1718,8 @@ function buildModel() {
     const frameD = 0.070;
     const frameT = 0.055;
     const clearW = (a1 - a0) * DEG * R;
-    // Frame fills the opening so it meets the posts and mullions (no see-through slit).
-    const w = Math.max(0.2, clearW);
+    // Slightly widen frame (+16 mm) so flat tangent jambs tuck cleanly into curved-wall mullions/posts.
+    const w = Math.max(0.2, clearW + 0.016);
     const h = z1 - z0;
     const group = new THREE.Group();
     // frame as four slim boxes in local space: x along tangent, y up, z radial
@@ -1672,11 +1733,10 @@ function buildModel() {
     addBox(group, w, lowerHeadH, frameD, materials.timber, 0, h/2 - WIN_HEAD_STEP - lowerHeadH/2, 0);
     const rabbetD = frameD - 2 * WIN_HEAD_RABBET; // 46 mm
     addBox(group, w, WIN_HEAD_STEP, rabbetD, materials.timber, 0, h/2 - WIN_HEAD_STEP/2, 0);
-    // Interior sill board: 20 mm thick, 80 mm proud inward, top 1 mm below the
-    // frame so it is not coplanar with the sill-tape band or the frame soffit.
-    if (Math.abs(z0 - 0.580) < 0.02) {
-      addBox(group, w, 0.020, 0.080, materials.timber, 0, -h / 2 - 0.011, -(frameD / 2 + 0.040));
-    }
+    // Full-depth curved sill board (rIn..rOut) bridging inner and outer faces cleanly with zero corner gaps.
+    const sillBand = ringBand(rIn - 0.008, rOut + 0.008, a0 - 0.08, a1 + 0.08, z0 - 0.016, z0 + 0.002, materials.timber, 8);
+    sillBand.traverse((m) => { if (m.isMesh) m.userData.viewLayer = 'opening'; });
+    houseGroup.add(sillBand);
     const glass = addBox(group, w - frameT*2, h - frameT*2, 0.012, materials.glass, 0, 0, 0);
     glass.castShadow = false;
     if (opts.topHung) {
@@ -2499,25 +2559,49 @@ function buildModel() {
   // k3: UTP-E (2 580) housed 30 mm into the S face of E-ext, to the south outer face of SE-util.
   const utpEz0 = eextS - HOUSE_IN, utpEz1 = uZSouth + POST_HALF; // 0.070 → 2.650
   addBox(houseGroup, 0.150, 0.100, utpEz1 - utpEz0, materials.timber, ux1, plateTop - 0.050, (utpEz0 + utpEz1) / 2);
-  // k2: 150 mm jamb in the 200 mm north pier (50 mm left to the E-ext south face).
-  // South jamb already required (k2: “already there”); 150 mm, so 1 120 clear to SE-util.
-  addBox(houseGroup, 0.070, doorHead - PL_TOP, 0.150, materials.timber, ux1, (PL_TOP + doorHead) / 2, (eextS + 0.050 + dZ0) / 2);
-  addBox(houseGroup, 0.070, doorHead - PL_TOP, 0.150, materials.timber, ux1, (PL_TOP + doorHead) / 2, (dZ1 + dZ1 + 0.150) / 2);
-  // v1z17: linings close the daylight returns between the frame and the wall.
-  // 3 mm off the leaf (the issued leaf reveal is unchanged); 2 mm shy of the
-  // installation-wall faces; 2 mm overlap with each jamb so no light shows.
+  // Upper shed walls from plateTop up to the 5° T&G ceiling underside (closes 51-72 cm ceiling gap).
+  {
+    const ceilN = tngSoffitFFL(-uZNorth) + 0.015;
+    const ceilS = tngSoffitFFL(-uZSouth) + 0.015;
+    if (ceilN > plateTop + 0.01) sandwichSlab((nX0 + ux1 + uHalf) / 2, uZNorth, ux1 + uHalf - nX0, 'z', plateTop, ceilN, -1);
+    if (ceilS > plateTop + 0.01) sandwichSlab((sX0 + ux1 + uHalf) / 2, uZSouth, ux1 + uHalf - sX0, 'z', plateTop, ceilS, +1);
+    const nSegs = 12;
+    for (let i = 0; i < nSegs; i++) {
+      const za = eN0 + (eS1 - eN0) * (i / nSegs);
+      const zb = eN0 + (eS1 - eN0) * ((i + 1) / nSegs);
+      const zm = (za + zb) / 2;
+      const topE = tngSoffitFFL(-zm) + 0.015;
+      if (topE > plateTop + 0.01) installEastWall(zm, (zb - za) + 0.002, plateTop, topE);
+    }
+  }
+  // Shed door jambs down to threshold (0.040) and full-depth linings aligned to actual v8 south hinge.
+  addBox(houseGroup, 0.070, doorHead - 0.040, 0.150, materials.timber, ux1, (0.040 + doorHead) / 2, (eextS + 0.050 + dZ0) / 2);
+  addBox(houseGroup, 0.070, doorHead - 0.040, 0.150, materials.timber, ux1, (0.040 + doorHead) / 2, (dZ1 + dZ1 + 0.150) / 2);
   (function shedDoorLinings() {
-    const leafHingeZ = dZ0 + 0.040;
-    const leafEndZ = leafHingeZ + (doorW - 0.003);
+    const hingeZ = dZ1 - 0.040;
+    const leafNorthZ = hingeZ - (doorW - 0.003);
     const reveal = 0.003;
     const wallX0 = ux1 - FRAME_T / 2 - INSTALL_PLY + 0.002;
     const wallX1 = ux1 + FRAME_T / 2 + INSTALL_LATH + INSTALL_COB + INSTALL_LIME - 0.002;
     const cxL = (wallX0 + wallX1) / 2, thick = wallX1 - wallX0;
-    const y0L = PL_TOP + 0.002, y1L = doorHead, hL = y1L - y0L, ymL = (y0L + y1L) / 2;
-    const n0 = dZ0 - 0.002, n1 = leafHingeZ - reveal;
-    addBox(houseGroup, thick, hL, n1 - n0, materials.timber, cxL, ymL, (n0 + n1) / 2);
-    const s0 = leafEndZ + reveal, s1 = dZ1 + 0.002;
-    addBox(houseGroup, thick, hL, s1 - s0, materials.timber, cxL, ymL, (s0 + s1) / 2);
+    const y0L = 0.040, y1L = doorHead + 0.100, hL = y1L - y0L, ymL = (y0L + y1L) / 2;
+    // North & south full-height linings from threshold to lintel
+    const n0 = dZ0 - 0.004, n1 = leafNorthZ - reveal;
+    if (n1 > n0 + 0.002) {
+      const m = addBox(houseGroup, thick, hL, n1 - n0, materials.timber, cxL, ymL, (n0 + n1) / 2);
+      m.userData.viewLayer = 'opening';
+    }
+    const s0 = hingeZ + reveal, s1 = dZ1 + 0.004;
+    if (s1 > s0 + 0.002) {
+      const m = addBox(houseGroup, thick, hL, s1 - s0, materials.timber, cxL, ymL, (s0 + s1) / 2);
+      m.userData.viewLayer = 'opening';
+    }
+    // Head lining closing full gap above door leaf up to lintel/wall
+    const headBot = doorH + reveal, headTop = doorHead + 0.102;
+    if (headTop > headBot + 0.002) {
+      const m = addBox(houseGroup, thick, headTop - headBot, (dZ1 - dZ0) + 0.008, materials.timber, cxL, (headBot + headTop) / 2, (dZ0 + dZ1) / 2);
+      m.userData.viewLayer = 'opening';
+    }
   })();
   // SE-shed post (the NE corner is the E-ext post, built into the wall).
   G.utilPosts.forEach((p) => {
@@ -4305,10 +4389,11 @@ function buildModel() {
       const clearW = (a1 - a0) * DEG * R;
       const w = Math.max(0.2, clearW), h = z1 - z0;
       const group = new THREE.Group();
-      addBox(group, frameT, h, frameD, materials.timber, -w / 2 + frameT / 2, 0, 0);
-      addBox(group, frameT, h, frameD, materials.timber,  w / 2 - frameT / 2, 0, 0);
-      addBox(group, w, frameT, frameD, materials.timber, 0, -h / 2 + frameT / 2, 0);
-      addBox(group, w, frameT, frameD, materials.timber, 0,  h / 2 - frameT / 2, 0);
+      const hwCasingD = WALL_T + 0.012;
+      addBox(group, frameT, h + 0.016, hwCasingD, materials.timber, -w / 2 + frameT / 2, 0, 0);
+      addBox(group, frameT, h + 0.016, hwCasingD, materials.timber,  w / 2 - frameT / 2, 0, 0);
+      addBox(group, w + 0.016, frameT, hwCasingD, materials.timber, 0, -h / 2 + frameT / 2, 0);
+      addBox(group, w + 0.016, frameT, hwCasingD, materials.timber, 0,  h / 2 - frameT / 2, 0);
       const mull = addBox(group, 0.040, h - frameT * 2, frameD, materials.timber, 0, 0, 0);
       mull.userData.viewLayer = 'opening';
       const sashW = (w - frameT * 2 - 0.040) / 2;
