@@ -11,7 +11,7 @@
   <meta http-equiv="Expires" content="0">
   <title>Els’s roundhouse — Option B walkthrough · v9-lightweight</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=v9-lightweight">
+  <link rel="stylesheet" href="css/style.css?v=v9-lw2">
   <script>
   (function () {
     var EXPECTED = 'v9-lightweight';
@@ -212,7 +212,8 @@
         <div class="compass-view" aria-hidden="true"></div>
       </div>
     </div>
-    <div id="hint" title="Tap to hide">Drag to look, pinch to zoom. Tap a piece or door. <span style="opacity:.7">×</span></div>
+    <div id="hint" title="Tap to hide" onclick="this.style.display='none'">Drag to look, pinch to zoom. Tap a piece or door. <span style="opacity:.7">×</span></div>
+    <script>(function(){var h=document.getElementById("hint");if(!h)return;function bye(){h.style.display="none";}h.addEventListener("click",bye,{once:true});h.addEventListener("touchstart",bye,{once:true,passive:true});window.addEventListener("pointerdown",bye,{once:true,passive:true});window.addEventListener("touchstart",bye,{once:true,passive:true});window.addEventListener("wheel",bye,{once:true,passive:true});setTimeout(bye,4000);})();</script>
     <div id="joy"><div class="knob"></div></div>
   </div>
   <script type="importmap">
@@ -229,6 +230,6 @@
     }
   }
   </script>
-  <script type="module" src="js/app.js?v=v9-lightweight"></script>
+  <script type="module" src="js/app.js?v=v9-lw2"></script>
 </body>
 </html>
