@@ -6366,6 +6366,18 @@ function setMode(next, opts = {}) {
       : 'Walk: WASD to move, click the view and move the mouse to look. Stand/Sit sets eye height (1.75 m / 1.15 m). The clay floor is level with the ground. Tap a door to open it.');
 }
 
+// Dismiss the controls hint on tap, first touch/drag/scroll, or after 5 s
+(() => {
+  const h = document.getElementById('hint');
+  if (!h) return;
+  const hideHint = () => h.classList.add('dismissed');
+  h.addEventListener('click', hideHint, { once: true });
+  h.addEventListener('touchstart', hideHint, { once: true, passive: true });
+  window.addEventListener('pointerdown', hideHint, { once: true, passive: true });
+  window.addEventListener('wheel', hideHint, { once: true, passive: true });
+  setTimeout(hideHint, 5000);
+})();
+
 function isTouch() {
   return window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 }
