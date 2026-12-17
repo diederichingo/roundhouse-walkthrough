@@ -13,7 +13,8 @@ export const FRAME_CATS = [
   { key: 'post', label: 'Posts', step: 2 },
   { key: 'beam', label: 'Main beams (glulam)', step: 3 },
   { key: 'purlin', label: 'Purlins (glulam)', step: 4 },
-  { key: 'brace', label: 'Knee braces + plates', step: 5 },
+  { key: 'brace', label: 'Knee braces', step: 5 },
+  { key: 'rafter', label: 'Rafters', step: 5 },
   { key: 'ring', label: 'Round wall frame', step: 6 },
   { key: 'upper', label: 'Upper closing', step: 7 },
   { key: 'interior', label: 'Interior walls', step: 8 },
@@ -26,7 +27,8 @@ function catOf(p) {
   if (m.startsWith('UP')) return 'shed';
   if (m.startsWith('B-')) return 'beam';
   if (m.startsWith('PU-')) return 'purlin';
-  if (m.startsWith('KB-')) return 'brace';
+  if (m.startsWith('KB-') || m.startsWith('KB9')) return 'brace';
+  if (m.startsWith('RF-')) return 'rafter';
   const g = p.group || '';
   if (g.startsWith('5') || m.startsWith('SMF') || m.startsWith('U')) return 'shed';
   if (g.startsWith('7')) return 'upper';
@@ -38,6 +40,7 @@ function memberOf(p, cat) {
   if (cat === 'beam') return 'beam';
   if (cat === 'purlin') return 'purlin';
   if (cat === 'brace') return 'brace';
+  if (cat === 'rafter') return 'rafter';
   if (/^(SP|HP|UT-|USP|UTP|UUT|SPK|HPK|TH|SR-K)/.test(p.mark)) return 'plate';
   return 'stud';
 }
@@ -579,38 +582,17 @@ function list(s) {
 }
 export function pieceHtml(rec, fit) {
   const p = rec.p;
-  const sp = { glulam: 'Glulam', df: 'Douglas fir', oak: 'Oak', hardwood: 'Hardwood' }[rec.species] || rec.species;
-  let h = '';
-  if (!p.v29 || !p.v29.length) {
-    h += `<h3>${esc(p.mark)} <small>${esc(p.id)}</small></h3><p class="muted">No Timber v29 number for this piece (see checks/timber_join_report.md).</p>`;
-    h += `<p>${esc(sp)} · ${esc(p.section)} · placed length ${Math.round(p.cut)} mm</p>`;
-  }
-  for (const v of p.v29 || []) {
-    h += `<h3>${esc(v.no)} · ${esc(v.mark)}</h3>`;
-    h += `<p><b>${esc(sp)}</b> · ${esc(v.section)} · <b>${esc(v.length)} mm</b> <span class="muted">(${esc(v.length_def)})</span></p>`;
-    h += `<p class="muted">${esc(v.position)}${v.drawing ? ' · drawing ' + esc(v.drawing) : ''}</p>`;
-    if (p.lcheck && v === p.v29[0]) {
-      // compared against the Timber v29 length DEFINITION (CEO round 1 fix 11), not the v8c CL length
-      const c = p.lcheck;
-      if (c.d == null) h += `<p class="muted">${esc(c.df)} (placed ${c.placed.toFixed(1)} mm)${c.note ? ' — ' + esc(c.note) : ''}</p>`;
-      else if (c.site_cut) h += `<p class="muted">Drawn: ${c.placed.toFixed(1)} mm · site-cut piece (v29 gives the ${c.v29.toFixed(0)} mm stock length, cut to fit on site)${c.note ? ' — ' + esc(c.note) : ''}</p>`;
-      else if (c.ok && Math.abs(c.d) <= 2) h += `<p class="muted">Drawn per v29 (${esc(c.df)}): ${c.placed.toFixed(1)} mm · within 2 mm of v29</p>`;
-      else h += `<p class="warn">Drawn (${esc(c.df)}): ${c.placed.toFixed(1)} mm · differs from Timber v29 by ${c.d > 0 ? '+' : ''}${c.d} mm${c.note ? ' — ' + esc(c.note) : ''}</p>`;
-    }
-    h += `<details open><summary>End A</summary><p>${esc(v.end_A)}</p></details>`;
-    h += `<details open><summary>End B</summary><p>${esc(v.end_B)}</p></details>`;
-    if (v.joints && v.joints !== '-') h += `<details><summary>Joints / cuts</summary>${list(v.joints)}</details>`;
-    if (v.holes && v.holes !== '-') h += `<details><summary>Holes / fixings</summary>${list(v.holes)}</details>`;
-    if (v.note) h += `<p class="muted">${esc(v.note)}</p>`;
-  }
-  if (p.conflict) h += `<p class="warn">Source conflict: ${esc(p.conflict)}</p>`;
-  if (p.assumed) h += `<p class="warn">${esc(p.assumed)}</p>`;
-  if (p.cutnotes && p.cutnotes.length) h += `<p class="muted">Drawn: ${p.cutnotes.map(esc).join('; ')}.</p>`;
-  else if (p.clipped) h += `<p class="muted">Top drawn clear of ${esc(p.clipped)} (5 mm under it).</p>`;
-  if (p.part_of) h += `<p class="muted">Half-lap part of ${esc(p.part_of)}; the v29 length is the total of the parts.</p>`;
-  if (p.face_note) h += `<p class="muted">${esc(p.face_note)}</p>`;
-  if (p.cuts && p.cuts.length) h += `<details><summary>Cuts modelled</summary><ul>${p.cuts.map((c) => `<li>${esc(c.kind)}${c.post ? ' for ' + esc(c.post) : ''}${c.beam_x != null ? ' over the x = ' + c.beam_x + ' beam (' + c.depth_S_mm + ' at S, ' + c.depth_N_mm + ' at N)' : ''}${c.note ? ': ' + esc(c.note) : ''}</li>`).join('')}</ul></details>`;
-  if (fit && fit.length) h += `<details><summary>Fit check</summary><ul>${fit.map((f) => `<li class="${f.ok ? '' : 'warn'}">${esc(f.t)}: ${f.d > 0 ? '+' : ''}${f.d} mm</li>`).join('')}</ul></details>`;
+  const sp = { glulam: 'GL24h glulam', df: 'KVH C24 / local Douglas fir', oak: 'Oak', hardwood: 'Hardwood' }[rec.species] || rec.species;
+  const fmt = (v) => Number(v).toLocaleString('en', { maximumFractionDigits: 1 }).replace(/,/g, ' ');
+  let h = '<h3>' + esc(p.mark) + ' <small>' + esc(p.id) + '</small></h3>';
+  h += '<p class="muted">v9 code · ' + esc(p.group) + '</p>';
+  h += '<p><b>' + esc(sp) + '</b> · section ' + esc(p.section) + (p.section_note ? ' — ' + esc(p.section_note) : '') + '</p>';
+  const drawn = p.drawn_length_mm != null ? p.drawn_length_mm : null;
+  h += '<p>Cut length <b>' + fmt(p.cut) + ' mm</b>' + (drawn != null && Math.abs(drawn - p.cut) > 2 ? ' <span class="muted">(centreline drawn ' + fmt(drawn) + ' mm)</span>' : '') + '</p>';
+  h += '<p class="muted">Status ' + esc(p.status) + (p.qty && p.qty > 1 ? ' · qty ' + p.qty : '') + '</p>';
+  if (p.a && p.b) h += '<p class="muted">A (' + p.a.map((v) => v.toFixed(3)).join(', ') + ') → B (' + p.b.map((v) => v.toFixed(3)).join(', ') + ') m</p>';
+  if (p.notes) h += '<details><summary>v9 notes</summary><p class="muted">' + esc(p.notes) + '</p></details>';
+  h += '<p class="muted">v9-lightweight: plain box from the v9 centreline, square ends; joints, plates and bolts come in the detailed polish.</p>';
   return h;
 }
 export function fixingHtml(rec) {

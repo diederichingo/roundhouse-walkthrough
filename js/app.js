@@ -10,10 +10,11 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v8-local';
-import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v8-local';
+import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
+import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lightweight';
+import { buildV9Shell } from './v9shell.js?v=v9-lightweight';
 
-const APP_VERSION = 'v8-local';
+const APP_VERSION = 'v9-lightweight';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -133,7 +134,7 @@ const KITCHEN_M = {
 const canvas = document.getElementById('c');
 const loading = document.getElementById('loading');
 
-const TAN7 = Math.tan((7 * Math.PI) / 180);
+const TAN7 = Math.tan((5 * Math.PI) / 180); // v9: 5° roof (name kept)
 const DEG = Math.PI / 180;
 const mm = (v) => v * 0.001;
 /** Roof structure / roof-post raise (m). Cob walls, head plate, openings, plinth,
@@ -194,6 +195,7 @@ function applyV1yPlan(G) {
   ];
   applyRevN(G);
   applyV8Ring(G);
+  applyV9Ring(G);
 }
 function applyV8Ring(G) {
   // v8 S1–S3 (for-Els-v8, v8c geometry_b): segment 26 solid and 58 cm wider (78 | post | 40),
@@ -217,6 +219,15 @@ function applyV8Ring(G) {
     rough_w: 1210, rough_h: 1025, assumed_notes: 'v8 N1 (PDF p.5): two side-hung sashes opening inward, hinged on the right (west) as seen from outside; drawn closed', inward: true, sideHung: 'west'
   });
 }
+
+function applyV9Ring(G) {
+  // v9 wall frame: ring bays and vertices straight from master_geometry_B_rev2026-12-17v9.json
+  // (ring_bays, ring_vertices). Bay 26 wraps past 360° to the bay-1 jamb at 6.632°; that jamb is
+  // repeated at 366.632° so the lookups by theta find it.
+  G.segments = [{"kind": "big", "note": "segment 1 (v8 S2): window 130 cm, moved 58 cm east", "clear": 1280, "chord": 1390.0, "th0": 6.632261300063549, "th1": 22.612230698286936, "no": 1, "quadrant": 1}, {"kind": "small", "note": "segment 2 (v8 S3): window 75 clear / 72 frame (was 130)", "clear": 730, "chord": 840.0, "th0": 22.612230698286936, "th1": 32.24927756340837, "no": 2, "quadrant": 1}, {"kind": "cob", "note": "300 mm cob pier: curtain (bathroom door) and partition end here \u2014 to confirm (Els)", "clear": 300, "chord": 450.0, "th0": 32.24927756340837, "th1": 37.40763966670512, "no": 3, "quadrant": 1}, {"kind": "small", "note": "bathroom (WC / bidet)", "clear": 730, "chord": 836.5, "th0": 37.40763966670512, "th1": 47.00443783029831, "no": 4, "quadrant": 1}, {"kind": "small", "note": "bathroom (basin)", "clear": 730, "chord": 836.5, "th0": 47.00443783029831, "th1": 56.60123599389149, "no": 5, "quadrant": 1}, {"kind": "cob", "note": "shower / closet inside; utility building (technical room) outside; service entry (1/3)", "clear": 861.6664940191247, "chord": 974.1664940191247, "th0": 56.60123599389149, "th1": 67.78209390465926, "no": 6, "quadrant": 1}, {"kind": "cob", "note": "shower / closet inside; utility building (technical room) outside; service entry (2/3)", "clear": 861.6664940191247, "chord": 936.6664940191247, "th0": 67.78209390465926, "th1": 78.5312583976076, "no": 7, "quadrant": 1}, {"kind": "cob", "note": "shower / closet inside; utility building (technical room) outside; service entry (3/3)", "clear": 861.6664940191247, "chord": 999.1664940191247, "th0": 78.5312583976076, "th1": 90.0, "no": 8, "quadrant": 1}, {"kind": "backdoor", "note": "back door (E post as its south jamb)", "clear": 1280, "chord": 1455.0, "th0": 90.0, "th1": 106.73246829346387, "no": 9, "quadrant": 2}, {"kind": "cob", "note": "atelier cob next to the back door (rev l; window group shifted east)", "clear": 960.4420084709202, "chord": 1110.4420084709202, "th0": 106.73246829346387, "th1": 119.48349361578963, "no": 10, "quadrant": 2}, {"kind": "big", "note": "atelier", "clear": 1280, "chord": 1390.0000000000002, "th0": 119.48349361578963, "th1": 135.463463014013, "no": 11, "quadrant": 2}, {"kind": "big", "note": "atelier", "clear": 1280, "chord": 1350.0, "th0": 135.463463014013, "th1": 150.98070279118664, "no": 12, "quadrant": 2}, {"kind": "big", "note": "atelier / end of the kitchen run", "clear": 1280, "chord": 1390.0000000000002, "th0": 150.98070279118664, "th1": 166.96067218941002, "no": 13, "quadrant": 2}, {"kind": "cob", "note": "blind cob right of the N post, behind the kitchen wall", "clear": 960.4420084709202, "chord": 1135.4420084709202, "th0": 166.96067218941002, "th1": 180.0, "no": 14, "quadrant": 2}, {"kind": "kitchen", "note": "kitchen window above the gas hob, W of the N post", "clear": 910, "chord": 1085.0, "th0": 180.0, "th1": 192.45770872234144, "no": 15, "quadrant": 3}, {"kind": "cob", "note": "~300 mm cob piece", "clear": 383.23659933431384, "chord": 533.2365993343138, "th0": 192.45770872234144, "th1": 198.57104950968102, "no": 16, "quadrant": 3}, {"kind": "big", "note": "living, west view", "clear": 1280, "chord": 1390.0000000000002, "th0": 198.57104950968102, "th1": 214.5510189079044, "no": 17, "quadrant": 3}, {"kind": "big", "note": "living, west view", "clear": 1280, "chord": 1350.0, "th0": 214.5510189079044, "th1": 230.06825868507804, "no": 18, "quadrant": 3}, {"kind": "big", "note": "living, west view", "clear": 1280, "chord": 1390.0000000000002, "th0": 230.06825868507804, "th1": 246.0482280833014, "no": 19, "quadrant": 3}, {"kind": "gardendoor", "note": "garden doors (W post as their south jamb)", "clear": 1900, "chord": 2075.0, "th0": 246.0482280833014, "th1": 270.0, "no": 20, "quadrant": 3}, {"kind": "big", "note": "living, west view (row of 5)", "clear": 1280, "chord": 1414.9999999999998, "th0": 270.0, "th1": 286.269308165185, "no": 21, "quadrant": 4}, {"kind": "big", "note": "living, west view (row of 5)", "clear": 1280, "chord": 1350.0, "th0": 286.269308165185, "th1": 301.78654794235865, "no": 22, "quadrant": 4}, {"kind": "big", "note": "living, west view (row of 5)", "clear": 1280, "chord": 1350.0, "th0": 301.78654794235865, "th1": 317.3037877195323, "no": 23, "quadrant": 4}, {"kind": "big", "note": "living, west view (row of 5)", "clear": 1280, "chord": 1350.0, "th0": 317.3037877195323, "th1": 332.82102749670594, "no": 24, "quadrant": 4}, {"kind": "big", "note": "living, west view (row of 5)", "clear": 1280, "chord": 1390.0000000000002, "th0": 332.82102749670594, "th1": 348.8009968949293, "no": 25, "quadrant": 4}, {"kind": "cob", "note": "segment 26 (v8 S1): solid wall 58 cm wider toward the bedroom, 78 | post | 40 cm; S post off-centre (Els OK)", "clear": 1404.1933252036465, "chord": 1549.7992899127942, "th0": 348.8009968949293, "th1": 366.63226130006353, "no": 26, "quadrant": 4}];
+  G.vertices = [{"theta": 6.632261300063549, "member": "jamb", "w_cl": 150.0, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 22.612230698286936, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 16.124638781704185}, {"theta": 32.24927756340837, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 37.40763966670512, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 47.00443783029831, "member": "mullion", "w_cl": 63.0, "w_in": 50.0, "w_out": 76.0, "delta": 9.596798163593185}, {"theta": 56.60123599389149, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 67.78209390465926, "member": "cobstud", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 78.5312583976076, "member": "cobstud", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 90.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 106.73246829346387, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 119.48349361578963, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 135.463463014013, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.748604587698509}, {"theta": 150.98070279118664, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.748604587698509}, {"theta": 166.96067218941002, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 180.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 192.45770872234144, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 198.57104950968102, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 214.5510189079044, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.748604587698509}, {"theta": 230.06825868507804, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.748604587698509}, {"theta": 246.0482280833014, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 270.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 286.269308165185, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.893273971179308}, {"theta": 301.78654794235865, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.517239777173632}, {"theta": 317.3037877195323, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.517239777173632}, {"theta": 332.82102749670594, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.748604587698509}, {"theta": 348.8009968949293, "member": "jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 366.63226130006353, "member": "jamb", "w_cl": 150.0, "w_in": 150, "w_out": 150, "delta": 0.0}];
+}
+
 function applyRevN(G) {
   // Rev n inner wall: same arc, 11 poles, stops at the curtain (no longer at 2.453, 0.734).
   const iw = G.innerWall;
@@ -283,6 +294,7 @@ let houseGroup, clashGroup, labelGroup, measureGroup, siteCompass;
 let doors = [];
 let curtains = [];
 let posts = [];
+const V9_POSTS = [{"id": "P1-SW", "x": -5.0, "y": -5.0, "foot": 0.08, "kind": "corner"}, {"id": "P1-SE", "x": 5.0, "y": -5.0, "foot": 0.08, "kind": "corner"}, {"id": "P2-NW", "x": -5.0, "y": 5.0, "foot": 0.08, "kind": "corner"}, {"id": "P2-NE", "x": 5.0, "y": 5.0, "foot": 0.08, "kind": "corner"}, {"id": "P3-S", "x": 0.0, "y": -5.0, "foot": 0.43, "kind": "ring"}, {"id": "P4a-E", "x": 5.0, "y": -0.0, "foot": 0.43, "kind": "ring"}, {"id": "P5-N", "x": 0.0, "y": 5.0, "foot": 0.43, "kind": "ring"}, {"id": "P4-W", "x": -5.0, "y": 0.0, "foot": 0.43, "kind": "ring"}, {"id": "P6-C", "x": 0.0, "y": 0.0, "foot": 0.03, "kind": "central"}, {"id": "P7-SEX", "x": 7.25, "y": -5.0, "foot": 0.43, "kind": "ring"}, {"id": "P4b-EX", "x": 7.25, "y": 0.0, "foot": 0.43, "kind": "ring"}, {"id": "P8-NEX", "x": 7.25, "y": 5.0, "foot": 0.43, "kind": "ring"}];
 let V8DATA = null, v8frame = null, v8Removed = 0;
 let colliders = []; // {type:'circle'|'aabb'|'arc'|'post', ...}
 let mode = 'orbit';
@@ -338,11 +350,13 @@ let hoverDoor = null;
  * coverFFL / soffitFFL take drawing northing in metres.
  */
 function wz(yNorth) { return -yNorth; }
-function coverFFL(yNorth) { return 3.523923 + ROOF_RAISE + AFF_SHIFT + yNorth * TAN7; }
-function soffitFFL(yNorth) { return coverFFL(yNorth) - 0.200 - 0.240; }
-function beamTopFFL(yNorth) { return coverFFL(yNorth) - 0.200; }
-function tngSoffitFFL(yNorth) { return coverFFL(yNorth) - 0.200 - 0.020; }
-/** Top of a wall that closes to the T&G underside, 1 mm shy to avoid z-fighting (rev j: tight, no shadow gap). */
+// v9 levels (master_geometry_B_rev2026-12-17v9 levels): beam soffit 2 750 S / 3 187.4 centre / 3 624.9 N;
+// T&G underside = beam soffit + 280; beam top = soffit + 320. coverFFL is kept as "T&G underside + 220"
+// so the v8 wall-closing rules (cover − 20) land on the v9 T&G underside.
+function soffitFFL(yNorth) { return 2.750 + (yNorth + 5.0) * TAN7; }
+function tngSoffitFFL(yNorth) { return soffitFFL(yNorth) + 0.280; }
+function beamTopFFL(yNorth) { return soffitFFL(yNorth) + 0.320; }
+function coverFFL(yNorth) { return tngSoffitFFL(yNorth) + 0.220; }
 function ceilingCloseAFF(zWorld) { return tngSoffitFFL(-zWorld) - 0.001; }
 function polar(thetaDeg, r) {
   const t = thetaDeg * DEG;
@@ -677,6 +691,7 @@ const MEMBER_COLORS = {
   purlin: 0x2a9d8f,
   brace: 0xe76f27,
   joist: 0xd8c56a,
+  rafter: 0xd85a8a,
   stud: 0x5b86c7,
   plate: 0x9b6fb8,
   steel: 0xd0d5d8
@@ -699,7 +714,7 @@ function assignTimberMember(m) {
   const p = g && g.parameters;
   const y = m.position.y;
   if (p) {
-    if (Math.abs(m.rotation.x - 7 * DEG) < 0.03 && p.width === 0.200 && p.height === 0.240) {
+    if (Math.abs(m.rotation.x - 5 * DEG) < 0.03 && p.width === 0.200 && p.height === 0.240) {
       m.userData.member = 'beam'; return;
     }
     if (p.height === 0.200 && p.depth === 0.150 && p.width > 8) {
@@ -774,12 +789,13 @@ function meshShownInView(m) {
   const layer = m.userData.viewLayer;
   const member = m.userData.member;
   if (!layer || layer === 'overlay') return true;
+  if (layer === 'v9found') return true;
   if (layer === 'rainwater') return !roofOff && !structureOnly;
   if (layer === 'site') {
     // v1z21f: the ground compass is Orbit-only (it sat in the bedroom window in Walk).
     if (member === 'compass' && mode !== 'orbit') return false;
     if (!structureOnly) return true;
-    return member === 'ground' || member === 'compass';
+    return member === 'compass'; // v9-lightweight: ground hidden in structure view so the foundation shows
   }
   // CEO round 2 item 5: ring plates / packers inside the cob wall show in the structure view only
   if (layer === 'timberWall') return structureOnly;
@@ -1140,8 +1156,8 @@ function buildModel() {
   const SOLE_TOP = 0.550;
   const SILL = 0.580;
   const WIN_HEAD = 2.480;
-  const HEAD_SOF = 2.555;
-  const HEAD_TOP = 2.655;
+  const HEAD_SOF = 2.495; // v9: head plate lowered 60, underside 2 495
+  const HEAD_TOP = 2.595; // v9: head plate top 2 595
   const K_SILL = (G.kitchenSill || 1380) * 0.001; // frame stayed in space: 1 380–2 480
   const K_HEAD = (G.kitchenHead || 2480) * 0.001;
   const K_RAIL_TOP = (G.kitchenSillRail || 1365) * 0.001; // rail top 1 185, 85 mm above the 1 100 shelf
@@ -1944,26 +1960,26 @@ function buildModel() {
   const roofW = roofX1 - roofX0;
   const roofMidX = (roofX0 + roofX1) / 2;
   const beamPlan = roofY1 - roofY0;
-  const beamLen = beamPlan / Math.cos(7 * DEG) - 0.030; // v1y: square-cut ends kept inside the roof edge
+  const beamLen = beamPlan / Math.cos(5 * DEG) - 0.030; // v1y: square-cut ends kept inside the roof edge
   G.beamXs.forEach((xmm) => {
     const x = mm(xmm);
     const midZ = soffitFFL(0) + 0.120; // centre of 240 mm depth along vertical almost
     // Use a box in local space: length along local Z (we'll rotate around X)
     const g = new THREE.BoxGeometry(0.200, 0.240, beamLen);
     const m = new THREE.Mesh(g, materials.timber);
-    m.rotation.x = 7 * DEG; // overwritten below
+    m.rotation.x = 5 * DEG; // overwritten below
     // We want the beam to follow z_world (north) with height increasing north.
     // Rotate around X (east): positive Rx sends +Z toward -Y? R_x(θ): (x, y cos - z sin, y sin + z cos).
     // A point at local (0,0,6) (north in local if Z is north): world (0, -6sinθ, 6cosθ). That's Y down if θ>0. Wrong.
     // Use Rx(-7°): (0, 6sin7, 6cos7) — Y up as Z increases. But then plan length is 6cos7 not 6.
     // So length should be 12.090 along local Z, Rx(-7°), position at mid.
-    m.rotation.x = 7 * DEG;
+    m.rotation.x = 5 * DEG;
     // Centre of beam at x, y = beamTop mid, z=0.
     // Mid-plane of beam (between soffit and top) at y=0 is (soffit+top)/2 = soffit + 0.120 along vertical?
     // Thickness 0.240 is along local Y (up when unrotated). After Rx(-7), local +Y is almost world +Y tilted north.
     // Place so soffit at y=0 equals soffitFFL(0).
     // Centre is 0.120 along the normal (local Y). World Y of centre ≈ soffit(0) + 0.120*cos7.
-    m.position.set(x, soffitFFL(0) + 0.120 * Math.cos(7 * DEG), 0);
+    m.position.set(x, soffitFFL(0) + 0.120 * Math.cos(5 * DEG), 0);
     m.castShadow = true;
     m.receiveShadow = true;
     m.userData.viewLayer = 'timber';
@@ -1971,7 +1987,7 @@ function buildModel() {
     houseGroup.add(m);
     // scarf mark at mid post
     const scarf = addBox(houseGroup, 0.22, 0.05, 0.60, materials.door, x, beamTopFFL(0) + 0.01, 0);
-    scarf.rotation.x = 7 * DEG;
+    scarf.rotation.x = 5 * DEG;
     scarf.userData.viewLayer = 'timber';
     scarf.userData.member = 'beam';
   });
@@ -1992,16 +2008,16 @@ function buildModel() {
   // flush). The weather covering alone projects 50 mm past the south fascia so it
   // can drip into the gutter (ASSUMED, v1t). North eave stays flush (high side, no gutter).
   const SOUTH_COVER_OH = 0.050;
-  const slopeLen = (beamPlan + SOUTH_COVER_OH) / Math.cos(7 * DEG);
+  const slopeLen = (beamPlan + SOUTH_COVER_OH) / Math.cos(5 * DEG);
   const roofZc = SOUTH_COVER_OH / 2;
-  const roofYc = coverFFL(0) + 0.030 * Math.cos(7 * DEG) - roofZc * TAN7;
+  const roofYc = coverFFL(0) + 0.030 * Math.cos(5 * DEG) - roofZc * TAN7;
   const roofMats = [
     materials.roof, materials.roof,
     materials.roof, materials.roofUnder,
     materials.roof, materials.roof
   ];
   const roof = new THREE.Mesh(new THREE.BoxGeometry(roofW, 0.060, slopeLen), roofMats);
-  roof.rotation.x = 7 * DEG;
+  roof.rotation.x = 5 * DEG;
   roof.position.set(roofMidX, roofYc, roofZc);
   roof.castShadow = true;
   roof.receiveShadow = false;
@@ -2010,7 +2026,7 @@ function buildModel() {
   roofMesh = roof;
   // Dedicated timber underside, offset below the panel so it never self-shadows.
   const roofUnder = new THREE.Mesh(new THREE.PlaneGeometry(roofW, slopeLen), materials.roofUnder);
-  roofUnder.rotation.set(Math.PI / 2 + 7 * DEG, 0, 0);
+  roofUnder.rotation.set(Math.PI / 2 + 5 * DEG, 0, 0);
   roofUnder.position.set(roofMidX, coverFFL(-roofZc) - 0.035, roofZc);
   roofUnder.receiveShadow = false;
   roofUnder.castShadow = false;
@@ -2033,9 +2049,9 @@ function buildModel() {
     // Covering projects 50 mm past the flush fascia (SOUTH_COVER_OH).
     const zMidS = zFascia + SOUTH_COVER_OH;
     const yBotDrip = coverFFL(-zMidS);                         // underside at the drip
-    const yTopDrip = yBotDrip + 0.060 * Math.cos(7 * DEG);     // top of covering at the drip
-    const zBotDrip = zMidS - 0.030 * Math.sin(7 * DEG);
-    const zTopDrip = zMidS + 0.030 * Math.sin(7 * DEG);
+    const yTopDrip = yBotDrip + 0.060 * Math.cos(5 * DEG);     // top of covering at the drip
+    const zBotDrip = zMidS - 0.030 * Math.sin(5 * DEG);
+    const zTopDrip = zMidS + 0.030 * Math.sin(5 * DEG);
     const dripY = yBotDrip; // drip used for hanging: underside of the covering edge
     const BACK_CLEAR = 0.020; // 20 mm below the underside drip at the crown (range 10–25)
     const x0 = mm(G.roof.x0);         // −6.000
@@ -2645,7 +2661,7 @@ function buildModel() {
     const geo = new RoundedBoxGeometry(JOIST_W, JOIST_D, len, 2, JOIST_BEVEL);
     const m = new THREE.Mesh(geo, materials.timber);
     m.position.set(x, y, z);
-    m.rotation.x = 7 * DEG;
+    m.rotation.x = 5 * DEG;
     m.castShadow = false;
     m.receiveShadow = true;
     m.userData.ceilingJoist = true;
@@ -2808,7 +2824,7 @@ function buildModel() {
     const { x, z } = head;
     const ySof = tngSoffitFFL(-z);
     const open = COLLAR_OPEN, trim = COLLAR_TRIM, thk = COLLAR_THICK;
-    const y = ySof - (thk / 2) * Math.cos(7 * DEG);
+    const y = ySof - (thk / 2) * Math.cos(5 * DEG);
     const half = open / 2;
     const mid = half + trim / 2;
     const long = open + 2 * trim;
@@ -2820,13 +2836,13 @@ function buildModel() {
     ];
     pieces.forEach(([sx, sz, cx, cz]) => {
       const c = addBox(houseGroup, sx, thk, sz, materials.timber, cx, y, cz);
-      c.rotation.x = 7 * DEG;
+      c.rotation.x = 5 * DEG;
       c.castShadow = false;
       c.userData.braceCollar = true;
     });
     // Short lining through the T&G thickness, around the opening.
     const linH = TNG_T + 0.004;
-    const linY = ySof + (linH / 2) * Math.cos(7 * DEG);
+    const linY = ySof + (linH / 2) * Math.cos(5 * DEG);
     const lip = 0.012;
     [
       [open + 2 * lip, lip, x, z + half - lip / 2],
@@ -2835,7 +2851,7 @@ function buildModel() {
       [lip, open, x - half + lip / 2, z]
     ].forEach(([sx, sz, cx, cz]) => {
       const c = addBox(houseGroup, sx, linH, sz, materials.timber, cx, linY, cz);
-      c.rotation.x = 7 * DEG;
+      c.rotation.x = 5 * DEG;
       c.castShadow = false;
       c.userData.braceCollar = true;
     });
@@ -2883,9 +2899,9 @@ function buildModel() {
     if (b - a < 0.05) return;
     const midZ = (a + b) / 2;
     const planLen = b - a;
-    const slopeLen = planLen / Math.cos(7 * DEG);
+    const slopeLen = planLen / Math.cos(5 * DEG);
     const sof = tngSoffitFFL(-midZ) + TNG_T; // flush with purlin soffit
-    placeJoistMesh(x, sof + (JOIST_D / 2) * Math.cos(7 * DEG), midZ, slopeLen);
+    placeJoistMesh(x, sof + (JOIST_D / 2) * Math.cos(5 * DEG), midZ, slopeLen);
   }
 
   // House: 16 lines at 609 mm, purlin bays 1–6, plus short lookouts in eave caps 0 and 7.
@@ -2904,9 +2920,9 @@ function buildModel() {
     function slopedJoist(x, zA, zB) {
       const a = Math.min(zA, zB), b = Math.max(zA, zB);
       if (b - a < 0.05) return;
-      const midZ = (a + b) / 2, slopeLen = (b - a) / Math.cos(7 * DEG);
+      const midZ = (a + b) / 2, slopeLen = (b - a) / Math.cos(5 * DEG);
       const sof = tngSoffitFFL(-midZ) + TNG_T;
-      placeJoistMesh(x, sof + (JOIST_D / 2) * Math.cos(7 * DEG), midZ, slopeLen);
+      placeJoistMesh(x, sof + (JOIST_D / 2) * Math.cos(5 * DEG), midZ, slopeLen);
     }
     for (let x = 5.40; x < ux1 - 0.20; x += 0.60) {
       const zA = Math.max(zN, x < houseFaceX(zS) ? Math.sqrt(Math.max(0, rOut * rOut - x * x)) + 0.05 : zN);
@@ -6764,6 +6780,8 @@ function installV8Frame() {
   v8Removed = kill.length;
   v8frame = new V8Frame(V8DATA, houseGroup);
   houseGroup.add(v8frame.group);
+  // v9-lightweight: replace the v8 roof covering / ceiling / rainwater / east strip with the v9 shell
+  window.__v9shell = buildV9Shell(houseGroup, { posts: V9_POSTS });
   scene.add(v8frame.overlay);
   v8frame.onRebuild = () => applyViewModes();
   applyViewModes();
@@ -6932,7 +6950,7 @@ async function init() {
   const res = await fetch('data/geometry.json');
   G = await res.json();
   applyV1yPlan(G);
-  V8DATA = await (await fetch('data/timber_v8.json?v=v8-local')).json();
+  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lightweight')).json();
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87a0b8);
