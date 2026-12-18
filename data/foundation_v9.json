@@ -1,0 +1,1624 @@
+{
+  "version": "rev2026-12-17v9",
+  "sources": [
+    "B-19_v9_foundation_rev2026-12-17v9",
+    "B-14_inner_wall_footing_rev2026-12-17v9",
+    "B-13_utility_rev2026-12-17v9",
+    "v9_model.py / materials_v9 (18.748 m3 concrete, 592.4 kg rebar)"
+  ],
+  "totals": {
+    "concrete_m3": 18.748,
+    "rebar_kg": 592.4,
+    "blinding_m3": 0.749
+  },
+  "concrete": {
+    "F1_ring": {
+      "mark": "F1",
+      "name": "House ring foundation (30 \u00d7 110 cm single pour)",
+      "sheet": "B-19",
+      "m3": 9.986,
+      "r_cl_mm": 5000.0,
+      "w_mm": 300.0,
+      "z_bot_mm": -700,
+      "z_grade_mm": 0,
+      "z_top_mm": 400,
+      "blinding_mm": 50,
+      "doors": [
+        {
+          "kind": "backdoor",
+          "bay": 9,
+          "clear_mm": 1280,
+          "th0_deg": 90.0,
+          "th1_deg": 106.7904,
+          "note": "back door (E post as its south jamb)"
+        },
+        {
+          "kind": "gardendoor",
+          "bay": 20,
+          "clear_mm": 1900,
+          "th0_deg": 245.9897,
+          "th1_deg": 270.0,
+          "note": "garden doors (W post as their south jamb)"
+        }
+      ],
+      "note": "C25/30 single pour (700 trench + 400 plinth = 1,100 mm) on 50 mm lean blinding. Notched to grade (0 mm) at back door (bay 9, 1,280 mm) and garden door (bay 20, 1,900 mm)."
+    },
+    "F2_widenings": {
+      "mark": "F2",
+      "name": "4 Ring-post widenings (80 \u00d7 80 \u00d7 40 cm)",
+      "sheet": "B-19",
+      "m3": 0.64,
+      "xy_mm": 800.0,
+      "z_bot_mm": -700,
+      "z_top_mm": -300,
+      "blinding_mm": 50,
+      "positions_mm": [
+        {
+          "name": "S ring post",
+          "x": 0,
+          "y": -5000
+        },
+        {
+          "name": "E ring post",
+          "x": 5000,
+          "y": 0
+        },
+        {
+          "name": "N ring post",
+          "x": 0,
+          "y": 5000
+        },
+        {
+          "name": "W ring post",
+          "x": -5000,
+          "y": 0
+        }
+      ],
+      "note": "Monolithic with house ring at trench bottom (-700 to -300 mm) under the 4 ring posts, on 50 mm blinding."
+    },
+    "F3_pads": {
+      "mark": "F3",
+      "name": "4 Corner pads (60\u00d760\u00d760) + Centre pad (80\u00d780\u00d760)",
+      "sheet": "B-19 / B-05",
+      "m3": 1.248,
+      "corner": {
+        "xy_mm": 600,
+        "z_bot_mm": -550,
+        "z_top_mm": 50,
+        "gravel_mm": 150,
+        "positions_mm": [
+          {
+            "name": "SW corner pad",
+            "x": -5000,
+            "y": -5000
+          },
+          {
+            "name": "SE corner pad",
+            "x": 5000,
+            "y": -5000
+          },
+          {
+            "name": "NW corner pad",
+            "x": -5000,
+            "y": 5000
+          },
+          {
+            "name": "NE corner pad",
+            "x": 5000,
+            "y": 5000
+          }
+        ]
+      },
+      "centre": {
+        "xy_mm": 800,
+        "z_bot_mm": -600,
+        "z_top_mm": 0,
+        "gravel_mm": 150,
+        "positions_mm": [
+          {
+            "name": "Centre pad",
+            "x": 0,
+            "y": 0
+          }
+        ]
+      },
+      "note": "Kept from v8c. Corner pads 600\u00d7600\u00d7600 (-550..+50 mm, post base +30 \u2192 +80 mm) on 150 mm gravel; centre pad 800\u00d7800\u00d7600 (-600..0 mm, post base +30 \u2192 +30 mm) on 150 mm gravel."
+    },
+    "F4_inner_wall": {
+      "mark": "F4",
+      "name": "Inner cob wall footing (55\u00d740 strip + 35\u00d720 plinth)",
+      "sheet": "B-14 / B-19",
+      "m3": 1.901,
+      "strip_w_mm": 550,
+      "strip_z_bot_mm": -400,
+      "strip_z_top_mm": 0,
+      "strip_offset_living_mm": 75,
+      "plinth_w_mm": 350,
+      "plinth_z_bot_mm": 0,
+      "plinth_z_top_mm": 200,
+      "plinth_offset_living_mm": 75,
+      "plinth_cl_mm": [
+        [
+          1620.0,
+          440.0
+        ],
+        [
+          1543.1,
+          462.6
+        ],
+        [
+          1465.3,
+          481.5
+        ],
+        [
+          1386.7,
+          496.8
+        ],
+        [
+          1307.4,
+          508.4
+        ],
+        [
+          1227.7,
+          516.2
+        ],
+        [
+          1147.7,
+          520.3
+        ],
+        [
+          1067.6,
+          520.6
+        ],
+        [
+          987.5,
+          517.1
+        ],
+        [
+          907.7,
+          509.9
+        ],
+        [
+          828.4,
+          499.0
+        ],
+        [
+          749.6,
+          484.4
+        ],
+        [
+          671.6,
+          466.0
+        ],
+        [
+          594.6,
+          444.1
+        ],
+        [
+          518.7,
+          418.5
+        ],
+        [
+          444.0,
+          389.4
+        ],
+        [
+          370.8,
+          356.9
+        ],
+        [
+          299.3,
+          320.9
+        ],
+        [
+          229.4,
+          281.6
+        ],
+        [
+          161.6,
+          239.1
+        ],
+        [
+          95.7,
+          193.4
+        ],
+        [
+          32.1,
+          144.7
+        ],
+        [
+          -29.1,
+          93.1
+        ],
+        [
+          -87.9,
+          38.7
+        ],
+        [
+          -144.0,
+          -18.5
+        ],
+        [
+          -262.8,
+          -154.2
+        ],
+        [
+          -372.1,
+          -297.7
+        ],
+        [
+          -471.4,
+          -448.3
+        ],
+        [
+          -560.2,
+          -605.3
+        ],
+        [
+          -638.1,
+          -768.0
+        ],
+        [
+          -704.8,
+          -935.6
+        ],
+        [
+          -759.9,
+          -1107.3
+        ],
+        [
+          -803.1,
+          -1282.5
+        ],
+        [
+          -834.4,
+          -1460.1
+        ],
+        [
+          -853.5,
+          -1639.5
+        ],
+        [
+          -860.3,
+          -1819.7
+        ],
+        [
+          -854.9,
+          -2000.0
+        ],
+        [
+          -837.2,
+          -2179.5
+        ],
+        [
+          -807.3,
+          -2357.4
+        ],
+        [
+          -765.4,
+          -2532.8
+        ],
+        [
+          -711.7,
+          -2705.0
+        ],
+        [
+          -646.3,
+          -2873.2
+        ],
+        [
+          -569.7,
+          -3036.4
+        ],
+        [
+          -482.1,
+          -3194.1
+        ],
+        [
+          -384.0,
+          -3345.5
+        ],
+        [
+          -275.9,
+          -3489.8
+        ],
+        [
+          -158.1,
+          -3626.5
+        ],
+        [
+          -31.3,
+          -3754.8
+        ],
+        [
+          103.9,
+          -3874.2
+        ]
+      ],
+      "strip_cl_mm": [
+        [
+          1811.9,
+          383.6
+        ],
+        [
+          1620.0,
+          440.0
+        ],
+        [
+          1543.1,
+          462.6
+        ],
+        [
+          1465.3,
+          481.5
+        ],
+        [
+          1386.7,
+          496.8
+        ],
+        [
+          1307.4,
+          508.4
+        ],
+        [
+          1227.7,
+          516.2
+        ],
+        [
+          1147.7,
+          520.3
+        ],
+        [
+          1067.6,
+          520.6
+        ],
+        [
+          987.5,
+          517.1
+        ],
+        [
+          907.7,
+          509.9
+        ],
+        [
+          828.4,
+          499.0
+        ],
+        [
+          749.6,
+          484.4
+        ],
+        [
+          671.6,
+          466.0
+        ],
+        [
+          594.6,
+          444.1
+        ],
+        [
+          518.7,
+          418.5
+        ],
+        [
+          444.0,
+          389.4
+        ],
+        [
+          370.8,
+          356.9
+        ],
+        [
+          299.3,
+          320.9
+        ],
+        [
+          229.4,
+          281.6
+        ],
+        [
+          161.6,
+          239.1
+        ],
+        [
+          95.7,
+          193.4
+        ],
+        [
+          32.1,
+          144.7
+        ],
+        [
+          -29.1,
+          93.1
+        ],
+        [
+          -87.9,
+          38.7
+        ],
+        [
+          -144.0,
+          -18.5
+        ],
+        [
+          -262.8,
+          -154.2
+        ],
+        [
+          -372.1,
+          -297.7
+        ],
+        [
+          -471.4,
+          -448.3
+        ],
+        [
+          -560.2,
+          -605.3
+        ],
+        [
+          -638.1,
+          -768.0
+        ],
+        [
+          -704.8,
+          -935.6
+        ],
+        [
+          -759.9,
+          -1107.3
+        ],
+        [
+          -803.1,
+          -1282.5
+        ],
+        [
+          -834.4,
+          -1460.1
+        ],
+        [
+          -853.5,
+          -1639.5
+        ],
+        [
+          -860.3,
+          -1819.7
+        ],
+        [
+          -854.9,
+          -2000.0
+        ],
+        [
+          -837.2,
+          -2179.5
+        ],
+        [
+          -807.3,
+          -2357.4
+        ],
+        [
+          -765.4,
+          -2532.8
+        ],
+        [
+          -711.7,
+          -2705.0
+        ],
+        [
+          -646.3,
+          -2873.2
+        ],
+        [
+          -569.7,
+          -3036.4
+        ],
+        [
+          -482.1,
+          -3194.1
+        ],
+        [
+          -384.0,
+          -3345.5
+        ],
+        [
+          -275.9,
+          -3489.8
+        ],
+        [
+          -158.1,
+          -3626.5
+        ],
+        [
+          -31.3,
+          -3754.8
+        ],
+        [
+          103.9,
+          -3874.2
+        ],
+        [
+          253.8,
+          -4006.6
+        ]
+      ],
+      "note": "Curved non-structural cob inner wall footing, not tied to the ring. Strip 550\u00d7400 (-400..0 mm, 6.653 m, extends 200 mm past both ends); plinth 350\u00d7200 (0..+200 mm, 6.253 m)."
+    },
+    "F5_kitchen_rim": {
+      "mark": "F5",
+      "name": "Kitchen rim at N post (450 wide, +150 mm inward)",
+      "sheet": "B-19 (Patch 3)",
+      "m3": 0.096,
+      "th0_deg": 165.7131,
+      "th1_deg": 194.2869,
+      "r_out_mm": 4850,
+      "front_r_mm": 4700,
+      "z_bot_mm": 0,
+      "z_top_mm": 400,
+      "note": "Confirmed kept (Patch 3). 450 mm total width (projects 150 mm inward past the 300 mm ring inner face R 4,850 to R 4,700), 2,394 mm long, 0..+400 mm AFF."
+    },
+    "F6_east_pads": {
+      "mark": "F6",
+      "name": "East veranda: 3 pads (80\u00d780\u00d770) + 3 pedestals (40\u00d740\u00d740)",
+      "sheet": "B-19",
+      "m3": 1.536,
+      "pad_xy_mm": 800,
+      "pad_z_bot_mm": -700,
+      "pad_z_top_mm": 0,
+      "ped_xy_mm": 400,
+      "ped_z_bot_mm": 0,
+      "ped_z_top_mm": 400,
+      "blinding_mm": 50,
+      "positions_mm": [
+        {
+          "name": "SE-ext pad + pedestal",
+          "x": 7250,
+          "y": -5000
+        },
+        {
+          "name": "E-ext pad + pedestal",
+          "x": 7250,
+          "y": 0
+        },
+        {
+          "name": "NE-ext pad + pedestal",
+          "x": 7250,
+          "y": 5000
+        }
+      ],
+      "note": "East strip deleted in v9; replaced by 3 separate pads 800\u00d7800\u00d7700 (-700..0 mm) on 50 mm blinding + pedestals 400\u00d7400\u00d7400 (0..+400 mm, post foot +430 mm)."
+    },
+    "F7_shed_trench": {
+      "mark": "F7",
+      "name": "Shed trench-fill 30 \u00d7 110 cm (S, N, E legs)",
+      "sheet": "B-19",
+      "m3": 2.192,
+      "z_bot_mm": -700,
+      "z_grade_mm": 0,
+      "z_top_mm": 400,
+      "blinding_mm": 50,
+      "legs_mm": {
+        "S": [
+          4460.0,
+          7205.0,
+          -2725.0,
+          -2425.0
+        ],
+        "N": [
+          5145.1,
+          7205.0,
+          -375.0,
+          -75.0
+        ],
+        "E": [
+          7205.0,
+          7505.0,
+          -2725.0,
+          -75.0
+        ]
+      },
+      "door_notch_e_mm": {
+        "y0": -1180.0,
+        "y1": -300.0,
+        "w": 880
+      },
+      "note": "300\u00d71,100 mm single pour (-700..+400 mm, same as house ring) on 50 mm blinding under S, N, E shed walls; 880 mm door notch on E leg (y -1,180..-300 mm, notched to grade 0 mm); monolithic with E-ext pad/pedestal."
+    },
+    "F8_shed_slab": {
+      "mark": "F8",
+      "name": "Shed slab 100 mm on 120 mm gravel (11.50 m\u00b2)",
+      "sheet": "B-19 / B-13",
+      "m3": 1.15,
+      "z_bot_mm": -100,
+      "z_top_mm": 0,
+      "gravel_mm": 120,
+      "poly_mm": [
+        [
+          4517.7,
+          -2575.0
+        ],
+        [
+          4587.9,
+          -2447.7
+        ],
+        [
+          4653.6,
+          -2320.3
+        ],
+        [
+          4715.0,
+          -2193.0
+        ],
+        [
+          4772.1,
+          -2065.6
+        ],
+        [
+          4825.3,
+          -1938.3
+        ],
+        [
+          4874.5,
+          -1810.9
+        ],
+        [
+          4919.9,
+          -1683.6
+        ],
+        [
+          4961.7,
+          -1556.2
+        ],
+        [
+          4999.8,
+          -1428.9
+        ],
+        [
+          5034.5,
+          -1301.6
+        ],
+        [
+          5065.7,
+          -1174.2
+        ],
+        [
+          5093.5,
+          -1046.9
+        ],
+        [
+          5118.1,
+          -919.5
+        ],
+        [
+          5139.3,
+          -792.2
+        ],
+        [
+          5157.3,
+          -664.8
+        ],
+        [
+          5172.1,
+          -537.5
+        ],
+        [
+          5183.8,
+          -410.2
+        ],
+        [
+          5192.3,
+          -282.8
+        ],
+        [
+          5197.7,
+          -155.5
+        ],
+        [
+          5199.9,
+          -28.1
+        ],
+        [
+          5199.1,
+          99.2
+        ],
+        [
+          5195.1,
+          226.6
+        ],
+        [
+          5187.9,
+          353.9
+        ],
+        [
+          5177.7,
+          481.2
+        ],
+        [
+          5164.3,
+          608.6
+        ],
+        [
+          5147.7,
+          735.9
+        ],
+        [
+          5127.8,
+          863.3
+        ],
+        [
+          5104.8,
+          990.6
+        ],
+        [
+          5078.4,
+          1118.0
+        ],
+        [
+          5048.7,
+          1245.3
+        ],
+        [
+          5015.6,
+          1372.7
+        ],
+        [
+          4979.0,
+          1500.0
+        ],
+        [
+          7855.0,
+          1500.0
+        ],
+        [
+          7855.0,
+          -2575.0
+        ]
+      ],
+      "note": "100 mm concrete (-100..0 mm, level with clay floor) on 120 mm gravel (-220..-100 mm). West edge follows plinth outer curve R 5,200; extends 500 mm east of shed and 1,500 mm north of E post. No mesh."
+    }
+  },
+  "rebar": {
+    "R1": {
+      "mark": "R1",
+      "name": "House ring main longitudinal bars",
+      "spec": "2 \u00d816 top + 2 \u00d816 bottom",
+      "dia_mm": 16,
+      "m": 136.1,
+      "kg": 214.7,
+      "color": "#e63946",
+      "sheet": "B-19",
+      "provisional": false,
+      "r_in_mm": 4912,
+      "r_out_mm": 5088,
+      "z_bot_mm": -609,
+      "z_top_mm": 334,
+      "z_notch_top_mm": -66,
+      "lap_mm": 600,
+      "lap_angles_deg": [
+        [
+          25,
+          145,
+          265
+        ],
+        [
+          55,
+          175,
+          295
+        ],
+        [
+          40,
+          160,
+          280
+        ],
+        [
+          70,
+          190,
+          310
+        ]
+      ],
+      "note": "Cover 50 mm side/top, 75 mm bottom. Top pair steps down 400 mm to -66 mm through both door notches. Laps \u2265 600 mm (3 per line, staggered)."
+    },
+    "R2": {
+      "mark": "R2",
+      "name": "House ring mid-height side bars",
+      "spec": "4 \u00d810 (2 pairs, ~33 cm vertical spacing)",
+      "dia_mm": 10,
+      "m": 132.9,
+      "kg": 82.0,
+      "color": "#f4a261",
+      "sheet": "B-19",
+      "provisional": false,
+      "r_in_mm": 4909,
+      "r_out_mm": 5091,
+      "z_low_mm": -286,
+      "z_high_mm": 40,
+      "z_high_notch_mm": -120,
+      "note": "2 pairs of \u00d810 mid-height shrinkage/crack-control bars along inner & outer faces inside stirrups (~33 cm spacing); upper pair steps down at door notches."
+    },
+    "R3": {
+      "mark": "R3",
+      "name": "House ring closed stirrups",
+      "spec": "\u00d88 closed @ 250 c/c (@ 150 c/c over 1.20 m at 4 ring posts)",
+      "dia_mm": 8,
+      "count": 143,
+      "n_full": 130,
+      "n_notch": 13,
+      "m": 348.5,
+      "kg": 137.7,
+      "color": "#2a9d8f",
+      "sheet": "B-19",
+      "provisional": false,
+      "r_in_mm": 4900,
+      "r_out_mm": 5100,
+      "z_bot_mm": -625,
+      "z_top_mm": 350,
+      "z_top_notch_mm": -50,
+      "stirrups": [
+        {
+          "th_deg": 0.0,
+          "notch": false
+        },
+        {
+          "th_deg": 1.7189,
+          "notch": false
+        },
+        {
+          "th_deg": 3.4377,
+          "notch": false
+        },
+        {
+          "th_deg": 5.1566,
+          "notch": false
+        },
+        {
+          "th_deg": 6.8755,
+          "notch": false
+        },
+        {
+          "th_deg": 9.0658,
+          "notch": false
+        },
+        {
+          "th_deg": 11.7276,
+          "notch": false
+        },
+        {
+          "th_deg": 14.3894,
+          "notch": false
+        },
+        {
+          "th_deg": 17.0512,
+          "notch": false
+        },
+        {
+          "th_deg": 19.713,
+          "notch": false
+        },
+        {
+          "th_deg": 22.3748,
+          "notch": false
+        },
+        {
+          "th_deg": 25.0366,
+          "notch": false
+        },
+        {
+          "th_deg": 27.6984,
+          "notch": false
+        },
+        {
+          "th_deg": 30.3602,
+          "notch": false
+        },
+        {
+          "th_deg": 33.0219,
+          "notch": false
+        },
+        {
+          "th_deg": 35.6837,
+          "notch": false
+        },
+        {
+          "th_deg": 38.3455,
+          "notch": false
+        },
+        {
+          "th_deg": 41.0073,
+          "notch": false
+        },
+        {
+          "th_deg": 43.6691,
+          "notch": false
+        },
+        {
+          "th_deg": 46.3309,
+          "notch": false
+        },
+        {
+          "th_deg": 48.9927,
+          "notch": false
+        },
+        {
+          "th_deg": 51.6545,
+          "notch": false
+        },
+        {
+          "th_deg": 54.3163,
+          "notch": false
+        },
+        {
+          "th_deg": 56.9781,
+          "notch": false
+        },
+        {
+          "th_deg": 59.6398,
+          "notch": false
+        },
+        {
+          "th_deg": 62.3016,
+          "notch": false
+        },
+        {
+          "th_deg": 64.9634,
+          "notch": false
+        },
+        {
+          "th_deg": 67.6252,
+          "notch": false
+        },
+        {
+          "th_deg": 70.287,
+          "notch": false
+        },
+        {
+          "th_deg": 72.9488,
+          "notch": false
+        },
+        {
+          "th_deg": 75.6106,
+          "notch": false
+        },
+        {
+          "th_deg": 78.2724,
+          "notch": false
+        },
+        {
+          "th_deg": 80.9342,
+          "notch": false
+        },
+        {
+          "th_deg": 83.1245,
+          "notch": false
+        },
+        {
+          "th_deg": 84.8434,
+          "notch": false
+        },
+        {
+          "th_deg": 86.5623,
+          "notch": false
+        },
+        {
+          "th_deg": 88.2811,
+          "notch": false
+        },
+        {
+          "th_deg": 90.0,
+          "notch": false
+        },
+        {
+          "th_deg": 92.7984,
+          "notch": true
+        },
+        {
+          "th_deg": 95.5968,
+          "notch": true
+        },
+        {
+          "th_deg": 98.3952,
+          "notch": true
+        },
+        {
+          "th_deg": 101.1936,
+          "notch": true
+        },
+        {
+          "th_deg": 103.992,
+          "notch": true
+        },
+        {
+          "th_deg": 108.1545,
+          "notch": false
+        },
+        {
+          "th_deg": 110.8826,
+          "notch": false
+        },
+        {
+          "th_deg": 113.6107,
+          "notch": false
+        },
+        {
+          "th_deg": 116.3388,
+          "notch": false
+        },
+        {
+          "th_deg": 119.0669,
+          "notch": false
+        },
+        {
+          "th_deg": 121.795,
+          "notch": false
+        },
+        {
+          "th_deg": 124.5231,
+          "notch": false
+        },
+        {
+          "th_deg": 127.2512,
+          "notch": false
+        },
+        {
+          "th_deg": 129.9793,
+          "notch": false
+        },
+        {
+          "th_deg": 132.7075,
+          "notch": false
+        },
+        {
+          "th_deg": 135.4356,
+          "notch": false
+        },
+        {
+          "th_deg": 138.1637,
+          "notch": false
+        },
+        {
+          "th_deg": 140.8918,
+          "notch": false
+        },
+        {
+          "th_deg": 143.6199,
+          "notch": false
+        },
+        {
+          "th_deg": 146.348,
+          "notch": false
+        },
+        {
+          "th_deg": 149.0761,
+          "notch": false
+        },
+        {
+          "th_deg": 151.8042,
+          "notch": false
+        },
+        {
+          "th_deg": 154.5323,
+          "notch": false
+        },
+        {
+          "th_deg": 157.2605,
+          "notch": false
+        },
+        {
+          "th_deg": 159.9886,
+          "notch": false
+        },
+        {
+          "th_deg": 162.7167,
+          "notch": false
+        },
+        {
+          "th_deg": 165.4448,
+          "notch": false
+        },
+        {
+          "th_deg": 168.1729,
+          "notch": false
+        },
+        {
+          "th_deg": 170.901,
+          "notch": false
+        },
+        {
+          "th_deg": 173.1245,
+          "notch": false
+        },
+        {
+          "th_deg": 174.8434,
+          "notch": false
+        },
+        {
+          "th_deg": 176.5623,
+          "notch": false
+        },
+        {
+          "th_deg": 178.2811,
+          "notch": false
+        },
+        {
+          "th_deg": 180.0,
+          "notch": false
+        },
+        {
+          "th_deg": 181.7189,
+          "notch": false
+        },
+        {
+          "th_deg": 183.4377,
+          "notch": false
+        },
+        {
+          "th_deg": 185.1566,
+          "notch": false
+        },
+        {
+          "th_deg": 186.8755,
+          "notch": false
+        },
+        {
+          "th_deg": 189.0589,
+          "notch": false
+        },
+        {
+          "th_deg": 191.7068,
+          "notch": false
+        },
+        {
+          "th_deg": 194.3548,
+          "notch": false
+        },
+        {
+          "th_deg": 197.0027,
+          "notch": false
+        },
+        {
+          "th_deg": 199.6507,
+          "notch": false
+        },
+        {
+          "th_deg": 202.2986,
+          "notch": false
+        },
+        {
+          "th_deg": 204.9466,
+          "notch": false
+        },
+        {
+          "th_deg": 207.5945,
+          "notch": false
+        },
+        {
+          "th_deg": 210.2425,
+          "notch": false
+        },
+        {
+          "th_deg": 212.8904,
+          "notch": false
+        },
+        {
+          "th_deg": 215.5383,
+          "notch": false
+        },
+        {
+          "th_deg": 218.1863,
+          "notch": false
+        },
+        {
+          "th_deg": 220.8342,
+          "notch": false
+        },
+        {
+          "th_deg": 223.4822,
+          "notch": false
+        },
+        {
+          "th_deg": 226.1301,
+          "notch": false
+        },
+        {
+          "th_deg": 228.7781,
+          "notch": false
+        },
+        {
+          "th_deg": 231.426,
+          "notch": false
+        },
+        {
+          "th_deg": 234.074,
+          "notch": false
+        },
+        {
+          "th_deg": 236.7219,
+          "notch": false
+        },
+        {
+          "th_deg": 239.3698,
+          "notch": false
+        },
+        {
+          "th_deg": 242.0178,
+          "notch": false
+        },
+        {
+          "th_deg": 244.6657,
+          "notch": false
+        },
+        {
+          "th_deg": 248.6575,
+          "notch": true
+        },
+        {
+          "th_deg": 251.3253,
+          "notch": true
+        },
+        {
+          "th_deg": 253.9931,
+          "notch": true
+        },
+        {
+          "th_deg": 256.6609,
+          "notch": true
+        },
+        {
+          "th_deg": 259.3288,
+          "notch": true
+        },
+        {
+          "th_deg": 261.9966,
+          "notch": true
+        },
+        {
+          "th_deg": 264.6644,
+          "notch": true
+        },
+        {
+          "th_deg": 267.3322,
+          "notch": true
+        },
+        {
+          "th_deg": 270.0,
+          "notch": false
+        },
+        {
+          "th_deg": 271.7189,
+          "notch": false
+        },
+        {
+          "th_deg": 273.4377,
+          "notch": false
+        },
+        {
+          "th_deg": 275.1566,
+          "notch": false
+        },
+        {
+          "th_deg": 276.8755,
+          "notch": false
+        },
+        {
+          "th_deg": 279.0658,
+          "notch": false
+        },
+        {
+          "th_deg": 281.7276,
+          "notch": false
+        },
+        {
+          "th_deg": 284.3894,
+          "notch": false
+        },
+        {
+          "th_deg": 287.0512,
+          "notch": false
+        },
+        {
+          "th_deg": 289.713,
+          "notch": false
+        },
+        {
+          "th_deg": 292.3748,
+          "notch": false
+        },
+        {
+          "th_deg": 295.0366,
+          "notch": false
+        },
+        {
+          "th_deg": 297.6984,
+          "notch": false
+        },
+        {
+          "th_deg": 300.3602,
+          "notch": false
+        },
+        {
+          "th_deg": 303.0219,
+          "notch": false
+        },
+        {
+          "th_deg": 305.6837,
+          "notch": false
+        },
+        {
+          "th_deg": 308.3455,
+          "notch": false
+        },
+        {
+          "th_deg": 311.0073,
+          "notch": false
+        },
+        {
+          "th_deg": 313.6691,
+          "notch": false
+        },
+        {
+          "th_deg": 316.3309,
+          "notch": false
+        },
+        {
+          "th_deg": 318.9927,
+          "notch": false
+        },
+        {
+          "th_deg": 321.6545,
+          "notch": false
+        },
+        {
+          "th_deg": 324.3163,
+          "notch": false
+        },
+        {
+          "th_deg": 326.9781,
+          "notch": false
+        },
+        {
+          "th_deg": 329.6398,
+          "notch": false
+        },
+        {
+          "th_deg": 332.3016,
+          "notch": false
+        },
+        {
+          "th_deg": 334.9634,
+          "notch": false
+        },
+        {
+          "th_deg": 337.6252,
+          "notch": false
+        },
+        {
+          "th_deg": 340.287,
+          "notch": false
+        },
+        {
+          "th_deg": 342.9488,
+          "notch": false
+        },
+        {
+          "th_deg": 345.6106,
+          "notch": false
+        },
+        {
+          "th_deg": 348.2724,
+          "notch": false
+        },
+        {
+          "th_deg": 350.9342,
+          "notch": false
+        },
+        {
+          "th_deg": 353.1245,
+          "notch": false
+        },
+        {
+          "th_deg": 354.8434,
+          "notch": false
+        },
+        {
+          "th_deg": 356.5623,
+          "notch": false
+        },
+        {
+          "th_deg": 358.2811,
+          "notch": false
+        }
+      ],
+      "note": "143 pcs total: 130 full (200\u00d7975 mm, cut 2.51 m) + 13 at door notches (200\u00d7575 mm, cut 1.71 m). Dense @ 150 mm over 1.20 m at S, E, N, W ring posts."
+    },
+    "R4": {
+      "mark": "R4",
+      "name": "Ring-post widening bottom mats",
+      "spec": "4 \u00d7 (5+5 \u00d812 \u00d7 0.70 m) = 40 bars",
+      "dia_mm": 12,
+      "count": 40,
+      "m": 28.0,
+      "kg": 24.9,
+      "color": "#e9c46a",
+      "sheet": "B-19",
+      "provisional": false,
+      "len_mm": 700,
+      "n_per_dir": 5,
+      "z_bot_mm": -625,
+      "note": "5 + 5 \u00d812 \u00d7 700 mm bottom mat at trench bottom (75 mm bottom cover) in each of the 4 ring-post widenings (S, E, N, W)."
+    },
+    "R5": {
+      "mark": "R5",
+      "name": "East veranda pad bottom mats",
+      "spec": "3 \u00d7 (5+5 \u00d812 \u00d7 0.70 m) = 30 bars",
+      "dia_mm": 12,
+      "count": 30,
+      "m": 21.0,
+      "kg": 18.6,
+      "color": "#457b9d",
+      "sheet": "B-19",
+      "provisional": false,
+      "len_mm": 700,
+      "n_per_dir": 5,
+      "z_bot_mm": -625,
+      "note": "5 + 5 \u00d812 \u00d7 700 mm bottom mat in each of the 3 east veranda pads (SE-ext, E-ext, NE-ext), 75 mm bottom cover over blinding."
+    },
+    "R6": {
+      "mark": "R6",
+      "name": "Inner cob wall footing longitudinal bars",
+      "spec": "4 \u00d812 in strip (150 mm hooks) + 2 \u00d812 in plinth",
+      "dia_mm": 12,
+      "m": 42.1,
+      "kg": 37.4,
+      "color": "#9b5de5",
+      "sheet": "B-14 / B-19",
+      "provisional": false,
+      "strip_cage_w_mm": 450,
+      "strip_z_bot_mm": -344,
+      "strip_z_top_mm": -56,
+      "plinth_cage_w_mm": 250,
+      "plinth_z_top_mm": 144,
+      "hook_mm": 150,
+      "note": "4 \u00d812 longitudinal bars in the 550\u00d7400 strip (hooked 150 mm at both ends, 50 mm cover) + 2 \u00d812 in the 350\u00d7200 plinth."
+    },
+    "R7": {
+      "mark": "R7",
+      "name": "Inner cob wall footing stirrups & plinth links",
+      "spec": "\u00d88 @ 250 c/c (27 strip stirrups + 26 plinth links)",
+      "dia_mm": 8,
+      "count": 53,
+      "m": 75.7,
+      "kg": 29.9,
+      "color": "#00bbf9",
+      "sheet": "B-14 / B-19",
+      "provisional": false,
+      "n_strip": 27,
+      "n_plinth": 26,
+      "spacing_mm": 250,
+      "note": "27 closed \u00d88 stirrups (450\u00d7300 mm, cut 1.93 m) @ 250 mm c/c in the strip + 26 \u00d88 plinth links (250\u00d7150 mm, cut 0.91 m) @ 250 mm c/c."
+    },
+    "R8": {
+      "mark": "R8",
+      "name": "4 Corner pads + Centre pad reinforcement mats",
+      "spec": "4\u00d7(4+4 \u00d812\u00d70.50 top+bot) + (5+5 \u00d812\u00d70.70 top+bot) = 84 bars",
+      "dia_mm": 12,
+      "count": 84,
+      "m": 46.0,
+      "kg": 40.8,
+      "color": "#f15bb5",
+      "sheet": "B-19 / v8c",
+      "provisional": false,
+      "corner_n_per_dir": 4,
+      "corner_len_mm": 500,
+      "centre_n_per_dir": 5,
+      "centre_len_mm": 700,
+      "note": "Kept from v8c. Each corner pad: 16 \u00d7 \u00d812 \u00d7 500 mm (4+4 bottom & 4+4 top, 50 mm cover). Centre pad: 20 \u00d7 \u00d812 \u00d7 700 mm (5+5 bottom & 5+5 top)."
+    },
+    "R9": {
+      "mark": "R9",
+      "name": "Shed slab radial dowels",
+      "spec": "12 \u00d7 \u00d812 \u00d7 600 mm @ 383 mm c/c along R 5,200 curve",
+      "dia_mm": 12,
+      "count": 12,
+      "m": 7.2,
+      "kg": 6.4,
+      "color": "#00f5d4",
+      "sheet": "B-13 / B-19",
+      "provisional": false,
+      "dowels": [
+        {
+          "ang_rad": -0.48428,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": -0.41672,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": -0.34917,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": -0.28161,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": -0.21405,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": -0.1465,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": -0.07894,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": -0.01138,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": 0.05617,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": 0.12373,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": 0.19129,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        },
+        {
+          "ang_rad": 0.25884,
+          "r0_mm": 4900.0,
+          "r1_mm": 5500.0,
+          "z_mm": -50.0
+        }
+      ],
+      "note": "12 radial \u00d812 \u00d7 600 mm dowels at z = -50 mm along the 4,216 mm plinth-outer arc (300 mm into ring foundation + 300 mm into shed slab)."
+    },
+    "S1_prov": {
+      "mark": "S1\u2013S3 (prov)",
+      "name": "PROVISIONAL shed trench-fill cage (to confirm \u2014 engineer)",
+      "spec": "2+2 \u00d816 + 4 \u00d810 + \u00d88 stirrups @ 250 c/c (provisional)",
+      "dia_mm": 16,
+      "kg": 120.5,
+      "color": "#ffb703",
+      "sheet": "B-19 note / materials_v9",
+      "provisional": true,
+      "note": "PROVISIONAL (not in 592.4 kg base total; to confirm with engineer). Matches house ring cage 2+2 \u00d816, 4 \u00d810, \u00d88 @ 250 c/c in S, N, E shed legs with top step-down at 880 mm E door notch."
+    },
+    "E1_prov": {
+      "mark": "E1\u2013E2 (prov)",
+      "name": "PROVISIONAL east pedestal starters & ties (to confirm \u2014 Connections)",
+      "spec": "3 \u00d7 (4 \u00d812 \u00d7 0.80 m starters + 2 \u00d88 ties) (provisional)",
+      "dia_mm": 12,
+      "kg": 11.9,
+      "color": "#fb8500",
+      "sheet": "B-19 note / materials_v9",
+      "provisional": true,
+      "note": "PROVISIONAL (not in 592.4 kg base total; to confirm with Connections/engineer). 4 vertical \u00d812 \u00d7 800 mm starters + 2 closed \u00d88 ties in each of the 3 east veranda pedestals."
+    }
+  }
+}

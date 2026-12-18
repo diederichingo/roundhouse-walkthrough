@@ -240,34 +240,7 @@ export function buildV9Shell(houseGroup, ctx) {
     g.add(m);
   }
 
-  // ---- foundation (structure view + orbit see it only where above grade)
-  // East veranda: 3 separate pads 80 × 80 × 70 + pedestals 40 × 40 × 40 at x 7.250, y −5 / 0 / +5 (master east_pads).
-  // Pad top level: ASSUMED at grade (0). Pedestal 400 high on the pad → top 400; post foot 430 = 30 stand-off.
-  const F = new THREE.Group(); F.name = 'v9foundation';
-  for (const y of [-5.0, 0.0, 5.0]) {
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.70, 0.80), M.concrete);
-    pad.position.set(7.25, -0.35 + 0.012, -y); // lifted 12 mm so the 80x80 pad outline reads at grade (ASSUMED display offset)
-    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.40, 0.40), M.concrete);
-    ped.position.set(7.25, 0.20, -y);
-    F.add(pad, ped);
-  }
-  // 4 ring-post widenings 80 × 80 × 40 at the trench bottom (−70 to −30): below grade, drawn for the structure view
-  for (const [x, y] of [[0, -5], [5, 0], [0, 5], [-5, 0]]) {
-    const w = new THREE.Mesh(new THREE.BoxGeometry(0.80, 0.40, 0.80), M.concrete);
-    w.position.set(x, -0.50, -y);
-    F.add(w);
-  }
-  // shed trench-fill 30 × 110 (S, N, E legs), master shed_footing.legs [x0, x1, y0, y1] mm; below grade
-  const legs = { S: [4460.03, 7205.0, -2725.0, -2425.0], N: [5145.08, 7205.0, -375.0, -75.0], E: [7205.0, 7505.0, -2725.0, -75.0] };
-  for (const k of Object.keys(legs)) {
-    const [x0, x1, y0, y1] = legs[k].map((v) => v / 1000);
-    const t = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 1.10, y1 - y0), M.concrete);
-    t.position.set((x0 + x1) / 2, 0.40 - 0.55, -(y0 + y1) / 2); // top at the 400 plinth level? trench-fill is below grade: top at grade
-    t.position.y = -0.55;
-    F.add(t);
-  }
-  F.traverse((m) => { if (m.isMesh) { m.userData.viewLayer = 'v9found'; m.userData.v9 = true; m.receiveShadow = true; m.castShadow = false; } });
-  g.add(F);
+  // ---- foundation: moved to js/v9foundation.js (detailed v9 foundation + rebar, B-19 / B-14)
 
   // ---- post bases: lifted HDG bases, 30 mm stand-off (posts start at 80 / 430 / 30 AFF)
   if (ctx && ctx.posts) {

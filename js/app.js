@@ -12,7 +12,8 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
 import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw6';
-import { buildV9Shell } from './v9shell.js?v=v9-lw6';
+import { buildV9Shell } from './v9shell.js?v=v9-lw7';
+import { buildV9Foundation } from './v9foundation.js?v=v9-lw7';
 
 const APP_VERSION = 'v9-lw6';
 
@@ -304,6 +305,9 @@ let measureOn = false;
 let measurePts = [];
 let roofOff = false;
 let structureOnly = false;
+let foundationMode = false;
+let foundationOnly = false;
+let v9found = null;
 let keys = Object.create(null);
 const WALK_START = { x: -2.20, z: -0.35, yaw: 0.55, pitch: -0.08 };
 const START_CAM = { x: 15.4, y: 7.6, z: 16.6, tx: 3.6, ty: 1.35, tz: 0.8 };
@@ -786,10 +790,18 @@ function finalizeViewLayers() {
 }
 
 function meshShownInView(m) {
+  if (m.userData && m.userData._replacedByV9Found) return false;
   const layer = m.userData.viewLayer;
   const member = m.userData.member;
   if (!layer || layer === 'overlay') return true;
   if (layer === 'v9found') return true;
+  if (layer === 'v9rebar') return foundationMode;
+  if (foundationMode) {
+    if (layer === 'site') return member === 'compass' && mode === 'orbit';
+    if (foundationOnly) return false;
+    if (layer === 'timber' || layer === 'steel') return true;
+    return false;
+  }
   if (layer === 'rainwater') return !roofOff && !structureOnly;
   if (layer === 'site') {
     // v1z21f: the ground compass is Orbit-only (it sat in the bedroom window in Walk).
@@ -811,9 +823,14 @@ function meshShownInView(m) {
 
 function applyViewModes() {
   const mats = getMemberMats();
-  if (v8frame) { v8frame.structureView = structureOnly; v8frame.roofOff = roofOff; }
+  if (v8frame) {
+    v8frame.structureView = structureOnly || foundationMode;
+    v8frame.roofOff = roofOff;
+    if (v8frame.group) v8frame.group.visible = !(foundationMode && foundationOnly);
+  }
   houseGroup.traverse((m) => {
     if (!m.isMesh) return;
+    if (m.userData.viewLayer === 'v9found' || m.userData.viewLayer === 'v9rebar') return;
     const show = meshShownInView(m);
     m.visible = show;
     const layer = m.userData.viewLayer;
@@ -832,8 +849,14 @@ function applyViewModes() {
   document.body.classList.toggle('roof-off', roofOff);
   const btnRoof = document.getElementById('btnRoofOff');
   const btnStruct = document.getElementById('btnStructure');
+  const btnFound = document.getElementById('btnFoundation');
   if (btnRoof) btnRoof.setAttribute('aria-pressed', String(roofOff));
   if (btnStruct) btnStruct.setAttribute('aria-pressed', String(structureOnly));
+  if (btnFound) btnFound.setAttribute('aria-pressed', String(foundationMode));
+  if (v9found) {
+    v9found.setAboveGradeVisible(structureOnly || foundationMode);
+    v9found.applyState();
+  }
 }
 
 // v8-local perf (Tom's SM-A165F): the o2e walls/plinth/skins are thousands of 50 mm station
@@ -6892,6 +6915,12 @@ function installV8Frame() {
   houseGroup.add(v8frame.group);
   // v9-lightweight: replace the v8 roof covering / ceiling / rainwater / east strip with the v9 shell
   window.__v9shell = buildV9Shell(houseGroup, { posts: V9_POSTS });
+  buildV9Foundation(houseGroup, 'data/foundation_v9.json?v=v9-lw7').then((f) => {
+    v9found = f;
+    window.__v9found = f;
+    applyViewModes();
+    buildFoundationPanel();
+  }).catch((err) => console.warn('v9foundation load failed:', err));
   scene.add(v8frame.overlay);
   v8frame.onRebuild = () => applyViewModes();
   applyViewModes();
@@ -6925,6 +6954,14 @@ function pickFrame(e) {
       return true;
     }
     return false;
+  }
+  if (v9found && (foundationMode || structureOnly)) {
+    const fhit = v9found.pick(raycaster);
+    if (fhit) {
+      if (v8frame && v8frame.selected) v8frame.clearSelection();
+      showFoundSheet(fhit);
+      return true;
+    }
   }
   const hit = v8frame.pick(raycaster);
   if (!hit || v8Occluded(hit)) {
@@ -6973,6 +7010,7 @@ function showPieceSheet(rec, point, inExploded = false) {
   _sheetRec = rec;
   el.querySelector('.ps-body').innerHTML = rec.f ? fixingHtml(rec) : pieceHtml(rec, fitRowsFor(rec.p.id));
   el.querySelector('[data-a="hide"]').hidden = !rec.p || inExploded;
+  el.querySelector('[data-a="explode"]').hidden = false;
   el.querySelector('[data-a="explode"]').textContent = v8frame.exploded ? 'Back to model' : 'Exploded joint';
   el.hidden = false;
   el.scrollTop = 0;
@@ -7008,6 +7046,136 @@ function closeExploded() {
   if (_preExplodeCam) { camera.position.copy(_preExplodeCam.p); orbit.target.copy(_preExplodeCam.t); orbit.update(); }
   const el = document.getElementById('pieceSheet');
   if (el) el.querySelector('[data-a="explode"]').textContent = 'Exploded joint';
+}
+
+function showFoundSheet(fhit) {
+  let el = document.getElementById('pieceSheet');
+  if (!el) {
+    showPieceSheet({ p: { id: 'F', name: '' } }, fhit.point, true);
+    el = document.getElementById('pieceSheet');
+  }
+  el.querySelector('.ps-body').innerHTML = v9found.formatInfoHtml(fhit);
+  const bHide = el.querySelector('[data-a="hide"]');
+  const bExp = el.querySelector('[data-a="explode"]');
+  if (bHide) bHide.hidden = true;
+  if (bExp) bExp.hidden = true;
+  el.hidden = false;
+  el.scrollTop = 0;
+  document.body.classList.add('sheet-open');
+}
+
+function setFoundationMode(v, opts = {}) {
+  foundationMode = !!v;
+  if (foundationMode) {
+    if (mode !== 'orbit') setMode('orbit');
+    if (opts.foundationOnly !== undefined) foundationOnly = !!opts.foundationOnly;
+    if (v9found) {
+      v9found.setMode(opts.concreteMode || 'xray');
+      v9found.setShowRebar(true);
+      if (opts.showLabels !== undefined) v9found.setShowLabels(!!opts.showLabels);
+      else v9found.setShowLabels(true);
+      if (opts.showBlinding !== undefined) v9found.setShowBlinding(!!opts.showBlinding);
+      if (opts.showProv !== undefined) v9found.setShowProv(!!opts.showProv);
+    }
+  } else {
+    foundationOnly = false;
+    if (v9found) {
+      v9found.setMode('solid');
+      v9found.setShowRebar(false);
+      v9found.setShowLabels(false);
+      v9found.setShowBlinding(false);
+      v9found.highlight(null);
+    }
+  }
+  const fp = document.getElementById('foundPanel');
+  if (fp) fp.hidden = !foundationMode;
+  applyViewModes();
+}
+
+function buildFoundationPanel() {
+  const tools = document.querySelector('header .tools');
+  if (!tools || document.getElementById('btnFoundation')) return;
+  const b = document.createElement('button');
+  b.className = 'tool'; b.id = 'btnFoundation'; b.type = 'button';
+  b.setAttribute('aria-pressed', 'false'); b.textContent = 'Foundation';
+  const after = document.getElementById('btnFrame') || document.getElementById('btnStructure');
+  after.insertAdjacentElement('afterend', b);
+
+  const p = document.createElement('div');
+  p.id = 'foundPanel'; p.hidden = true;
+  const rb = v9found.data.rebar;
+  const legendRows = Object.entries(rb).map(([k, r]) =>
+    '<button type="button" class="fnd-leg" data-rk="' + k + '">'
+    + '<i style="background:' + r.color + '"></i>'
+    + '<span class="fnd-lm">' + r.mark + '</span>'
+    + '<span class="fnd-ls">' + r.spec + ' (' + r.kg + ' kg)</span>'
+    + '</button>'
+  ).join('');
+
+  p.innerHTML = '<div class="fp-title">Foundation &amp; Rebar · v9 (B-19 / B-14)</div>'
+    + '<div class="fnd-sub">18.748 m³ C25/30 concrete · 592.4 kg base rebar (R1–R9)</div>'
+    + '<div class="fnd-row"><span>Concrete:</span>'
+    + '<button type="button" data-cm="xray" class="on">See-through</button>'
+    + '<button type="button" data-cm="wire">Wireframe</button>'
+    + '<button type="button" data-cm="solid">Solid</button></div>'
+    + '<div class="fnd-checks">'
+    + '<label><input type="checkbox" id="fndLabels" checked> 3D rebar labels</label>'
+    + '<label><input type="checkbox" id="fndOnly"> Foundation only (hide house)</label>'
+    + '<label><input type="checkbox" id="fndBlind"> 50 mm blinding &amp; gravel beds</label>'
+    + '<label><input type="checkbox" id="fndProv"> Provisional bars (S1–S3, E1–E2 — to confirm)</label>'
+    + '</div>'
+    + '<div class="fnd-row fnd-cams"><span>Views:</span>'
+    + '<button type="button" data-cam="below">From below</button>'
+    + '<button type="button" data-cam="section">Ring section</button>'
+    + '<button type="button" data-cam="shed">East &amp; Shed</button>'
+    + '<button type="button" data-cam="inner">Inner wall</button>'
+    + '<button type="button" data-cam="top">Plan</button></div>'
+    + '<div class="fnd-leg-title">Rebar schedule (click to highlight)</div>'
+    + '<div class="fnd-leg-list">' + legendRows + '</div>'
+    + '<div class="fp-note">Tap any rebar group or concrete footing for its exact diameter, spacing, cover, mass &amp; drawing sheet.</div>';
+  document.getElementById('ui').appendChild(p);
+  ['pointerdown', 'pointerup', 'wheel', 'touchstart'].forEach((t) => p.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true }));
+
+  b.addEventListener('click', () => {
+    setFoundationMode(!foundationMode);
+  });
+
+  p.querySelectorAll('[data-cm]').forEach((btn) => btn.addEventListener('click', () => {
+    p.querySelectorAll('[data-cm]').forEach((x) => x.classList.remove('on'));
+    btn.classList.add('on');
+    v9found.setMode(btn.dataset.cm);
+  }));
+  p.querySelector('#fndLabels').addEventListener('change', (e) => v9found.setShowLabels(e.target.checked));
+  p.querySelector('#fndOnly').addEventListener('change', (e) => { foundationOnly = e.target.checked; applyViewModes(); });
+  p.querySelector('#fndBlind').addEventListener('change', (e) => v9found.setShowBlinding(e.target.checked));
+  p.querySelector('#fndProv').addEventListener('change', (e) => v9found.setShowProv(e.target.checked));
+
+  const cams = {
+    below:   [[6.5, -5.2, 8.5],  [1.0, -0.3, 0.0]],
+    section: [[-5.6, 0.35, 5.4], [-4.1, -0.25, 2.3]],
+    shed:    [[10.6, 2.4, 3.8],  [6.3, -0.2, 1.0]],
+    inner:   [[-3.6, 2.6, 3.6],  [-0.2, -0.1, 1.5]],
+    top:     [[1.0, 14.5, 0.01], [1.0, -0.2, 0.0]],
+  };
+  p.querySelectorAll('[data-cam]').forEach((btn) => btn.addEventListener('click', () => {
+    const c = cams[btn.dataset.cam];
+    if (!c) return;
+    if (mode !== 'orbit') setMode('orbit', { keepCamera: true });
+    camera.position.set(c[0][0], c[0][1], c[0][2]);
+    orbit.target.set(c[1][0], c[1][1], c[1][2]);
+    orbit.update();
+  }));
+
+  p.querySelectorAll('.fnd-leg').forEach((btn) => btn.addEventListener('click', () => {
+    const rk = btn.dataset.rk;
+    if (rb[rk] && rb[rk].provisional) {
+      const cb = p.querySelector('#fndProv');
+      if (cb && !cb.checked) { cb.checked = true; v9found.setShowProv(true); }
+    }
+    const active = v9found.highlight(rk);
+    p.querySelectorAll('.fnd-leg').forEach((x) => x.classList.toggle('on', x.dataset.rk === active));
+    if (active) showFoundSheet({ kind: 'rebar', key: rk, meta: rb[rk], point: new THREE.Vector3() });
+  }));
 }
 
 function buildFramePanel() {
@@ -7119,7 +7287,7 @@ async function init() {
   orbit.enableDamping = true;
   orbit.dampingFactor = ORBIT_DAMPING;
   orbit.rotateSpeed = ORBIT_ROTATE_SPEED;
-  orbit.maxPolarAngle = Math.PI * 0.85; // allow looking up at the ceiling and brace collars
+  orbit.maxPolarAngle = Math.PI * 0.98; // allow looking directly from below at foundations and rebar
   orbit.minDistance = 2;
   orbit.maxDistance = 36;
   orbit.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -7802,7 +7970,8 @@ window.__roundhouse = {
   },
   setRoofOff,
   setStructureOnly,
-  getViewModes: () => ({ roofOff, structureOnly }),
+  setFoundationMode,
+  getViewModes: () => ({ roofOff, structureOnly, foundationMode, foundationOnly }),
   setOrbit(x,y,z, tx=2, ty=1.6, tz=0, minD) {
     if (mode !== 'orbit') setMode('orbit', { keepCamera: true });
     fly = null;
