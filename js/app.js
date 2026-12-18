@@ -11,7 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
-import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw6';
+import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw8';
 import { buildV9Shell } from './v9shell.js?v=v9-lw7';
 import { buildV9Foundation } from './v9foundation.js?v=v9-lw7';
 
@@ -7192,7 +7192,7 @@ function buildFramePanel() {
     + '<label class="fp-step">Build step <input type="range" id="frameStep" min="0" max="' + FRAME_CATS.length + '" step="1" value="' + FRAME_CATS.length + '"><span id="frameStepVal"></span></label>'
     + FRAME_CATS.map((c) => '<label class="fp-cat"><input type="checkbox" data-cat="' + c.key + '" checked> ' + c.step + '. ' + c.label + '</label>').join('')
     + '<div class="fp-row"><button type="button" id="frameShowAll">Show all</button><span id="frameHiddenN"></span></div>'
-    + '<div class="fp-note">Tap a piece for its Timber v29 number and cuts. Tap a bolt, plate or peg (or “Exploded joint”) to see how the joint goes together.</div>';
+    + '<div class="fp-note">Tap a piece for its v9 code, section, timber and cut length. Joints, plates and bolts are not modelled in this view.</div>';
   document.getElementById('ui').appendChild(p);
   ['pointerdown', 'pointerup', 'wheel', 'touchstart'].forEach((t) => p.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true }));
   b.addEventListener('click', () => {

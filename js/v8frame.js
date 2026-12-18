@@ -596,7 +596,7 @@ export function pieceHtml(rec, fit) {
   h += '<p class="muted">Status ' + esc(p.status) + (p.qty && p.qty > 1 ? ' · qty ' + p.qty : '') + '</p>';
   if (p.a && p.b) h += '<p class="muted">A (' + p.a.map((v) => v.toFixed(3)).join(', ') + ') → B (' + p.b.map((v) => v.toFixed(3)).join(', ') + ') m</p>';
   if (p.notes) h += '<details><summary>v9 notes</summary><p class="muted">' + esc(p.notes) + '</p></details>';
-  h += '<p class="muted">v9-lightweight (local): plain box from the v9 centreline, square ends; joints, plates and bolts come in the detailed polish.</p>';
+  h += '<p class="muted">Plain box from the v9 centreline, square ends. Joints, plates and bolts are not modelled in this view.</p>';
   if (p.edge_trim_note) h += '<p class="muted">' + esc(p.edge_trim_note) + '</p>';
   return h;
 }
