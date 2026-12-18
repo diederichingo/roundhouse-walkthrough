@@ -11,7 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
-import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw8';
+import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw9';
 import { buildV9Shell } from './v9shell.js?v=v9-lw7';
 import { buildV9Foundation } from './v9foundation.js?v=v9-lw7';
 
@@ -306,6 +306,7 @@ let measurePts = [];
 let roofOff = false;
 let structureOnly = false;
 let foundationMode = false;
+let foundPanelOpen = false;
 let foundationOnly = false;
 let v9found = null;
 let keys = Object.create(null);
@@ -7064,11 +7065,19 @@ function showFoundSheet(fhit) {
   document.body.classList.add('sheet-open');
 }
 
+
+function syncFoundPanel() {
+  const fp = document.getElementById('foundPanel');
+  const bar = document.getElementById('foundBar');
+  if (fp) fp.hidden = !(foundationMode && foundPanelOpen);
+  if (bar) bar.hidden = !(foundationMode && !foundPanelOpen);
+}
+
 function setFoundationMode(v, opts = {}) {
   foundationMode = !!v;
   if (foundationMode) {
     if (mode !== 'orbit') setMode('orbit');
-    if (opts.foundationOnly !== undefined) foundationOnly = !!opts.foundationOnly;
+    foundationOnly = opts.foundationOnly !== undefined ? !!opts.foundationOnly : true;
     if (v9found) {
       v9found.setMode(opts.concreteMode || 'xray');
       v9found.setShowRebar(true);
@@ -7087,8 +7096,14 @@ function setFoundationMode(v, opts = {}) {
       v9found.highlight(null);
     }
   }
-  const fp = document.getElementById('foundPanel');
-  if (fp) fp.hidden = !foundationMode;
+  if (foundationMode) {
+    foundPanelOpen = !window.matchMedia('(max-width: 700px)').matches;
+  } else {
+    foundPanelOpen = false;
+  }
+  syncFoundPanel();
+  const onlyBox = document.getElementById('fndOnly');
+  if (onlyBox) onlyBox.checked = foundationOnly;
   applyViewModes();
 }
 
@@ -7112,7 +7127,7 @@ function buildFoundationPanel() {
     + '</button>'
   ).join('');
 
-  p.innerHTML = '<div class="fp-title">Foundation &amp; Rebar · v9 (B-19 / B-14)</div>'
+  p.innerHTML = '<div class="fnd-head"><div class="fp-title">Foundation &amp; Rebar · v9 (B-19 / B-14)</div><button type="button" id="foundHide">Hide list</button></div>'
     + '<div class="fnd-sub">18.748 m³ C25/30 concrete · 592.4 kg base rebar (R1–R9)</div>'
     + '<div class="fnd-row"><span>Concrete:</span>'
     + '<button type="button" data-cm="xray" class="on">See-through</button>'
@@ -7134,6 +7149,16 @@ function buildFoundationPanel() {
     + '<div class="fnd-leg-list">' + legendRows + '</div>'
     + '<div class="fp-note">Tap any rebar group or concrete footing for its exact diameter, spacing, cover, mass &amp; drawing sheet.</div>';
   document.getElementById('ui').appendChild(p);
+  const bar = document.createElement('div');
+  bar.id = 'foundBar';
+  bar.hidden = true;
+  bar.innerHTML = '<button type="button" id="foundShow">Rebar list</button><button type="button" id="foundExit">Close foundation</button>';
+  document.getElementById('ui').appendChild(bar);
+  ['pointerdown', 'pointerup', 'wheel', 'touchstart'].forEach((t) => bar.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true }));
+  bar.querySelector('#foundShow').addEventListener('click', () => { foundPanelOpen = true; syncFoundPanel(); });
+  bar.querySelector('#foundExit').addEventListener('click', () => { setFoundationMode(false); });
+  p.querySelector('#foundHide').addEventListener('click', () => { foundPanelOpen = false; syncFoundPanel(); });
+
   ['pointerdown', 'pointerup', 'wheel', 'touchstart'].forEach((t) => p.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true }));
 
   b.addEventListener('click', () => {

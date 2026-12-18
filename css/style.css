@@ -587,3 +587,48 @@ body.sheet-open #structLegend { display: none !important; }
 #foundPanel .fnd-leg i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 #foundPanel .fnd-lm { font-weight: 700; min-width: 28px; }
 #foundPanel .fnd-ls { opacity: 0.88; line-height: 1.25; }
+
+/* v9-lw9: phone foundation panel must not cover the view or the Foundation button */
+#foundPanel .fnd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+#foundPanel .fnd-head .fp-title { flex: 1; }
+#foundHide {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: #2d3138;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+#foundBar {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: 10px;
+  z-index: 26;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+#foundBar[hidden], #foundPanel[hidden] { display: none; }
+#foundBar button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(22,24,28,.92);
+  color: #fff;
+  font-size: 14px;
+}
+@media (max-width: 700px) {
+  #foundPanel {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 38vh;
+  }
+}
