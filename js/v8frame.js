@@ -18,11 +18,13 @@ export const FRAME_CATS = [
   { key: 'ring', label: 'Round wall frame', step: 6 },
   { key: 'upper', label: 'Upper closing', step: 7 },
   { key: 'interior', label: 'Interior walls', step: 8 },
-  { key: 'shed', label: 'Shed frame', step: 9 }
+  { key: 'shed', label: 'Shed frame', step: 9 },
+  { key: 'fascia', label: 'Roof-edge boeiboorden', step: 9 }
 ];
 
 function catOf(p) {
   const m = p.mark;
+  if (m.startsWith('BB-')) return 'fascia'; // Patch 5 roof-edge boeiboorden
   if (/^P\d/.test(m)) return 'post';
   if (m.startsWith('UP')) return 'shed';
   if (m.startsWith('B-')) return 'beam';
@@ -320,9 +322,10 @@ export class V8Frame {
     this.selected = null;
     this.exploded = null;
     this.structureView = false;    // set by the app: wall-hidden pieces are pickable only then
+    this.roofOff = false;          // set by the app: roof-edge boeiboorden hide with the roof
     for (const p of data.pieces) {
       const cat = catOf(p);
-      const geos = (p.solids || []).map((q) => solidGeometry(q, 0.001));
+      const geos = (p.solids || []).map((q) => solidGeometry(q, p.inset != null ? p.inset : 0.001));
       if (!geos.length) continue;
       const geom = geos.length === 1 ? geos[0] : mergeGeoms(geos);
       geom.computeBoundingBox();
@@ -336,6 +339,7 @@ export class V8Frame {
       // wall too; HW-H / HW-T are chords that stand proud of the curved skin above N1, and the US
       // studs showed through the skin joints as dotted seams (CEO round 2 items 5 + 11).
       rec.inWall = (/^(SP|HP|SPK|HPK|HW)-/.test(p.mark) && (p.group || '').startsWith('6')) || (p.group || '').startsWith('7');
+      rec.roofEdge = cat === 'fascia';
       this.pieces.push(rec);
       this.byId.set(p.id, rec);
     }
@@ -362,7 +366,7 @@ export class V8Frame {
     const buckets = new Map();
     for (const r of this.pieces) {
       if (this.hidden.has(r.p.id) || this.catOff.has(r.cat)) continue;
-      const k = r.member + '|' + r.species + '|' + (r.inWall ? 'w' : '');
+      const k = r.member + '|' + r.species + '|' + (r.inWall ? 'w' : (r.roofEdge ? 'r' : ''));
       if (!buckets.has(k)) buckets.set(k, []);
       buckets.get(k).push(r.geom);
     }
@@ -370,7 +374,7 @@ export class V8Frame {
       const [member, species, inWall] = k.split('|');
       const mesh = new THREE.Mesh(mergeGeoms(list), this.mats[species] || this.mats.df);
       mesh.castShadow = true; mesh.receiveShadow = true;
-      mesh.userData.viewLayer = inWall ? 'timberWall' : 'timber';
+      mesh.userData.viewLayer = inWall === 'w' ? 'timberWall' : (inWall === 'r' ? 'roofEdge' : 'timber');
       mesh.userData.member = member;
       mesh.userData.v8frame = true;
       this.group.add(mesh);
@@ -407,7 +411,7 @@ export class V8Frame {
   /** raycast visible pieces and fixings; returns {kind, rec, point} or null */
   pick(raycaster) {
     const objs = [];
-    for (const r of this.pieces) if (!this.hidden.has(r.p.id) && !this.catOff.has(r.cat) && (this.structureView || !r.inWall)) objs.push(r.proxy);
+    for (const r of this.pieces) if (!this.hidden.has(r.p.id) && !this.catOff.has(r.cat) && (this.structureView || !r.inWall) && !(this.roofOff && r.roofEdge)) objs.push(r.proxy);
     for (const r of this.fixings) if (!this.catOff.has(r.cat) && !r.f.pieces.some((id) => this.hidden.has(id))) objs.push(r.proxy);
     const hits = raycaster.intersectObjects(objs, false);
     if (!hits.length) return null;
@@ -582,7 +586,7 @@ function list(s) {
 }
 export function pieceHtml(rec, fit) {
   const p = rec.p;
-  const sp = { glulam: 'GL24h glulam', df: 'KVH C24 / local Douglas fir', oak: 'Oak', hardwood: 'Hardwood' }[rec.species] || rec.species;
+  const sp = rec.roofEdge ? 'Treated Douglas fir, 28 mm boards (Patch 5)' : ({ glulam: 'GL24h glulam', df: 'KVH C24 / local Douglas fir', treated: 'Class 3/4 treated Douglas fir / pine', oak: 'Oak', hardwood: 'Hardwood' }[rec.species] || rec.species);
   const fmt = (v) => Number(v).toLocaleString('en', { maximumFractionDigits: 1 }).replace(/,/g, ' ');
   let h = '<h3>' + esc(p.mark) + ' <small>' + esc(p.id) + '</small></h3>';
   h += '<p class="muted">v9 code · ' + esc(p.group) + '</p>';
@@ -592,7 +596,8 @@ export function pieceHtml(rec, fit) {
   h += '<p class="muted">Status ' + esc(p.status) + (p.qty && p.qty > 1 ? ' · qty ' + p.qty : '') + '</p>';
   if (p.a && p.b) h += '<p class="muted">A (' + p.a.map((v) => v.toFixed(3)).join(', ') + ') → B (' + p.b.map((v) => v.toFixed(3)).join(', ') + ') m</p>';
   if (p.notes) h += '<details><summary>v9 notes</summary><p class="muted">' + esc(p.notes) + '</p></details>';
-  h += '<p class="muted">v9-lightweight: plain box from the v9 centreline, square ends; joints, plates and bolts come in the detailed polish.</p>';
+  h += '<p class="muted">v9-lightweight (local): plain box from the v9 centreline, square ends; joints, plates and bolts come in the detailed polish.</p>';
+  if (p.edge_trim_note) h += '<p class="muted">' + esc(p.edge_trim_note) + '</p>';
   return h;
 }
 export function fixingHtml(rec) {

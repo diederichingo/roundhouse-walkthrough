@@ -24,8 +24,10 @@ export const osbTop = (y) => slopeZ(y, L.osbTop5S);
 const SEDUM_T = 0.080;   // ASSUMED sedum tray depth (not given in the v9 files)
 const GRAVEL_T = 0.050;  // ASSUMED gravel depth in the 75 cm border (not given)
 const BORDER = 0.750;    // 75 cm gravel border (B-18)
-const CURB_H = 0.110;    // 10–12 cm timber edge curb (B-18): 11 cm drawn, ASSUMED within the range
-const CURB_T = 0.040;    // ASSUMED curb thickness
+// Patch 5 (18 Dec 2026): the assumed 10–12 cm timber edge curb on N / E / W is replaced by the
+// roof-edge boeiboorden BB-* (28 mm treated DF, drawn from timber_v9.json as tappable frame pieces).
+const BB_T = 0.028;      // boeiboord thickness
+const UPSTAND = 0.100;   // N / E / W boeiboord top 100 above the OSB deck top
 
 function mats() {
   return {
@@ -34,7 +36,10 @@ function mats() {
     epdm: new THREE.MeshStandardMaterial({ color: 0x2b2d30, roughness: 0.8 }),
     sedum: new THREE.MeshStandardMaterial({ color: 0x6f9a45, roughness: 0.95 }),
     gravel: new THREE.MeshStandardMaterial({ color: 0xb9b2a4, roughness: 1.0 }),
-    curb: new THREE.MeshStandardMaterial({ color: 0x9a6a3e, roughness: 0.8 }),
+    coping: new THREE.MeshStandardMaterial({ color: 0x7d8489, roughness: 0.38, metalness: 0.65 }),
+    trim: new THREE.MeshStandardMaterial({ color: 0xb8bec2, roughness: 0.35, metalness: 0.7 }),
+    epdmUp: new THREE.MeshStandardMaterial({ color: 0x232527, roughness: 0.85 }),
+    meshBack: new THREE.MeshStandardMaterial({ color: 0x8e959a, roughness: 0.6, metalness: 0.4 }),
     gutter: new THREE.MeshStandardMaterial({ color: 0x8d9499, roughness: 0.45, metalness: 0.4 }),
     solar: new THREE.MeshStandardMaterial({ color: 0x1d2c55, roughness: 0.3, metalness: 0.35 }),
     solarFrame: new THREE.MeshStandardMaterial({ color: 0xbfc4c8, roughness: 0.4, metalness: 0.5 }),
@@ -96,20 +101,22 @@ export function buildV9Shell(houseGroup, ctx) {
   const R = ROOF;
 
   // ---- 28 mm T&G ceiling, continuous everywhere (underside 3 030 S / 3 905 N at y ±5)
-  g.add(slopedSlab(R.x0, R.x1, R.y0, R.y1, tgUnder, 0.028, M.tng, 'ceiling', 'T&G 28 ceiling'));
+  // Patch 5: T&G, deck and gravel stop at the inner face of the 28 mm boeiboorden (outer board face on the edge line)
+  const I = { x0: R.x0 + BB_T, x1: R.x1 - BB_T, y0: R.y0 + BB_T, y1: R.y1 - BB_T };
+  g.add(slopedSlab(I.x0, I.x1, I.y0, I.y1, tgUnder, 0.028, M.tng, 'ceiling', 'T&G 28 ceiling'));
 
   // ---- roof deck: 18 OSB/3 + 1.5 EPDM (drawn as one 19.5 mm deck on the rafter tops)
   const deckBottom = (y) => slopeZ(y, L.rafterTop5S);
-  g.add(slopedSlab(R.x0, R.x1, R.y0, R.y1, deckBottom, 0.0195, M.osb, 'roofCover', 'OSB/3 18 + EPDM'));
+  g.add(slopedSlab(I.x0, I.x1, I.y0, I.y1, deckBottom, 0.0195, M.osb, 'roofCover', 'OSB/3 18 + EPDM'));
   const epdmTop = (y) => slopeZ(y, L.osbTop5S) + 0.0015 / COS5;
 
   // ---- gravel border 75 cm on all edges; sedum trays inside, less the solar zone
   const ix0 = R.x0 + BORDER, ix1 = R.x1 - BORDER, iy0 = R.y0 + BORDER, iy1 = R.y1 - BORDER; // -5.0, 7.25, -5.0, 5.0
   const gravelLevel = epdmTop;
-  g.add(slopedSlab(R.x0, R.x1, R.y0, iy0, gravelLevel, GRAVEL_T, M.gravel, 'roofCover', 'gravel border S'));
-  g.add(slopedSlab(R.x0, R.x1, iy1, R.y1, gravelLevel, GRAVEL_T, M.gravel, 'roofCover', 'gravel border N'));
-  g.add(slopedSlab(R.x0, ix0, iy0, iy1, gravelLevel, GRAVEL_T, M.gravel, 'roofCover', 'gravel border W'));
-  g.add(slopedSlab(ix1, R.x1, iy0, iy1, gravelLevel, GRAVEL_T, M.gravel, 'roofCover', 'gravel border E'));
+  g.add(slopedSlab(I.x0, I.x1, I.y0, iy0, gravelLevel, GRAVEL_T, M.gravel, 'roofCover', 'gravel border S'));
+  g.add(slopedSlab(I.x0, I.x1, iy1, I.y1, gravelLevel, GRAVEL_T, M.gravel, 'roofCover', 'gravel border N'));
+  g.add(slopedSlab(I.x0, ix0, iy0, iy1, gravelLevel, GRAVEL_T, M.gravel, 'roofCover', 'gravel border W'));
+  g.add(slopedSlab(ix1, I.x1, iy0, iy1, gravelLevel, GRAVEL_T, M.gravel, 'roofCover', 'gravel border E'));
 
   // ~25 m² solar: 8 × 600 W panels, 1.30 m (W–E) × 2.38 m (N–S) portrait each (ASSUMED panel size, materials v9),
   // 20 mm gaps → 8 × 1.30 + 7 × 0.02 = 10.54 m wide, 2.38 m deep; area 8 × 1.30 × 2.38 = 24.75 m².
@@ -146,12 +153,72 @@ export function buildV9Shell(houseGroup, ctx) {
     g.add(slopedSlab(xa, xa + PW, solar.y0, solar.y1, panelBase, 0.035, M.solar, 'roofCover', 'solar panel'));
   }
 
-  // ---- timber edge curb 10–12 cm on N / E / W, standing on the deck
-  const curbBase = epdmTop;
-  const curbN = slopedSlab(R.x0, R.x1, R.y1 - CURB_T, R.y1, curbBase, CURB_H, M.curb, 'roofCover', 'curb N');
-  const curbW = slopedSlab(R.x0, R.x0 + CURB_T, R.y0, R.y1 - CURB_T, curbBase, CURB_H, M.curb, 'roofCover', 'curb W');
-  const curbE = slopedSlab(R.x1 - CURB_T, R.x1, R.y0, R.y1 - CURB_T, curbBase, CURB_H, M.curb, 'roofCover', 'curb E');
-  g.add(curbN, curbW, curbE);
+
+  // ---- Patch 5 roof edges: metal drip coping on N / E / W, S drainage trim D-15, N / S vent mesh D-06
+  const edge = new THREE.Group(); edge.name = 'v9RoofEdgesP5';
+  const tag = (m, name) => { m.userData.viewLayer = 'roofEdge'; m.userData.v9 = true; m.name = name; m.castShadow = true; m.receiveShadow = true; edge.add(m); return m; };
+  const boeiTop = (y) => osbTop(y) + UPSTAND / COS5;   // vertical +100 above OSB top
+  // EPDM upstand: deck EPDM folds up the inner face of the N / E / W boards (drawn 2 mm on the inner face)
+  const EU = 0.002;
+  tag(slopedSlab(I.x0, I.x1, I.y1 - EU, I.y1, epdmTop, UPSTAND, M.epdmUp, 'roofEdge', 'EPDM upstand N'), 'EPDM upstand N');
+  tag(slopedSlab(I.x0, I.x0 + EU, I.y0, I.y1, epdmTop, UPSTAND, M.epdmUp, 'roofEdge', 'EPDM upstand W'), 'EPDM upstand W');
+  tag(slopedSlab(I.x1 - EU, I.x1, I.y0, I.y1, epdmTop, UPSTAND, M.epdmUp, 'roofEdge', 'EPDM upstand E'), 'EPDM upstand E');
+  // metal drip coping strip over the EPDM, capping the 28 mm board top: 44 mm wide (8 mm overhang each side,
+  // profile ASSUMED - profile to confirm by Materials), 6 mm thick, 20 mm drip lips down both faces.
+  const CAP_T = 0.006, LIP_H = 0.020, LIP_T = 0.003, OVER = 0.008;
+  function capRun(axis, f0, f1, a0, a1, name) {
+    // axis 'x': run along x, board band northing f0..f1; axis 'y': run along y, board band easting f0..f1
+    const parts = [];
+    if (axis === 'x') {
+      const top = () => boeiTop(R.y1);
+      parts.push(slopedSlab(a0, a1, f0 - OVER, f1 + OVER, top, CAP_T, M.coping, 'roofEdge', name));
+      parts.push(slopedSlab(a0, a1, f1 + OVER - LIP_T, f1 + OVER, () => top() - LIP_H / COS5, LIP_H, M.coping, 'roofEdge', name + ' outer lip'));
+      parts.push(slopedSlab(a0, a1, f0 - OVER, f0 - OVER + LIP_T, () => top() - LIP_H / COS5, LIP_H, M.coping, 'roofEdge', name + ' inner lip'));
+    } else {
+      const east = f1 > 0;
+      parts.push(slopedSlab(f0 - OVER, f1 + OVER, a0, a1, (y) => boeiTop(y), CAP_T, M.coping, 'roofEdge', name));
+      const oL = east ? [f1 + OVER - LIP_T, f1 + OVER] : [f0 - OVER, f0 - OVER + LIP_T];
+      const iL = east ? [f0 - OVER, f0 - OVER + LIP_T] : [f1 + OVER - LIP_T, f1 + OVER];
+      parts.push(slopedSlab(oL[0], oL[1], a0, a1, (y) => boeiTop(y) - LIP_H / COS5, LIP_H, M.coping, 'roofEdge', name + ' outer lip'));
+      parts.push(slopedSlab(iL[0], iL[1], a0, a1, (y) => boeiTop(y) - LIP_H / COS5, LIP_H, M.coping, 'roofEdge', name + ' inner lip'));
+    }
+    parts.forEach((m) => tag(m, m.name));
+  }
+  // N coping runs the full width incl. the corners; E / W coping runs from the S edge up to the N board outer face
+  capRun('x', I.y1, R.y1, R.x0 - OVER, R.x1 + OVER, 'metal drip coping N');
+  capRun('y', I.x1, R.x1, R.y0 - OVER, I.y1, 'metal drip coping E');
+  capRun('y', R.x0, I.x0, R.y0 - OVER, I.y1, 'metal drip coping W');
+
+  // South: perforated aluminium drainage trim D-15 over the flush fascia top, projecting into the gutter
+  tag(slopedSlab(R.x0, R.x1, R.y0 - 0.040, I.y0 + 0.030, (y) => osbTop(Math.max(y, R.y0)) + 0.0015 / COS5, 0.003, M.trim, 'roofEdge', 'drainage trim D-15 south'), 'drainage trim D-15 south');
+
+  // Ventilation: continuous slot(s) in the rafter channel zone, S intake / N exhaust, stainless mesh D-06.
+  // Slot height is to confirm (Timber): drawn 60 mm high, centred in the 100 mm channel zone (ASSUMED).
+  const SLOT_H = 0.060;
+  const meshTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g2 = c.getContext('2d');
+    g2.fillStyle = '#d5dadd'; g2.fillRect(0, 0, 32, 32);
+    g2.fillStyle = '#6d7378';
+    for (let i = 0; i < 32; i += 8) { g2.fillRect(i + 3, 0, 3, 32); g2.fillRect(0, i + 3, 32, 3); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / 0.024, 1 / 0.024);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const meshMat = new THREE.MeshStandardMaterial({ map: meshTex, roughness: 0.4, metalness: 0.35 });
+  const chanMidS = 3.328507708802372, chanMidN = 4.334627339350498; // master channel_s_aff / channel_n_aff centres
+  for (const [side, zc, nm] of [['S', chanMidS, 'intake ventilation mesh D-06 south'], ['N', chanMidN, 'exhaust ventilation mesh D-06 north']]) {
+    const out = side === 'S' ? -1 : 1;            // outward northing direction
+    const yFace = side === 'S' ? R.y0 : R.y1;
+    // dark slot border 1 mm proud of the outer board face, stainless mesh just in front of it
+    const back = new THREE.Mesh(new THREE.BoxGeometry(R.x1 - R.x0, SLOT_H + 0.012, 0.004), M.meshBack);
+    back.position.set((R.x0 + R.x1) / 2, zc, -(yFace + out * 0.0010));   // 1 mm proud of the outer board face
+    tag(back, nm + ' slot');
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(R.x1 - R.x0 - 0.004, SLOT_H, 0.002), meshMat);
+    mesh.position.set((R.x0 + R.x1) / 2, zc, -(yFace + out * 0.0035));
+    tag(mesh, nm);
+  }
+  g.add(edge);
 
   // ---- 13.75 m gutter on the SOUTH low eave (half-round 150, ASSUMED profile), hung below the deck edge
   {

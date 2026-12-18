@@ -11,10 +11,10 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
-import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lightweight';
-import { buildV9Shell } from './v9shell.js?v=v9-lightweight';
+import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw6';
+import { buildV9Shell } from './v9shell.js?v=v9-lw6';
 
-const APP_VERSION = 'v9-lightweight (local)';
+const APP_VERSION = 'v9-lw6';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -222,10 +222,10 @@ function applyV8Ring(G) {
 
 function applyV9Ring(G) {
   // v9 wall frame: ring bays and vertices straight from master_geometry_B_rev2026-12-17v9.json
-  // (ring_bays, ring_vertices, Patch 4). Bay 26 wraps past 360° to the bay-1 jamb at 7.063°; that jamb is
-  // repeated at 367.063° so the lookups by theta find it.
-  G.segments = [{"no": 1, "quadrant": 1, "kind": "big", "clear": 1280, "chord": 1352.5, "th0": 7.06343639865951, "th1": 22.609589240117884, "note": "segment 1 (v8 S2): window 130 cm, moved 58 cm east"}, {"no": 2, "quadrant": 1, "kind": "small", "clear": 730, "chord": 802.5, "th0": 22.609589240117884, "th1": 31.81546100664336, "note": "segment 2 (v8 S3): window 75 clear / 72 frame (was 130)"}, {"no": 3, "quadrant": 1, "kind": "cob", "clear": 300, "chord": 375.0, "th0": 31.81546100664336, "th1": 36.113652260371396, "note": "300 mm cob pier: curtain (bathroom door) and partition end here \u2014 to confirm (Els)"}, {"no": 4, "quadrant": 1, "kind": "small", "clear": 730, "chord": 799.0, "th0": 36.113652260371396, "th1": 45.27928777604545, "note": "bathroom (WC / bidet)"}, {"no": 5, "quadrant": 1, "kind": "small", "clear": 730, "chord": 799.0, "th0": 45.27928777604545, "th1": 54.444923291719505, "note": "bathroom (basin)"}, {"no": 6, "quadrant": 1, "kind": "cob", "clear": 936.5744720954624, "chord": 1011.5744720954624, "th0": 54.444923291719505, "th1": 66.05657393386481, "note": "shower / closet inside; utility building (technical room) outside; service entry (1/3)"}, {"no": 7, "quadrant": 1, "kind": "cob", "clear": 936.5744720954624, "chord": 1011.5744720954624, "th0": 66.05657393386481, "th1": 77.66822457601012, "note": "shower / closet inside; utility building (technical room) outside; service entry (2/3)"}, {"no": 8, "quadrant": 1, "kind": "cob", "clear": 936.5744720954624, "chord": 1074.0744720954624, "th0": 77.66822457601012, "th1": 90.0, "note": "shower / closet inside; utility building (technical room) outside; service entry (3/3)"}, {"no": 9, "quadrant": 2, "kind": "backdoor", "clear": 1280, "chord": 1455.0, "th0": 90.0, "th1": 106.73246829346387, "note": "back door (E post as its south jamb)"}, {"no": 10, "quadrant": 2, "kind": "cob", "clear": 1035.5520275797285, "chord": 1148.0520275797285, "th0": 106.73246829346387, "th1": 119.91724744079609, "note": "atelier cob next to the back door (rev l; window group shifted east)"}, {"no": 11, "quadrant": 2, "kind": "big", "clear": 1280, "chord": 1352.5, "th0": 119.91724744079609, "th1": 135.46340028225447, "note": "atelier"}, {"no": 12, "quadrant": 2, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 135.46340028225447, "th1": 150.9806400594281, "note": "atelier"}, {"no": 13, "quadrant": 2, "kind": "big", "clear": 1280, "chord": 1352.5, "th0": 150.9806400594281, "th1": 166.52679290088648, "note": "atelier / end of the kitchen run"}, {"no": 14, "quadrant": 2, "kind": "cob", "clear": 1035.5520275797285, "chord": 1173.0520275797285, "th0": 166.52679290088648, "th1": 180.0, "note": "blind cob right of the N post, behind the kitchen wall"}, {"no": 15, "quadrant": 3, "kind": "kitchen", "clear": 910, "chord": 1047.5, "th0": 180.0, "th1": 192.02552637308096, "note": "kitchen window above the gas hob, W of the N post"}, {"no": 16, "quadrant": 3, "kind": "cob", "clear": 533.6857964284209, "chord": 608.6857964284209, "th0": 192.02552637308096, "th1": 199.00486606644606, "note": "~300 mm cob piece"}, {"no": 17, "quadrant": 3, "kind": "big", "clear": 1280, "chord": 1352.5, "th0": 199.00486606644606, "th1": 214.55101890790442, "note": "living, west view"}, {"no": 18, "quadrant": 3, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 214.55101890790442, "th1": 230.06825868507806, "note": "living, west view"}, {"no": 19, "quadrant": 3, "kind": "big", "clear": 1280, "chord": 1390.0000000000002, "th0": 230.06825868507806, "th1": 246.04822808330144, "note": "living, west view"}, {"no": 20, "quadrant": 3, "kind": "gardendoor", "clear": 1900, "chord": 2075.0, "th0": 246.04822808330144, "th1": 270.0, "note": "garden doors (W post as their south jamb)"}, {"no": 21, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1414.9999999999998, "th0": 270.0, "th1": 286.269308165185, "note": "living, west view (row of 5)"}, {"no": 22, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 286.269308165185, "th1": 301.78654794235865, "note": "living, west view (row of 5)"}, {"no": 23, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 301.78654794235865, "th1": 317.3037877195323, "note": "living, west view (row of 5)"}, {"no": 24, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 317.3037877195323, "th1": 332.82102749670594, "note": "living, west view (row of 5)"}, {"no": 25, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1352.5, "th0": 332.82102749670594, "th1": 348.3671803381643, "note": "living, west view (row of 5)"}, {"no": 26, "quadrant": 4, "kind": "cob", "clear": 1554.4231703193107, "chord": 1624.327154825561, "th0": 348.3671803381643, "th1": 367.0634363986595, "note": "segment 26 (v8 S1): solid wall spanning S post, 87.6 | post | 47.9 cm; S post off-centre"}];
-  G.vertices = [{"theta": 7.06343639865951, "member": "jamb", "w_cl": 75.0, "w_in": 75.0, "w_out": 75.0, "delta": 0.0}, {"theta": 22.609589240117884, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.90773050332168}, {"theta": 31.81546100664336, "member": "jamb", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 36.113652260371396, "member": "jamb", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 45.27928777604545, "member": "mullion", "w_cl": 63.0, "w_in": 50.0, "w_out": 76.0, "delta": 9.165635515674055}, {"theta": 54.444923291719505, "member": "jamb", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 66.05657393386481, "member": "cobstud", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 77.66822457601012, "member": "cobstud", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 90.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 106.73246829346387, "member": "door_jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 119.91724744079609, "member": "jamb", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 135.46340028225447, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.531696309316004}, {"theta": 150.9806400594281, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.531696309316004}, {"theta": 166.52679290088648, "member": "jamb", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 180.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 192.02552637308096, "member": "jamb", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 199.00486606644606, "member": "jamb", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 214.55101890790442, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.531696309316004}, {"theta": 230.06825868507806, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.748604587698509}, {"theta": 246.04822808330144, "member": "door_jamb", "w_cl": 150, "w_in": 150, "w_out": 150, "delta": 0.0}, {"theta": 270.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 286.269308165185, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.893273971179308}, {"theta": 301.78654794235865, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.517239777173632}, {"theta": 317.3037877195323, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.517239777173632}, {"theta": 332.82102749670594, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.531696309316004}, {"theta": 348.3671803381643, "member": "jamb", "w_cl": 75, "w_in": 75, "w_out": 75, "delta": 0.0}, {"theta": 367.0634363986595, "member": "jamb", "w_cl": 75.0, "w_in": 75.0, "w_out": 75.0, "delta": 0.0}];
+  // (ring_bays, ring_vertices, Patch 6: 160 GL24h ring, JS-1 80 wide, CS-1 160 wide). Bay 26 wraps past 360° to the bay-1 jamb at 7.035°; that jamb is
+  // repeated at 367.035° so the lookups by theta find it.
+  G.segments = [{"no": 1, "quadrant": 1, "kind": "big", "clear": 1280, "chord": 1355.0, "th0": 7.034695523360234, "th1": 22.609762424959982, "note": "segment 1 (v8 S2): window 130 cm, moved 58 cm east"}, {"no": 2, "quadrant": 1, "kind": "small", "clear": 730, "chord": 805.0, "th0": 22.609762424959982, "th1": 31.844375066784732, "note": "segment 2 (v8 S3): window 75 clear / 72 frame (was 130)"}, {"no": 3, "quadrant": 1, "kind": "cob", "clear": 300, "chord": 380.0, "th0": 31.844375066784732, "th1": 36.199902969345466, "note": "300 mm cob pier: curtain (bathroom door) and partition end here — to confirm (Els)"}, {"no": 4, "quadrant": 1, "kind": "small", "clear": 730, "chord": 801.5, "th0": 36.199902969345466, "th1": 45.394278548351174, "note": "bathroom (WC / bidet)"}, {"no": 5, "quadrant": 1, "kind": "small", "clear": 730, "chord": 801.5, "th0": 45.394278548351174, "th1": 54.58865412735688, "note": "bathroom (basin)"}, {"no": 6, "quadrant": 1, "kind": "cob", "clear": 874.9171008573346, "chord": 994.9171008573346, "th0": 54.58865412735688, "th1": 66.00845741707936, "note": "shower / closet inside; utility building (technical room) outside; service entry (1/3)"}, {"no": 7, "quadrant": 1, "kind": "cob", "clear": 874.9171008573346, "chord": 1034.9171008573346, "th0": 66.00845741707936, "th1": 77.88900637457823, "note": "shower / closet inside; utility building (technical room) outside; service entry (2/3)"}, {"no": 8, "quadrant": 1, "kind": "cob", "clear": 874.9171008573346, "chord": 1054.9171008573346, "th0": 77.88900637457823, "th1": 90.0, "note": "shower / closet inside; utility building (technical room) outside; service entry (3/3)"}, {"no": 9, "quadrant": 2, "kind": "backdoor", "clear": 1280, "chord": 1460.0, "th0": 90.0, "th1": 106.79038251334146, "note": "back door (E post as its south jamb)"}, {"no": 10, "quadrant": 2, "kind": "cob", "clear": 1025.536126495811, "chord": 1145.536126495811, "th0": 106.79038251334146, "th1": 119.94614008957689, "note": "atelier cob next to the back door (rev l; window group shifted east)"}, {"no": 11, "quadrant": 2, "kind": "big", "clear": 1280, "chord": 1355.0, "th0": 119.94614008957689, "th1": 135.52120699117663, "note": "atelier"}, {"no": 12, "quadrant": 2, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 135.52120699117663, "th1": 151.03844676835027, "note": "atelier"}, {"no": 13, "quadrant": 2, "kind": "big", "clear": 1280, "chord": 1355.0, "th0": 151.03844676835027, "th1": 166.61351366995, "note": "atelier / end of the kitchen run"}, {"no": 14, "quadrant": 2, "kind": "cob", "clear": 1025.536126495811, "chord": 1165.536126495811, "th0": 166.61351366995, "th1": 180.0, "note": "blind cob right of the N post, behind the kitchen wall"}, {"no": 15, "quadrant": 3, "kind": "kitchen", "clear": 910, "chord": 1050.0, "th0": 180.0, "th1": 192.05433312026219, "note": "kitchen window above the gas hob, W of the N post"}, {"no": 16, "quadrant": 3, "kind": "cob", "clear": 513.5154720349215, "chord": 593.5154720349215, "th0": 192.05433312026219, "th1": 198.8595187712663, "note": "~300 mm cob piece"}, {"no": 17, "quadrant": 3, "kind": "big", "clear": 1280, "chord": 1355.0, "th0": 198.8595187712663, "th1": 214.43458567286604, "note": "living, west view"}, {"no": 18, "quadrant": 3, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 214.43458567286604, "th1": 229.95182545003968, "note": "living, west view"}, {"no": 19, "quadrant": 3, "kind": "big", "clear": 1280, "chord": 1395.0000000000002, "th0": 229.95182545003968, "th1": 245.98965433849247, "note": "living, west view"}, {"no": 20, "quadrant": 3, "kind": "gardendoor", "clear": 1900, "chord": 2080.0, "th0": 245.98965433849247, "th1": 270.0, "note": "garden doors (W post as their south jamb)"}, {"no": 21, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1414.9999999999998, "th0": 270.0, "th1": 286.269308165185, "note": "living, west view (row of 5)"}, {"no": 22, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 286.269308165185, "th1": 301.78654794235865, "note": "living, west view (row of 5)"}, {"no": 23, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 301.78654794235865, "th1": 317.3037877195323, "note": "living, west view (row of 5)"}, {"no": 24, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1350.0, "th0": 317.3037877195323, "th1": 332.82102749670594, "note": "living, west view (row of 5)"}, {"no": 25, "quadrant": 4, "kind": "big", "clear": 1280, "chord": 1355.0, "th0": 332.82102749670594, "th1": 348.3960943983057, "note": "living, west view (row of 5)"}, {"no": 26, "quadrant": 4, "kind": "cob", "clear": 1544.4095300256927, "chord": 1619.3624252992026, "th0": 348.3960943983057, "th1": 367.03469552336026, "note": "segment 26 (v8 S1): solid wall spanning S post, 87.1 | post | 47.4 cm; S post off-centre"}];
+  G.vertices = [{"theta": 7.034695523360234, "member": "jamb", "w_cl": 80.0, "w_in": 80.0, "w_out": 80.0, "delta": 0.0}, {"theta": 22.609762424959982, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.922187533392366}, {"theta": 31.844375066784732, "member": "jamb", "w_cl": 80, "w_in": 80, "w_out": 80, "delta": 0.0}, {"theta": 36.199902969345466, "member": "jamb", "w_cl": 80, "w_in": 80, "w_out": 80, "delta": 0.0}, {"theta": 45.394278548351174, "member": "mullion", "w_cl": 63.0, "w_in": 50.0, "w_out": 76.0, "delta": 9.194375579005706}, {"theta": 54.58865412735688, "member": "jamb", "w_cl": 80, "w_in": 80, "w_out": 80, "delta": 0.0}, {"theta": 66.00845741707936, "member": "cobstud", "w_cl": 160, "w_in": 160, "w_out": 160, "delta": 0.0}, {"theta": 77.88900637457823, "member": "cobstud", "w_cl": 160, "w_in": 160, "w_out": 160, "delta": 0.0}, {"theta": 90.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 106.79038251334146, "member": "door_jamb", "w_cl": 160, "w_in": 160, "w_out": 160, "delta": 0.0}, {"theta": 119.94614008957689, "member": "jamb", "w_cl": 80, "w_in": 80, "w_out": 80, "delta": 0.0}, {"theta": 135.52120699117663, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.54615333938669}, {"theta": 151.03844676835027, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.54615333938669}, {"theta": 166.61351366995, "member": "jamb", "w_cl": 80, "w_in": 80, "w_out": 80, "delta": 0.0}, {"theta": 180.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 192.05433312026219, "member": "jamb", "w_cl": 80, "w_in": 80, "w_out": 80, "delta": 0.0}, {"theta": 198.8595187712663, "member": "jamb", "w_cl": 80, "w_in": 80, "w_out": 80, "delta": 0.0}, {"theta": 214.43458567286604, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.54615333938669}, {"theta": 229.95182545003968, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.777534332813211}, {"theta": 245.98965433849247, "member": "door_jamb", "w_cl": 160, "w_in": 160, "w_out": 160, "delta": 0.0}, {"theta": 270.0, "member": "post", "w_cl": 200.0, "w_in": 200.0, "w_out": 200.0, "delta": 0.0}, {"theta": 286.269308165185, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.893273971179308}, {"theta": 301.78654794235865, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.517239777173632}, {"theta": 317.3037877195323, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.517239777173632}, {"theta": 332.82102749670594, "member": "mullion", "w_cl": 70.0, "w_in": 50.0, "w_out": 90.0, "delta": 15.54615333938669}, {"theta": 348.3960943983057, "member": "jamb", "w_cl": 80, "w_in": 80, "w_out": 80, "delta": 0.0}, {"theta": 367.03469552336026, "member": "jamb", "w_cl": 80.0, "w_in": 80.0, "w_out": 80.0, "delta": 0.0}];
 }
 
 function applyRevN(G) {
@@ -799,6 +799,7 @@ function meshShownInView(m) {
   }
   // CEO round 2 item 5: ring plates / packers inside the cob wall show in the structure view only
   if (layer === 'timberWall') return structureOnly;
+  if (layer === 'roofEdge') return !roofOff; // Patch 5: boeiboorden, coping and vent mesh hide with the roof
   if (structureOnly) {
     if (layer === 'timber' || layer === 'steel') return true;
     if (layer === 'ceiling' && member === 'joist') return !roofOff;
@@ -810,7 +811,7 @@ function meshShownInView(m) {
 
 function applyViewModes() {
   const mats = getMemberMats();
-  if (v8frame) v8frame.structureView = structureOnly;
+  if (v8frame) { v8frame.structureView = structureOnly; v8frame.roofOff = roofOff; }
   houseGroup.traverse((m) => {
     if (!m.isMesh) return;
     const show = meshShownInView(m);
@@ -1146,21 +1147,26 @@ function buildModel() {
   const R = 5.0;
   const rIn = R - WALL_T / 2;        // 4.875
   const rOut = R + WALL_T / 2;       // 5.125
-  const rFrameIn = R - FRAME_T / 2;  // 4.925
-  const rFrameOut = R + FRAME_T / 2; // 5.075
+  // Patch 6: curved lower-wall ring 160 GL24h on a flush 160x160 treated sill; the 250 mm wall
+  // stays, so each plaster skin is 45 mm over the ring. Shed walls keep FRAME_T 150.
+  const RING_T = 0.160;
+  const rFrameIn = R - RING_T / 2;   // 4.920
+  const rFrameOut = R + RING_T / 2;  // 5.080
   const rPlIn = R - 0.200;
   const rPlOut = R + 0.200;
   const FFL = 0;
   const GRADE = 0;                 // rev l: clay floor level with the ground
   const PL_TOP = 0.400;            // plinth top 400 mm above the walking floor
-  const SOLE_TOP = 0.550;
-  const SILL = 0.580;
-  const WIN_HEAD = 2.480;
-  const HEAD_SOF = 2.495; // v9: head plate lowered 60, underside 2 495
-  const HEAD_TOP = 2.595; // v9: head plate top 2 595
-  const K_SILL = (G.kitchenSill || 1380) * 0.001; // frame stayed in space: 1 380–2 480
-  const K_HEAD = (G.kitchenHead || 2480) * 0.001;
-  const K_RAIL_TOP = (G.kitchenSillRail || 1365) * 0.001; // rail top 1 185, 85 mm above the 1 100 shelf
+  // Patch 6 levels AFF: plinth top 400, sill top 560, windows 590 / 2 490 (all 16, same full size),
+  // head plate 160x80 GL24h underside 2 505 / top 2 585.
+  const SOLE_TOP = 0.560;
+  const SILL = 0.590;
+  const WIN_HEAD = 2.490;
+  const HEAD_SOF = 2.505; // Patch 6: head plate underside 2 505
+  const HEAD_TOP = 2.585; // Patch 6: head plate top 2 585 (upper closing studs stand on it)
+  const K_SILL = (G.kitchenSill || 1380) * 0.001 + 0.010; // Patch 6: kitchen window raised 10: 1 390–2 490
+  const K_HEAD = (G.kitchenHead || 2480) * 0.001 + 0.010;
+  const K_RAIL_TOP = (G.kitchenSillRail || 1365) * 0.001 + 0.010; // rail top 1 195 (SR-K axis), raised 10 with the window
   const K_RAIL_H = 0.100;
   const K_RAIL_BOT = K_RAIL_TOP - K_RAIL_H;
   const CURVE_T = 0.200; // inner wall, UNCONFIRMED (proposal CHECK: 100 mm frame + 2×50 mm skins)
@@ -1377,7 +1383,7 @@ function buildModel() {
     const a1 = s.th1 - (v1 && v1.member === 'post' ? memberHalfDeg(v1) : 0);
     if (a1 > a0 + 0.05) {
       for (const [b0, b1] of rangesExceptSection(a0, a1)) {
-        houseGroup.add(ringBand(R - 0.075, R + 0.075, b0, b1, PL_TOP, SOLE_TOP + 0.002, materials.timber, 8));
+        houseGroup.add(ringBand(R - RING_T / 2, R + RING_T / 2, b0, b1, PL_TOP, SOLE_TOP + 0.002, materials.timber, 8));
       }
     }
   });
@@ -1390,7 +1396,7 @@ function buildModel() {
     const a1 = s.th1 - (v1 && v1.member === 'post' ? memberHalfDeg(v1) : 0);
     if (a1 > a0 + 0.05) {
       for (const [b0, b1] of rangesExceptSection(a0, a1)) {
-        houseGroup.add(ringBand(R - 0.075, R + 0.075, b0, b1, HEAD_SOF, HEAD_TOP, materials.timber, 8));
+        houseGroup.add(ringBand(R - RING_T / 2, R + RING_T / 2, b0, b1, HEAD_SOF, HEAD_TOP, materials.timber, 8));
       }
     }
   });
@@ -1734,7 +1740,12 @@ function buildModel() {
     const rabbetD = frameD - 2 * WIN_HEAD_RABBET; // 46 mm
     addBox(group, w, WIN_HEAD_STEP, rabbetD, materials.timber, 0, h/2 - WIN_HEAD_STEP/2, 0);
     // Full-depth curved sill board (rIn..rOut) bridging inner and outer faces cleanly with zero corner gaps.
-    const sillBand = ringBand(rIn - 0.008, rOut + 0.008, a0 - 0.08, a1 + 0.08, z0 - 0.016, z0 + 0.002, materials.timber, 8);
+    // Patch 6: run the sill board under the full foot of the mullions / jambs on both sides
+    // (0.08 deg was only ~7 mm; the 80 mm JS-1 foot showed a dark slot beside the board end).
+    const sbHalf = (v) => (v ? (mm(v.w_cl) / 2 + 6) / R * 180 / Math.PI : 0.5);
+    const sv0 = segs.length ? verts.find((v) => Math.abs(v.theta - a0) < 1.2 && v.theta <= a0 + 1e-6) : null;
+    const sv1 = verts.find((v) => Math.abs(v.theta - a1) < 1.2 && v.theta >= a1 - 1e-6);
+    const sillBand = ringBand(rIn - 0.008, rOut + 0.008, a0 - Math.max(0.08, sbHalf(sv0)), a1 + Math.max(0.08, sbHalf(sv1)), z0 - 0.016, z0 + 0.002, materials.timber, 8);
     sillBand.traverse((m) => { if (m.isMesh) m.userData.viewLayer = 'opening'; });
     houseGroup.add(sillBand);
     const glass = addBox(group, w - frameT*2, h - frameT*2, 0.012, materials.glass, 0, 0, 0);
@@ -1799,7 +1810,7 @@ function buildModel() {
     // gap in the garden pair and a ~188 mm latch gap at the back door.
     const bayW = (a1 - a0) * DEG * R;
     const roW = s.clear != null ? mm(s.clear) : bayW;
-    const openingH = 2.555; // head line AFF
+    const openingH = HEAD_SOF; // Patch 6: head-plate underside 2 505 AFF
     const unitH = kind === 'gardendoor' ? 2.320 : 2.440;
     const frameD = kind === 'gardendoor' ? 0.057 : 0.070; // garden leaf 57 mm (CHECK fabricator)
     const jambT = kind === 'gardendoor' ? 0.055 : 0.070;
@@ -1867,7 +1878,8 @@ function buildModel() {
       const leafTop = sillH + 2.320;
       const headBot = leafTop + REVEAL;
       const headH = 0.055;
-      const packH = 0.065;
+      // Patch 6: GDP-1 packer deleted; 15 mm foam from the 2 490 unit top to the 2 505 head-plate underside.
+      const packH = Math.max(0.004, HEAD_SOF - 0.001 - (headBot + headH));
       tagOpening(addBox(group, roW, headH, frameD, materials.timber, 0, headBot + headH / 2, 0));
       tagOpening(addBox(group, roW, packH, frameD, materials.timber, 0, headBot + headH + packH / 2, 0));
       const closerBot = headBot + headH + packH;
@@ -1908,7 +1920,8 @@ function buildModel() {
       }
       const leafTop = unitH;
       const headBot = leafTop + REVEAL;
-      const headH = 0.070;
+      // Patch 6: BDF-9 160x65 head filler 2 440 -> 2 505 (the 70 mm frame head would poke 8 mm into the head plate)
+      const headH = Math.min(0.070, HEAD_SOF - 0.001 - headBot);
       const frameW = leafW + REVEAL + 2 * jambT;
       const frameC = hingeX + (leafW + REVEAL) / 2;
       tagOpening(addBox(group, frameW, headH, frameD, materials.timber, frameC, headBot + headH / 2, 0));
@@ -5495,8 +5508,8 @@ function buildClashes(braceMeshes, worktops, segs, verts, U, plateTop, rIn) {
   // Window vs worktop: a clash only if the opening overlaps a 900 mm work surface
   // in plan and the sill is below the worktop. Rev l: kitchen sill 1 380 (frame
   // stayed in space) leaves a 480 mm apron above the 900 mm counter; other sills 580.
-  const WIN_HEAD = 2.480;
-  const SILL_OF = { kitchen: 1.380, big: 0.580, small: 0.580 };
+  const WIN_HEAD = 2.490; // Patch 6
+  const SILL_OF = { kitchen: 1.390, big: 0.590, small: 0.590 };
   function planOverlaps(seg, box) {
     if (!box) return false;
     for (let i = 0; i <= 40; i++) {
@@ -7047,7 +7060,7 @@ async function init() {
   const res = await fetch('data/geometry.json');
   G = await res.json();
   applyV1yPlan(G);
-  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lightweight')).json();
+  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw6')).json();
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87a0b8);
