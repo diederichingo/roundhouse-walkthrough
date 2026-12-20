@@ -351,7 +351,14 @@ export class V8Frame {
       const proxy = new THREE.Mesh(geom, isOak ? this.mats.oak : this.mats.steel);
       proxy.userData.fixing = true;
       proxy.updateMatrixWorld(true);
-      const cat = f.kind === 'shoe' || (f.label || '').includes('shoe bolt') ? 'found'
+      const fid = f.id || '';
+      const cat = (f.kind === 'shoe' || fid.startsWith('ANC-PB9') || fid.startsWith('BOLT-PB9')) ? 'found'
+        : (fid.startsWith('KBS') || fid.startsWith('BOLT-KBS')) ? 'brace'
+        : (fid.startsWith('RFSPL') || fid.startsWith('BOLT-RFSPL')) ? 'rafter'
+        : (fid.startsWith('SPL9') || fid.startsWith('BOLT-SPL9') || fid.startsWith('SCR-SPL9') || fid.startsWith('SCR-PX') || fid.startsWith('ABR90')) ? 'purlin'
+        : (fid.startsWith('SAD9') || fid.startsWith('BOLT-SAD9') || fid.startsWith('SCR-PH')) ? 'beam'
+        : (fid.startsWith('ANC-SP') || fid.startsWith('HPSTRAP')) ? 'ring'
+        : (fid.startsWith('ANC-USP') || fid.startsWith('LSTRAP') || fid.startsWith('SCR-SHED')) ? 'shed'
         : (this.byId.get(f.pieces[0]) ? this.byId.get(f.pieces[0]).cat : 'brace');
       const rec = { f, geom, proxy, oak: isOak, cat, box: geom.boundingBox.clone() };
       proxy.userData.fixRec = rec;
@@ -468,7 +475,7 @@ export class V8Frame {
     const items = [], pcs = [];
     // at a main-frame joint show only the main frame (posts, beams, purlins, braces): the closing
     // studs and plates around it would hide the cuts
-    const PRIMARY = new Set(['post', 'beam', 'purlin', 'brace']);
+    const PRIMARY = new Set(['post', 'beam', 'purlin', 'brace', 'rafter']);
     const primaryJoint = seedIds.some((id) => this.byId.get(id) && PRIMARY.has(this.byId.get(id).cat));
     for (const r of this.pieces) {
       if (this.hidden.has(r.p.id) || this.catOff.has(r.cat)) continue;
@@ -584,23 +591,49 @@ function list(s) {
   if (!s || s === '-') return '';
   return '<ul>' + String(s).split(/;\s+(?=[A-Z0-9][A-Za-z0-9+\-.]*:)/).map((x) => `<li>${esc(x)}</li>`).join('') + '</ul>';
 }
-export function pieceHtml(rec, fit) {
+function summarizeFixings(fxList) {
+  if (!fxList || !fxList.length) return '';
+  const groups = new Map();
+  for (const r of fxList) {
+    const f = r.f || r;
+    const key = (f.mark || f.kind || 'metal') + '|' + (f.spec || f.label || '');
+    if (!groups.has(key)) groups.set(key, { mark: f.mark || f.kind, spec: f.spec || f.label, count: 0 });
+    groups.get(key).count++;
+  }
+  let out = '<div class="joint-hw"><b>v9 hardware at this joint (' + fxList.length + ' items):</b><ul>';
+  for (const g of groups.values()) {
+    out += '<li><b>' + g.count + ' × ' + esc(g.mark) + '</b> — ' + esc(g.spec) + '</li>';
+  }
+  out += '</ul></div>';
+  return out;
+}
+export function pieceHtml(rec, fit, jointInfo) {
   const p = rec.p;
   const sp = rec.roofEdge ? 'Treated Douglas fir, 28 mm boards (Patch 5)' : ({ glulam: 'GL24h glulam', df: 'KVH C24 / local Douglas fir', treated: 'Class 3/4 treated Douglas fir / pine', oak: 'Oak', hardwood: 'Hardwood' }[rec.species] || rec.species);
   const fmt = (v) => Number(v).toLocaleString('en', { maximumFractionDigits: 1 }).replace(/,/g, ' ');
   let h = '<h3>' + esc(p.mark) + ' <small>' + esc(p.id) + '</small></h3>';
-  h += '<p class="muted">v9 code · ' + esc(p.group) + '</p>';
+  h += '<p class="muted">Locked v9 · ' + esc(p.group) + '</p>';
   h += '<p><b>' + esc(sp) + '</b> · section ' + esc(p.section) + (p.section_note ? ' — ' + esc(p.section_note) : '') + '</p>';
   const drawn = p.drawn_length_mm != null ? p.drawn_length_mm : null;
-  h += '<p>Cut length <b>' + fmt(p.cut) + ' mm</b>' + (drawn != null && Math.abs(drawn - p.cut) > 2 ? ' <span class="muted">(centreline drawn ' + fmt(drawn) + ' mm)</span>' : '') + '</p>';
-  h += '<p class="muted">Status ' + esc(p.status) + (p.qty && p.qty > 1 ? ' · qty ' + p.qty : '') + '</p>';
+  h += '<p>Cut length <b>' + fmt(p.cut) + ' mm</b>' + (drawn != null && Math.abs(drawn - p.cut) > 2 ? ' <span class="muted">(drawn ' + fmt(drawn) + ' mm)</span>' : '') + '</p>';
   if (p.a && p.b) h += '<p class="muted">A (' + p.a.map((v) => v.toFixed(3)).join(', ') + ') → B (' + p.b.map((v) => v.toFixed(3)).join(', ') + ') m</p>';
+  if (jointInfo && jointInfo.fx && jointInfo.fx.length) {
+    h += summarizeFixings(jointInfo.fx);
+  }
   if (p.notes) h += '<details><summary>v9 notes</summary><p class="muted">' + esc(p.notes) + '</p></details>';
-  h += '<p class="muted">Plain box from the v9 centreline, square ends. Joints, plates and bolts are not modelled in this view.</p>';
   if (p.edge_trim_note) h += '<p class="muted">' + esc(p.edge_trim_note) + '</p>';
   return h;
 }
-export function fixingHtml(rec) {
+export function fixingHtml(rec, jointInfo) {
   const f = rec.f;
-  return `<h3>${esc(f.label)}</h3><p class="muted">${esc(f.kind)} · on ${f.pieces.map(esc).join(', ')}</p><p class="muted">Connections v8.6 (metal parts list); see the exploded view for where it goes.</p>`;
+  let h = '<h3>' + esc(f.mark ? f.mark + ' — ' + f.label : f.label) + '</h3>';
+  h += '<p class="muted">Locked v9 Connections (File 03) · ' + esc(f.kind) + ' · connects ' + f.pieces.map(esc).join(', ') + '</p>';
+  if (f.spec) h += '<p>' + esc(f.spec) + '</p>';
+  if (jointInfo && jointInfo.pcs && jointInfo.pcs.length) {
+    h += '<p class="muted"><b>Timber in joint:</b> ' + jointInfo.pcs.map((r) => esc(r.p.mark + ' (' + r.p.id + ')')).join(', ') + '</p>';
+  }
+  if (jointInfo && jointInfo.fx && jointInfo.fx.length) {
+    h += summarizeFixings(jointInfo.fx);
+  }
+  return h;
 }

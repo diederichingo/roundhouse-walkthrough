@@ -242,18 +242,7 @@ export function buildV9Shell(houseGroup, ctx) {
 
   // ---- foundation: moved to js/v9foundation.js (detailed v9 foundation + rebar, B-19 / B-14)
 
-  // ---- post bases: lifted HDG bases, 30 mm stand-off (posts start at 80 / 430 / 30 AFF)
-  if (ctx && ctx.posts) {
-    for (const p of ctx.posts) {
-      const z0 = p.kind === 'corner' ? 0.05 : (p.kind === 'central' ? 0.0 : 0.40);
-      const z1 = p.foot;
-      if (z1 - z0 < 0.005) continue;
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, z1 - z0, 0.16), M.steel);
-      b.position.set(p.x, (z0 + z1) / 2, -p.y);
-      b.userData.viewLayer = 'steel'; b.userData.member = 'steel'; b.userData.v9 = true;
-      g.add(b);
-    }
-  }
+  // ---- post bases: 15 clickable PB-9 bases + 60 M16 anchors + 30 M16 cheek bolts are modelled in data/timber_v9.json
   houseGroup.add(g);
   out.solar = solar;
   return out;
