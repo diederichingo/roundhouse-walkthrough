@@ -11,11 +11,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
-import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw11';
-import { buildV9Shell } from './v9shell.js?v=v9-lw11';
+import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw12';
+import { buildV9Shell } from './v9shell.js?v=v9-lw12';
 import { buildV9Foundation } from './v9foundation.js?v=v9-lw7';
 
-const APP_VERSION = 'v9-lw11';
+const APP_VERSION = 'v9-lw12';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -6991,6 +6991,7 @@ function showPieceSheet(rec, point, inExploded = false) {
     el = document.createElement('div');
     el.id = 'pieceSheet';
     el.innerHTML = '<div class="ps-body"></div><div class="ps-btns">'
+      + '<button type="button" data-a="toggle">Details</button>'
       + '<button type="button" data-a="explode">Exploded joint</button>'
       + '<button type="button" data-a="hide">Hide piece</button>'
       + '<button type="button" data-a="close">Close</button></div>';
@@ -6998,6 +6999,11 @@ function showPieceSheet(rec, point, inExploded = false) {
     el.addEventListener('click', (ev) => {
       const a = ev.target && ev.target.dataset && ev.target.dataset.a;
       if (!a) return;
+      if (a === 'toggle') {
+        const collapsed = el.classList.toggle('ps-collapsed');
+        ev.target.textContent = collapsed ? 'Show details' : 'Hide details';
+        return;
+      }
       if (a === 'close') { hidePieceSheet(); if (v8frame.exploded) closeExploded(); v8frame.clearSelection(); }
       if (a === 'hide' && _sheetRec && _sheetRec.p) { v8frame.hidePiece(_sheetRec.p.id); hidePieceSheet(); syncFramePanel(); }
       if (a === 'explode' && _sheetPoint) {
@@ -7014,6 +7020,10 @@ function showPieceSheet(rec, point, inExploded = false) {
   el.querySelector('[data-a="hide"]').hidden = !rec.p || inExploded;
   el.querySelector('[data-a="explode"]').hidden = false;
   el.querySelector('[data-a="explode"]').textContent = v8frame.exploded ? 'Back to model' : 'Exploded joint';
+  const isPhone = window.innerWidth <= 640;
+  el.classList.toggle('ps-collapsed', isPhone);
+  const tBtn = el.querySelector('[data-a="toggle"]');
+  if (tBtn) { tBtn.hidden = false; tBtn.textContent = isPhone ? 'Show details' : 'Hide details'; }
   el.hidden = false;
   el.scrollTop = 0;
   document.body.classList.add('sheet-open');
@@ -7254,7 +7264,7 @@ async function init() {
   const res = await fetch('data/geometry.json');
   G = await res.json();
   applyV1yPlan(G);
-  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw11')).json();
+  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw12')).json();
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87a0b8);
