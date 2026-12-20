@@ -1,5 +1,5 @@
 /**
- * v8 local: carpenter-accurate timber frame from data/timber_v8.json
+ * v8 local: carpenter-accurate timber frame from data/timber_v9.json
  * (Roundhouse rev2026-12-08v8c centrelines + Timber v29 numbers / cuts + Connections v8.6 fixings).
  * Drawing coords (x east, y north, z up) → world (x, z, −y).
  * Nothing is labelled until a piece or fixing is tapped.
