@@ -1,8 +1,8 @@
 {
   "units": "mm, convert to metres in the viewer. Origin at house centre, +x east, +y north, +z up from FFL.",
   "R_cl": 5000,
-  "tanPitch": 0.1227845609029046,
-  "pitchDeg": 7.0,
+  "tanPitch": 0.08748866352592401,
+  "pitchDeg": 5.0,
   "fflAboveGrade": 0,
   "plinth": {
     "w": 400,
@@ -1576,8 +1576,8 @@
     "soffit_south_wall": 2670,
     "soffit_centre": 3283.9,
     "soffit_north_wall": 3897.8,
-    "eaves_south_cover": 2962.7,
-    "eaves_north_cover": 4485.2,
+    "eaves_south_cover": 3397.0,
+    "eaves_north_cover": 4403.0,
     "note": "rev l: clay floor at grade; frame AFF +180 mm (head 2555, windows 580-2480). Roof underside AFF: S 3490 / C 4104 / N 4718.",
     "roof_plan_m": [
       16.5,
