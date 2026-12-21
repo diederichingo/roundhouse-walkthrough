@@ -186,13 +186,17 @@ export function buildV9Shell(houseGroup, ctx) {
     }
     parts.forEach((m) => tag(m, m.name));
   }
+  // Boeiboorden sit 30 mm outside the purlin/rafter edge line (zero coplanar z-fighting with purlins/beams)
+  const BB_OUT = 0.030;
+  const BO = { x0: R.x0 - BB_OUT, x1: R.x1 + BB_OUT, y0: R.y0 - BB_OUT, y1: R.y1 + BB_OUT };
+  const BI = { x0: BO.x0 + BB_T, x1: BO.x1 - BB_T, y0: BO.y0 + BB_T, y1: BO.y1 - BB_T };
   // N coping runs the full width incl. the corners; E / W coping runs from the S edge up to the N board outer face
-  capRun('x', I.y1, R.y1, R.x0 - OVER, R.x1 + OVER, 'metal drip coping N');
-  capRun('y', I.x1, R.x1, R.y0 - OVER, I.y1, 'metal drip coping E');
-  capRun('y', R.x0, I.x0, R.y0 - OVER, I.y1, 'metal drip coping W');
+  capRun('x', BI.y1, BO.y1, BO.x0 - OVER, BO.x1 + OVER, 'metal drip coping N');
+  capRun('y', BI.x1, BO.x1, BO.y0 - OVER, BI.y1, 'metal drip coping E');
+  capRun('y', BO.x0, BI.x0, BO.y0 - OVER, BI.y1, 'metal drip coping W');
 
   // South: perforated aluminium drainage trim D-15 over the flush fascia top, projecting into the gutter
-  tag(slopedSlab(R.x0, R.x1, R.y0 - 0.040, I.y0 + 0.001, (y) => osbTop(Math.max(y, R.y0)) + 0.008 / COS5, 0.005, M.trim, 'roofEdge', 'drainage trim D-15 south'), 'drainage trim D-15 south');
+  tag(slopedSlab(BO.x0, BO.x1, BO.y0 - 0.040, I.y0 + 0.001, (y) => osbTop(Math.max(y, R.y0)) + 0.008 / COS5, 0.005, M.trim, 'roofEdge', 'drainage trim D-15 south'), 'drainage trim D-15 south');
 
   // Ventilation: continuous slot(s) in the rafter channel zone, S intake / N exhaust, stainless mesh D-06.
   // Slot height is to confirm (Timber): drawn 60 mm high, centred in the 100 mm channel zone (ASSUMED).
@@ -211,13 +215,10 @@ export function buildV9Shell(houseGroup, ctx) {
   const chanMidS = 3.328507708802372, chanMidN = 4.334627339350498; // master channel_s_aff / channel_n_aff centres
   for (const [side, zc, nm] of [['S', chanMidS, 'intake ventilation mesh D-06 south'], ['N', chanMidN, 'exhaust ventilation mesh D-06 north']]) {
     const out = side === 'S' ? -1 : 1;            // outward northing direction
-    const yFace = side === 'S' ? R.y0 : R.y1;
-    // dark slot border 1 mm proud of the outer board face, stainless mesh just in front of it
-    const back = new THREE.Mesh(new THREE.BoxGeometry(R.x1 - R.x0, SLOT_H + 0.012, 0.004), M.meshBack);
-    back.position.set((R.x0 + R.x1) / 2, zc, -(yFace + out * 0.008));    // 8 mm proud of outer board face (zero mobile z-fighting)
-    tag(back, nm + ' slot');
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(R.x1 - R.x0 - 0.004, SLOT_H, 0.002), meshMat);
-    mesh.position.set((R.x0 + R.x1) / 2, zc, -(yFace + out * 0.013));
+    const yFace = side === 'S' ? BO.y0 : BO.y1;
+    // Single clean stainless mesh strip 6 mm proud of the boeiboord outer face (no dual coplanar slot+mesh)
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(BO.x1 - BO.x0 - 0.008, SLOT_H, 0.004), meshMat);
+    mesh.position.set((BO.x0 + BO.x1) / 2, zc, -(yFace + out * 0.006));
     tag(mesh, nm);
   }
   g.add(edge);
@@ -230,11 +231,11 @@ export function buildV9Shell(houseGroup, ctx) {
     shape.lineTo(ri, 0);
     shape.absarc(0, 0, ri, 2 * Math.PI, Math.PI, true);
     shape.closePath();
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: R.x1 - R.x0, bevelEnabled: false, curveSegments: 12 });
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: BO.x1 - BO.x0, bevelEnabled: false, curveSegments: 12 });
     geo.rotateY(Math.PI / 2); // extrude along +x
     const m = new THREE.Mesh(geo, M.gutter);
     const yEdgeTop = epdmTop(R.y0);
-    m.position.set(R.x0, yEdgeTop - 0.055, -R.y0 + ro + 0.018); // cleanly clear of BB-S fascia & D-06 vent mesh
+    m.position.set(BO.x0, yEdgeTop - 0.055, -BO.y0 + ro + 0.016); // cleanly clear of BB-S fascia & D-06 vent mesh
     m.userData.viewLayer = 'roofCover';
     m.userData.v9 = true;
     m.name = 'south gutter 13.75 m';
