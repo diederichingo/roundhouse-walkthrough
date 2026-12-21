@@ -11,11 +11,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
-import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw12';
-import { buildV9Shell } from './v9shell.js?v=v9-lw12';
+import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw13';
+import { buildV9Shell } from './v9shell.js?v=v9-lw13';
 import { buildV9Foundation } from './v9foundation.js?v=v9-lw7';
 
-const APP_VERSION = 'v9-lw12';
+const APP_VERSION = 'v9-lw13';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -1766,7 +1766,7 @@ function buildModel() {
     // Full-depth curved sill board (rIn..rOut) bridging inner and outer faces cleanly with zero corner gaps.
     // Patch 6: run the sill board under the full foot of the mullions / jambs on both sides
     // (0.08 deg was only ~7 mm; the 80 mm JS-1 foot showed a dark slot beside the board end).
-    const sbHalf = (v) => (v ? (mm(v.w_cl) / 2 + 6) / R * 180 / Math.PI : 0.5);
+    const sbHalf = (v) => (v ? (mm(v.w_cl) / 2 + 0.006) / R * 180 / Math.PI : 0.5);
     const sv0 = segs.length ? verts.find((v) => Math.abs(v.theta - a0) < 1.2 && v.theta <= a0 + 1e-6) : null;
     const sv1 = verts.find((v) => Math.abs(v.theta - a1) < 1.2 && v.theta >= a1 - 1e-6);
     const sillBand = ringBand(rIn - 0.008, rOut + 0.008, a0 - Math.max(0.08, sbHalf(sv0)), a1 + Math.max(0.08, sbHalf(sv1)), z0 - 0.016, z0 + 0.002, materials.timber, 8);
@@ -7264,7 +7264,7 @@ async function init() {
   const res = await fetch('data/geometry.json');
   G = await res.json();
   applyV1yPlan(G);
-  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw12')).json();
+  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw13')).json();
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87a0b8);
