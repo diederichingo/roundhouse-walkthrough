@@ -11,11 +11,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
-import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw13';
-import { buildV9Shell } from './v9shell.js?v=v9-lw13';
+import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw14';
+import { buildV9Shell } from './v9shell.js?v=v9-lw14';
 import { buildV9Foundation } from './v9foundation.js?v=v9-lw7';
 
-const APP_VERSION = 'v9-lw13';
+const APP_VERSION = 'v9-lw14';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -7264,13 +7264,13 @@ async function init() {
   const res = await fetch('data/geometry.json');
   G = await res.json();
   applyV1yPlan(G);
-  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw13')).json();
+  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw14')).json();
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87a0b8);
   scene.fog = new THREE.Fog(0x87a0b8, 40, 80);
 
-  camera = new THREE.PerspectiveCamera(60, 2, 0.12, 80);
+  camera = new THREE.PerspectiveCamera(60, 2, 0.18, 80);
   camera.position.set(START_CAM.x, START_CAM.y, START_CAM.z);
   camera.lookAt(START_CAM.tx, START_CAM.ty, START_CAM.tz);
 
@@ -7619,7 +7619,7 @@ function isPhoneLike() {
 function currentPixelCap() {
   if (quality === 'fast') return 1.25;
   // Phone Smooth is the middle setting: MSAA2+FXAA at cap 1.25 (not 1.5).
-  return isPhoneLike() ? 1.25 : 2;
+  return isPhoneLike() ? 2.0 : 2;
 }
 function loadQuality() {
   // v8 local: Smooth always (desktop MSAA4+FXAA cap 2, phone MSAA2+FXAA cap 1.25). Never Fast.
