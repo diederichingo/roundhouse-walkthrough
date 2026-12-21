@@ -6831,46 +6831,253 @@ function isChild(root, obj) {
   return false;
 }
 
-function pickMeasure(e) {
-  ndcFromEvent(e);
+let measureHoverMesh = null;
+
+function isEffectivelyVisible(obj) {
+  let o = obj;
+  while (o) {
+    if (!o.visible) return false;
+    o = o.parent;
+  }
+  return true;
+}
+
+function isMeasureTarget(obj) {
+  if (!obj || !obj.isMesh) return false;
+  if (!isEffectivelyVisible(obj)) return false;
+  const ud = obj.userData || {};
+  if (ud._replacedByV9Found || ud.member === 'compass' || ud.viewLayer === 'overlay') return false;
+  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+  for (const m of mats) {
+    if (!m || m.visible === false) return false;
+    if (
+      m === materials.glass ||
+      m === materials.headroom ||
+      m === materials.clash ||
+      m === materials.clashAmber ||
+      m === materials.clashLine ||
+      m === materials.measure
+    ) return false;
+    if (m.transparent && m.opacity <= 0.50) return false;
+  }
+  return true;
+}
+
+function raycastMeasureNdc(nx, ny) {
+  pointer.set(nx, ny);
+  houseGroup.updateMatrixWorld(true);
+  camera.updateMatrixWorld(true);
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(houseGroup.children, true);
-  if (!hits.length) return;
-  const p = hits[0].point.clone();
-  measurePts.push(p);
-  if (measurePts.length > 2) measurePts = measurePts.slice(-1);
+  for (let i = 0; i < hits.length; i++) {
+    if (isMeasureTarget(hits[i].object)) return hits[i];
+  }
+  return null;
+}
+
+function raycastMeasureEvent(e) {
+  if (mode === 'walk' && pointerLocked) {
+    return raycastMeasureNdc(0, 0);
+  }
+  ndcFromEvent(e);
+  return raycastMeasureNdc(pointer.x, pointer.y);
+}
+
+function ensureMeasureHover() {
+  if (measureHoverMesh) return measureHoverMesh;
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.018, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffd56a, depthTest: false, transparent: true, opacity: 0.9 })
+  );
+  core.renderOrder = 999;
+  const ring = new THREE.Mesh(
+    new THREE.SphereGeometry(0.024, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0x1b1916, side: THREE.BackSide, depthTest: false, transparent: true, opacity: 0.85 })
+  );
+  ring.renderOrder = 998;
+  g.add(ring, core);
+  g.visible = false;
+  scene.add(g);
+  measureHoverMesh = g;
+  return g;
+}
+
+function hideMeasureHover() {
+  if (measureHoverMesh) measureHoverMesh.visible = false;
+}
+
+function updateMeasureHover(e) {
+  if (!measureOn) { hideMeasureHover(); return; }
+  const hit = raycastMeasureEvent(e);
+  const m = ensureMeasureHover();
+  if (hit) {
+    m.position.copy(hit.point);
+    m.visible = true;
+  } else {
+    m.visible = false;
+  }
+}
+
+function fmtMeasureLen(meters) {
+  if (meters >= 1) return `${meters.toFixed(2)} m`;
+  const cm = meters * 100;
+  return `${cm.toFixed(1).replace(/\.0$/, '')} cm`;
+}
+
+function makeMeasureLabel(text) {
+  const c = document.createElement('canvas');
+  c.width = 640; c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 640, 128);
+  ctx.fillStyle = 'rgba(20,18,16,0.88)';
+  roundRect(ctx, 8, 14, 624, 100, 18);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,213,106,0.75)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = '#fff8e6';
+  ctx.font = 'bold 34px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 320, 64);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  spr.scale.set(1.55, 0.31, 1);
+  spr.renderOrder = 999;
+  return spr;
+}
+
+function makeMeasurePin(pos, colorHex) {
+  const g = new THREE.Group();
+  g.position.copy(pos);
+  const outline = new THREE.Mesh(
+    new THREE.SphereGeometry(0.028, 14, 14),
+    new THREE.MeshBasicMaterial({ color: 0x181614, side: THREE.BackSide })
+  );
+  const body = new THREE.Mesh(
+    new THREE.SphereGeometry(0.022, 14, 14),
+    new THREE.MeshBasicMaterial({ color: colorHex })
+  );
+  const dot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.010, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false })
+  );
+  dot.renderOrder = 998;
+  g.add(outline, body, dot);
+  return g;
+}
+
+function clearMeasure() {
+  measurePts = [];
   redrawMeasure();
 }
 
-function redrawMeasure() {
+function setMeasureMode(on) {
+  measureOn = !!on;
+  const btn = document.getElementById('btnMeasure');
+  if (btn) btn.setAttribute('aria-pressed', String(measureOn));
+  document.body.classList.toggle('measure-on', measureOn);
+  const hud = document.getElementById('measureHud');
+  if (!measureOn) {
+    measurePts = [];
+    hideMeasureHover();
+    redrawMeasure();
+    if (hud) hud.classList.remove('on');
+  } else {
+    redrawMeasure();
+  }
+}
+
+function pickMeasure(e) {
+  const hit = raycastMeasureEvent(e);
+  if (!hit) return false;
+  const p = hit.point.clone();
+  if (measurePts.length >= 2) measurePts = [p];
+  else measurePts.push(p);
+  redrawMeasure();
+  return true;
+}
+
+function disposeMeasureGroup() {
   while (measureGroup.children.length) {
     const c = measureGroup.children[0];
     measureGroup.remove(c);
-    if (c.geometry) c.geometry.dispose();
+    c.traverse((n) => {
+      if (n.geometry) n.geometry.dispose();
+      if (n.material) {
+        if (n.material.map) n.material.map.dispose();
+        n.material.dispose();
+      }
+    });
   }
+}
+
+function renderMeasureHud(html, showClear) {
   const hud = document.getElementById('measureHud');
-  measurePts.forEach((p) => {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 12), materials.measure);
-    s.position.copy(p);
-    measureGroup.add(s);
+  if (!hud) return;
+  if (!measureOn) {
+    hud.classList.remove('on');
+    return;
+  }
+  hud.innerHTML = `<span class="m-text">${html}</span>` + (showClear ? '<button type="button" class="m-clear" aria-label="Clear measurement">Clear</button>' : '');
+  const clr = hud.querySelector('.m-clear');
+  if (clr) {
+    clr.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      clearMeasure();
+    });
+  }
+  hud.classList.add('on');
+}
+
+function redrawMeasure() {
+  disposeMeasureGroup();
+  measurePts.forEach((p, idx) => {
+    measureGroup.add(makeMeasurePin(p, idx === 0 ? 0xffd56a : 0x5de2ff));
   });
   if (measurePts.length === 2) {
     const a = measurePts[0], b = measurePts[1];
-    const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
-    measureGroup.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xffd56a })));
-    const d = a.distanceTo(b);
-    const mmv = d * 1000;
+    const d3 = a.distanceTo(b);
+    const horiz = Math.hypot(b.x - a.x, b.z - a.z);
+    const vert = Math.abs(b.y - a.y);
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([a, b]);
+    const lineVis = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffd56a, depthTest: false, transparent: true, opacity: 0.95 }));
+    lineVis.renderOrder = 997;
+    measureGroup.add(lineVis);
+
+    let sprText, hudHtml;
+    if (vert < 0.015) {
+      const main = d3 >= 1 ? `${d3.toFixed(2)} m (${Math.round(d3 * 100)} cm)` : `${fmtMeasureLen(d3)} (${Math.round(d3 * 1000)} mm)`;
+      sprText = main;
+      hudHtml = `<strong>${main}</strong>`;
+    } else if (horiz < 0.015) {
+      const main = `${fmtMeasureLen(d3)} vert (${Math.round(d3 * 1000)} mm)`;
+      sprText = main;
+      hudHtml = `<strong>${main}</strong>`;
+    } else {
+      // Draw horizontal projection guide so clearance between furniture and wall is visually clear
+      const hCorner = new THREE.Vector3(b.x, a.y, b.z);
+      const hGeo = new THREE.BufferGeometry().setFromPoints([a, hCorner, b]);
+      const hLine = new THREE.Line(hGeo, new THREE.LineBasicMaterial({ color: 0x5de2ff, depthTest: false, transparent: true, opacity: 0.5 }));
+      hLine.renderOrder = 996;
+      measureGroup.add(hLine);
+
+      sprText = `${fmtMeasureLen(horiz)} horiz · ${fmtMeasureLen(d3)} 3D`;
+      hudHtml = `<strong>${fmtMeasureLen(horiz)} horiz</strong> · ${fmtMeasureLen(d3)} 3D <span class="m-sub">(Δh ${fmtMeasureLen(vert)})</span>`;
+    }
+
     const mid = a.clone().lerp(b, 0.5);
-    const spr = makeLabel(mmv >= 1000 ? `${d.toFixed(3)} m` : `${mmv.toFixed(0)} mm`);
-    spr.position.copy(mid).add(new THREE.Vector3(0, 0.15, 0));
+    const spr = makeMeasureLabel(sprText);
+    spr.position.copy(mid).add(new THREE.Vector3(0, 0.14, 0));
     measureGroup.add(spr);
-    hud.textContent = mmv >= 1000
-      ? `${d.toFixed(3)} m  (${mmv.toFixed(0)} mm)`
-      : `${mmv.toFixed(0)} mm`;
-    hud.classList.add('on');
+    renderMeasureHud(hudHtml, true);
+  } else if (measurePts.length === 1) {
+    renderMeasureHud('Point A set — tap point B', true);
   } else {
-    hud.textContent = measurePts.length === 1 ? 'Tap a second point' : 'Tap two points';
-    hud.classList.add('on');
+    renderMeasureHud('Tap point A on any surface', false);
   }
 }
 
@@ -7389,19 +7596,15 @@ function bindUI() {
   if (btnQFast) btnQFast.addEventListener('click', () => setQuality('fast'));
   if (btnQSmooth) btnQSmooth.addEventListener('click', () => setQuality('smooth'));
   syncQualityUi();
-  document.getElementById('btnMeasure').addEventListener('click', (e) => {
-    measureOn = !measureOn;
-    e.currentTarget.setAttribute('aria-pressed', String(measureOn));
-    const hud = document.getElementById('measureHud');
-    if (!measureOn) {
-      measurePts = [];
-      redrawMeasure();
-      hud.classList.remove('on');
-    } else {
-      hud.textContent = 'Tap two points';
-      hud.classList.add('on');
-    }
+  document.getElementById('btnMeasure').addEventListener('click', () => {
+    setMeasureMode(!measureOn);
   });
+  const mHudEl = document.getElementById('measureHud');
+  if (mHudEl) {
+    ['pointerdown', 'pointerup', 'wheel', 'touchstart'].forEach((t) =>
+      mHudEl.addEventListener(t, (ev) => ev.stopPropagation(), { passive: true })
+    );
+  }
   document.getElementById('togglePanel').addEventListener('click', () => {
     document.getElementById('panel').classList.toggle('hidden');
   });
@@ -7489,14 +7692,25 @@ function bindUI() {
   // clamp per-event spikes, and scale in CSS pixels (devicePixelRatio-independent).
   // Joystick look (default on touch): the down point is an anchor; held offset sets a
   // continuous yaw/pitch rate. Look and the move joystick use distinct pointer IDs.
-  let downX = 0, downY = 0, downT = 0, lastX = 0, lastY = 0;
+  let lastX = 0, lastY = 0;
   let lookIgnoreNext = false;
+  const activePtrs = new Map();
+  let gestureWasMulti = false;
   function stopLookGesture() {
     lookIgnoreNext = false;
     endLook();
   }
   canvas.addEventListener('pointerdown', (e) => {
-    downX = lastX = e.clientX; downY = lastY = e.clientY; downT = performance.now();
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePtrs.set(e.pointerId, {
+      downX: e.clientX,
+      downY: e.clientY,
+      maxMove: 0,
+      downT: performance.now(),
+      pointerType: e.pointerType
+    });
+    if (activePtrs.size > 1) gestureWasMulti = true;
+    lastX = e.clientX; lastY = e.clientY;
     if (mode !== 'walk' || pointerLocked || inJoy(e)) return;
     if (looking || lookPtr != null) return; // another finger is already looking
     if (joyPtr != null && e.pointerId === joyPtr) return;
@@ -7512,6 +7726,14 @@ function bindUI() {
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* already captured */ }
   });
   canvas.addEventListener('pointermove', (e) => {
+    const rec = activePtrs.get(e.pointerId);
+    if (rec) {
+      const d = Math.hypot(e.clientX - rec.downX, e.clientY - rec.downY);
+      if (d > rec.maxMove) rec.maxMove = d;
+    }
+    if (measureOn && e.pointerType === 'mouse' && activePtrs.size === 0 && !pointerLocked) {
+      updateMeasureHover(e);
+    }
     if (mode === 'walk' && pointerLocked) return; // movement handled by mousemove
     if (!looking || (lookPtr != null && e.pointerId !== lookPtr)) return;
     if (lookMode === 'joystick' && lookJoy.active) {
@@ -7534,12 +7756,19 @@ function bindUI() {
     ({ dx, dy } = clampDelta(dx, dy, kind === 'touch' ? LOOK_DELTA_CLAMP_TOUCH : LOOK_DELTA_CLAMP_MOUSE));
     applyLookDelta(dx, dy, kind);
   });
+  canvas.addEventListener('pointerleave', () => { hideMeasureHover(); });
   function onLookUp(e) {
-    if (lookPtr != null && e.pointerId !== lookPtr) return;
-    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-    const elapsed = performance.now() - downT;
-    stopLookGesture();
-    if (moved < 8 && elapsed < 600) {
+    const rec = activePtrs.get(e.pointerId);
+    activePtrs.delete(e.pointerId);
+    const wasMulti = gestureWasMulti;
+    if (activePtrs.size === 0) gestureWasMulti = false;
+    if (lookPtr != null && e.pointerId === lookPtr) stopLookGesture();
+    if (!rec || wasMulti) return;
+    const moveTol = rec.pointerType === 'mouse' ? 6 : 10;
+    const finalMove = Math.hypot(e.clientX - rec.downX, e.clientY - rec.downY);
+    const moved = Math.max(rec.maxMove, finalMove);
+    const elapsed = performance.now() - rec.downT;
+    if (moved <= moveTol && elapsed < 600) {
       if (measureOn) { pickMeasure(e); return; }
       if (pickDoor(e)) return;
       if (pickFrame(e)) return;
@@ -7550,8 +7779,9 @@ function bindUI() {
   }
   canvas.addEventListener('pointerup', onLookUp);
   canvas.addEventListener('pointercancel', (e) => {
-    if (lookPtr != null && e.pointerId !== lookPtr) return;
-    stopLookGesture();
+    activePtrs.delete(e.pointerId);
+    if (activePtrs.size === 0) gestureWasMulti = false;
+    if (lookPtr != null && e.pointerId === lookPtr) stopLookGesture();
   });
   document.addEventListener('pointerlockchange', () => {
     pointerLocked = document.pointerLockElement === canvas;
@@ -7862,6 +8092,32 @@ window.__roundhouse = {
   getRevN: () => ({ iw: IW_N, curtain: CURTAIN_N, door: BATH_DOOR, wardrobe: WARDROBE, p2: P2_WALL, p3: P3_O2, closetWest: CLOSET_WEST, bdCloset: BD_CLOSET, bedHead: BED_HEAD_WALL, shower: SHOWER_O2A, doorwayHead: DOORWAY_HEAD, kitchen: KITCHEN_M, sink: SINK_BOWL, innerWall: G && G.innerWall && G.innerWall.revN }),
   setMode,
   setClashes,
+  setMeasure: setMeasureMode,
+  clearMeasure,
+  raycastMeasureNdc: (nx, ny) => {
+    const h = raycastMeasureNdc(nx, ny);
+    if (!h) return null;
+    return {
+      point: { x: h.point.x, y: h.point.y, z: h.point.z },
+      distance: h.distance,
+      name: h.object.name || '',
+      viewLayer: (h.object.userData && h.object.userData.viewLayer) || '',
+      member: (h.object.userData && h.object.userData.member) || '',
+      visible: isEffectivelyVisible(h.object)
+    };
+  },
+  getMeasureState: () => {
+    const a = measurePts[0] || null, b = measurePts[1] || null;
+    return {
+      on: measureOn,
+      count: measurePts.length,
+      points: measurePts.map((p) => ({ x: p.x, y: p.y, z: p.z })),
+      horiz: (a && b) ? Math.hypot(b.x - a.x, b.z - a.z) : null,
+      vert: (a && b) ? Math.abs(b.y - a.y) : null,
+      dist3d: (a && b) ? a.distanceTo(b) : null,
+      hudText: (document.getElementById('measureHud') || {}).textContent || ''
+    };
+  },
   setHeights(v) {
     heightsOn = !!v;
     labelGroup.visible = false;

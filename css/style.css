@@ -177,13 +177,25 @@ body.walk .posture {
   pointer-events: auto; cursor: pointer;
 }
 #hint.dismissed { display: none; }
+body.measure-on canvas { cursor: crosshair; }
 #measureHud {
-  position: absolute; left: 50%; top: 70px; transform: translateX(-50%);
-  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-  padding: 8px 14px; font-size: 16px; font-weight: 650; display: none;
-  font-variant-numeric: tabular-nums;
+  position: absolute; left: 50%; top: 66px; transform: translateX(-50%);
+  background: rgba(24, 22, 19, 0.92); border: 1px solid rgba(255, 213, 106, 0.55); border-radius: 10px;
+  padding: 7px 12px; font-size: 14px; font-weight: 600; display: none;
+  align-items: center; gap: 10px; z-index: 9; pointer-events: auto;
+  max-width: calc(100vw - 24px); text-align: center;
+  font-variant-numeric: tabular-nums; box-shadow: 0 4px 16px rgba(0,0,0,.45);
 }
-#measureHud.on { display: block; }
+#measureHud.on { display: inline-flex; }
+#measureHud .m-text { line-height: 1.25; }
+#measureHud .m-text strong { color: #ffd56a; font-weight: 750; }
+#measureHud .m-sub { color: var(--muted); font-weight: 500; font-size: 12px; }
+#measureHud .m-clear {
+  appearance: none; border: 1px solid var(--line); border-radius: 6px;
+  background: #2f2a25; color: var(--ink); padding: 4px 9px;
+  font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; flex: 0 0 auto;
+}
+#measureHud .m-clear:hover { border-color: #ffd56a; color: #ffd56a; }
 
 #togglePanel {
   position: absolute; top: 10px; right: 10px;
@@ -275,6 +287,7 @@ body.walk.touch #hint { left: 156px; }
     min-height: 32px;
   }
   #panel { top: 96px; }
+  #measureHud { top: 100px; font-size: 13px; padding: 6px 10px; }
 }
 
 #structLegend {
