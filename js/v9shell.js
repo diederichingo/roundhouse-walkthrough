@@ -112,9 +112,9 @@ export function buildV9Shell(houseGroup, ctx) {
 
   // ---- gravel border 75 cm on all edges; sedum trays inside, less the solar zone
   const ix0 = R.x0 + BORDER, ix1 = R.x1 - BORDER, iy0 = R.y0 + BORDER, iy1 = R.y1 - BORDER; // -5.0, 7.25, -5.0, 5.0
-  const layerGap = 0.004 / COS5;
+  const layerGap = 0.012 / COS5;
   const roofTop = (y) => epdmTop(y) + layerGap;
-  const GI = 0.004; // 4 mm clearance inside EPDM upstand & boeiboorden to prevent coplanar z-fighting
+  const GI = 0.010; // 10 mm clearance inside EPDM upstand & boeiboorden to prevent mobile z-fighting
   g.add(slopedSlab(I.x0 + GI, I.x1 - GI, I.y0 + GI, iy0 - 0.002, roofTop, GRAVEL_T, M.gravel, 'roofCover', 'gravel border S'));
   g.add(slopedSlab(I.x0 + GI, I.x1 - GI, iy1 + 0.002, I.y1 - GI, roofTop, GRAVEL_T, M.gravel, 'roofCover', 'gravel border N'));
   g.add(slopedSlab(I.x0 + GI, ix0 - 0.002, iy0, iy1, roofTop, GRAVEL_T, M.gravel, 'roofCover', 'gravel border W'));
@@ -139,7 +139,7 @@ export function buildV9Shell(houseGroup, ctx) {
   g.add(slopedSlab(zx0, zx1, iy0, zy0, roofTop, SEDUM_T, M.sedum, 'roofCover', 'sedum S of solar'));
   // ballast slabs under the solar row (3 cm concrete slabs) + frame + panels
   g.add(slopedSlab(zx0, zx1, zy0, zy1, roofTop, 0.03, M.ballast, 'roofCover', 'solar ballast'));
-  const frameTop = (y) => epdmTop(y) + 0.03 / COS5;
+  const frameTop = (y) => roofTop(y) + 0.032 / COS5;
   // two W–E rails (30×30) under the row, near the south and north panel edges
   for (const yr of [solar.y0 + 0.30, solar.y1 - 0.30]) {
     g.add(slopedSlab(zx0, zx1, yr - 0.015, yr + 0.015, frameTop, 0.03, M.solarFrame, 'roofCover', 'solar rail W–E'));
@@ -192,7 +192,7 @@ export function buildV9Shell(houseGroup, ctx) {
   capRun('y', R.x0, I.x0, R.y0 - OVER, I.y1, 'metal drip coping W');
 
   // South: perforated aluminium drainage trim D-15 over the flush fascia top, projecting into the gutter
-  tag(slopedSlab(R.x0, R.x1, R.y0 - 0.040, I.y0 + 0.001, (y) => osbTop(Math.max(y, R.y0)) + 0.004 / COS5, 0.004, M.trim, 'roofEdge', 'drainage trim D-15 south'), 'drainage trim D-15 south');
+  tag(slopedSlab(R.x0, R.x1, R.y0 - 0.040, I.y0 + 0.001, (y) => osbTop(Math.max(y, R.y0)) + 0.008 / COS5, 0.005, M.trim, 'roofEdge', 'drainage trim D-15 south'), 'drainage trim D-15 south');
 
   // Ventilation: continuous slot(s) in the rafter channel zone, S intake / N exhaust, stainless mesh D-06.
   // Slot height is to confirm (Timber): drawn 60 mm high, centred in the 100 mm channel zone (ASSUMED).
@@ -214,10 +214,10 @@ export function buildV9Shell(houseGroup, ctx) {
     const yFace = side === 'S' ? R.y0 : R.y1;
     // dark slot border 1 mm proud of the outer board face, stainless mesh just in front of it
     const back = new THREE.Mesh(new THREE.BoxGeometry(R.x1 - R.x0, SLOT_H + 0.012, 0.004), M.meshBack);
-    back.position.set((R.x0 + R.x1) / 2, zc, -(yFace + out * 0.0035));   // 3.5 mm proud of outer board face (zero z-fighting)
+    back.position.set((R.x0 + R.x1) / 2, zc, -(yFace + out * 0.008));    // 8 mm proud of outer board face (zero mobile z-fighting)
     tag(back, nm + ' slot');
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(R.x1 - R.x0 - 0.004, SLOT_H, 0.002), meshMat);
-    mesh.position.set((R.x0 + R.x1) / 2, zc, -(yFace + out * 0.0075));
+    mesh.position.set((R.x0 + R.x1) / 2, zc, -(yFace + out * 0.013));
     tag(mesh, nm);
   }
   g.add(edge);
@@ -234,7 +234,7 @@ export function buildV9Shell(houseGroup, ctx) {
     geo.rotateY(Math.PI / 2); // extrude along +x
     const m = new THREE.Mesh(geo, M.gutter);
     const yEdgeTop = epdmTop(R.y0);
-    m.position.set(R.x0, yEdgeTop - 0.030, -R.y0 + ro - 0.010);
+    m.position.set(R.x0, yEdgeTop - 0.055, -R.y0 + ro + 0.018); // cleanly clear of BB-S fascia & D-06 vent mesh
     m.userData.viewLayer = 'roofCover';
     m.userData.v9 = true;
     m.name = 'south gutter 13.75 m';

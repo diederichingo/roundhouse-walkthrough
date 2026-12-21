@@ -11,11 +11,11 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { furnishInterior, furnishingLabels, VIEW_CAMS } from './furnishings.js?v=v9-lightweight';
-import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw14';
-import { buildV9Shell } from './v9shell.js?v=v9-lw14';
+import { V8Frame, FRAME_CATS, pieceHtml, fixingHtml } from './v8frame.js?v=v9-lw15';
+import { buildV9Shell } from './v9shell.js?v=v9-lw15';
 import { buildV9Foundation } from './v9foundation.js?v=v9-lw7';
 
-const APP_VERSION = 'v9-lw14';
+const APP_VERSION = 'v9-lw15';
 
 // Rev m fix: exact 500 × 400 oval, 1000 high, at (−1.295, −1.227).
 // Flue Ø150 mid-bay i=5/6, straight up at (−1.21875, −1.249).
@@ -4201,7 +4201,7 @@ function buildModel() {
     (function () {
       const rimHalf = mm(KW.rim_len) / 2;
       const shape = new THREE.Shape();
-      const xL = -rimHalf, xR = rimHalf;
+      const xL = -rimHalf, xR = Math.min(rimHalf, 1.09); // stay inside Bay 14 cob, clear of Bay 13 window
       // v1z18: ExtrudeGeometry + rotateX(-π/2) maps shape Y to −world Z.
       // Using world Z here had put the 4.70 m kitchen wall and rim on the south.
       shape.moveTo(xL, -wallZ);
@@ -4246,11 +4246,12 @@ function buildModel() {
         tagLayer(m, 'skin');
         houseGroup.add(m);
       }
-      wallPiece(-halfChord, halfChord);
+      const kwEastMax = 1.09; // Bay 13/14 jamb is at x=1.129 m; stop 39 mm clear of Bay 13 big window
+      wallPiece(-halfChord, Math.min(halfChord, kwEastMax));
       // 20 mm compressible strip at the N post: hidden behind the clay/lime finish
       // (o2 3D README) — not a member and not a gap, so nothing is drawn for it.
       colliders.push({
-        type: 'aabb', x0: -halfChord, x1: halfChord,
+        type: 'aabb', x0: -halfChord, x1: Math.min(halfChord, kwEastMax),
         z0: wallZ, z1: -rInner
       });
     })();
@@ -7264,13 +7265,13 @@ async function init() {
   const res = await fetch('data/geometry.json');
   G = await res.json();
   applyV1yPlan(G);
-  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw14')).json();
+  V8DATA = await (await fetch('data/timber_v9.json?v=v9-lw15')).json();
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87a0b8);
   scene.fog = new THREE.Fog(0x87a0b8, 40, 80);
 
-  camera = new THREE.PerspectiveCamera(60, 2, 0.18, 80);
+  camera = new THREE.PerspectiveCamera(60, 2, 0.25, 80);
   camera.position.set(START_CAM.x, START_CAM.y, START_CAM.z);
   camera.lookAt(START_CAM.tx, START_CAM.ty, START_CAM.tz);
 
