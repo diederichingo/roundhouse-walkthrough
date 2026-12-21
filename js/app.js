@@ -7620,7 +7620,7 @@ function isPhoneLike() {
 function currentPixelCap() {
   if (quality === 'fast') return 1.25;
   // Phone Smooth is the middle setting: MSAA2+FXAA at cap 1.25 (not 1.5).
-  return isPhoneLike() ? 2.0 : 2;
+  return isPhoneLike() ? 1.5 : 2;
 }
 function loadQuality() {
   // v8 local: Smooth always (desktop MSAA4+FXAA cap 2, phone MSAA2+FXAA cap 1.25). Never Fast.

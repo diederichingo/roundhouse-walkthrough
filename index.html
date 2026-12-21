@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1b1916">
+  <meta name="rh-version" content="v9-lw15">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>Els’s roundhouse — Option B walkthrough · v9-lw15</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css?v=v9-lw15">
+  <script>
+  (function () {
+    var EXPECTED = 'v9-lw15';
+    try {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) {
+          rs.forEach(function (r) { r.unregister(); });
+        });
+      }
+    } catch (e) {}
+    function bump(live) {
+      try {
+        var u = new URL(location.href);
+        if (u.searchParams.get('v') === live && u.searchParams.get('_rh')) return;
+        u.searchParams.set('v', live);
+        u.searchParams.set('_rh', String(Date.now()));
+        location.replace(u.href);
+      } catch (err) {}
+    }
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.version) return;
+        if (String(data.version) !== EXPECTED) bump(String(data.version));
+      })
+      .catch(function () {});
+  })();
+  </script>
+</head>
+<body>
+  <div id="loading">Loading the roundhouse…</div>
+  <canvas id="c"></canvas>
+  <div id="ui">
+    <header class="top">
+      <div class="brand">
+        <h1>Els’s roundhouse, Penamacor
+          <span>Option B walkthrough · not for construction</span>
+        </h1>
+        <span id="verBadge" class="ver-badge" title="Walkthrough version">v9-lw15</span>
+      </div>
+      <div class="modes" role="group" aria-label="View mode">
+        <button id="btnOrbit" aria-pressed="true">Orbit</button>
+        <button id="btnWalk" aria-pressed="false">Walk</button>
+      </div>
+      <div class="posture" role="group" aria-label="Stand or sit">
+        <button type="button" id="btnStand" aria-pressed="true">Stand</button>
+        <button type="button" id="btnSit" aria-pressed="false">Sit</button>
+      </div>
+      <div class="tools" role="group" aria-label="View options">
+        <button class="tool" id="btnRoofOff" aria-pressed="false" aria-label="Roof off">Roof off</button>
+        <button class="tool" id="btnStructure" aria-pressed="false" aria-label="Structure only">Structure</button>
+        <span class="quality-lab" title="Smooth on every device (desktop MSAA4+FXAA, pixel ratio up to 2; phone MSAA2+FXAA, pixel ratio up to 1.25).">Quality:</span>
+                <button class="tool" id="btnQualitySmooth" aria-pressed="false" aria-label="Smooth quality">Smooth</button>
+        <button class="tool clash" id="btnClash" aria-pressed="false">Clashes</button>
+        <button class="tool" id="btnHeights" aria-pressed="false">Heights</button>
+        <button class="tool" id="btnMeasure" aria-pressed="false">Tape</button>
+        <button class="tool" id="btnTime" aria-pressed="false" aria-expanded="false" aria-controls="timeMenu" aria-haspopup="true">Time</button>
+      </div>
+      <div class="look-controls">
+        <div class="look-mode" role="group" aria-label="Look mode">
+          <span class="look-mode-lab">Look:</span>
+          <button type="button" id="btnLookJoy" aria-pressed="false">Joystick</button>
+          <button type="button" id="btnLookDrag" aria-pressed="false">Drag</button>
+        </div>
+        <label class="look-sens" for="lookSensSlider">
+          Look sensitivity
+          <input type="range" id="lookSensSlider" min="0.2" max="2" step="0.05" value="1" aria-label="Look sensitivity">
+          <span id="lookSensVal">1.0×</span>
+        </label>
+      </div>
+    </header>
+    <button id="togglePanel" aria-label="Toggle panel">i</button>
+    <div id="timeMenu" hidden>
+      <div class="time-row">
+        <span class="time-lab">Season</span>
+        <div class="time-seg" role="group" aria-label="Season">
+          <button type="button" data-season="summer" aria-pressed="true">Summer</button>
+          <button type="button" data-season="winter" aria-pressed="false">Winter</button>
+        </div>
+      </div>
+      <div class="time-row">
+        <span class="time-lab">Time of day</span>
+        <div class="time-seg time-seg-4" role="group" aria-label="Time of day">
+          <button type="button" data-period="morning" aria-pressed="false">Morning</button>
+          <button type="button" data-period="midday" aria-pressed="true">Midday</button>
+          <button type="button" data-period="afternoon" aria-pressed="false">Afternoon</button>
+          <button type="button" data-period="night" aria-pressed="false">Night</button>
+        </div>
+      </div>
+      <div id="timeMenuReadout">Midday Summer</div>
+    </div>
+    <div id="structLegend" hidden>
+      <div class="leg-title">Structure</div>
+      <div class="leg-item"><i style="background:#c56a2d"></i>Posts</div>
+      <div class="leg-item"><i style="background:#e8b63a"></i>Beams</div>
+      <div class="leg-item"><i style="background:#2a9d8f"></i>Purlins</div>
+      <div class="leg-item"><i style="background:#e76f27"></i>Braces</div>
+      <div class="leg-item"><i style="background:#d85a8a"></i>Rafters (v9)</div>
+      <div class="leg-item"><i style="background:#5b86c7"></i>Studs</div>
+      <div class="leg-item"><i style="background:#9b6fb8"></i>Plates</div>
+      <div class="leg-item"><i style="background:#d0d5d8"></i>Steel</div>
+    </div>
+    <aside id="panel">
+      <h2>Sun · Penamacor</h2>
+      <div class="row">
+        <div>
+          <label for="sunDate">Date</label>
+          <input id="sunDate" type="date" value="2026-06-21">
+        </div>
+        <div>
+          <label for="sunTime">Time (Europe/Lisbon)</label>
+          <input id="sunTime" type="time" value="14:00">
+        </div>
+      </div>
+      <label for="sunSlider">Time of day</label>
+      <input id="sunSlider" type="range" min="0" max="1439" value="840">
+      <div id="sunReadout">—</div>
+      <p class="sun-hint">Starts at Midday Summer. The Time button sets Morning, Midday, Afternoon or Night in Summer or Winter. The slider still runs a full-day study.</p>
+      <p class="sun-hint" id="closetProposal">v9 walkthrough: Roundhouse rev 2026-12-17 v9. 5° green roof (south posts 2 750, centre 3 187, north 3 625), exposed 32×16 GL24h beams, 28×14 purlins, 20×20 posts on 30 mm stand-off bases, 12×8 knee braces, 10×8 rafters, 28 mm T&G ceiling, sedum trays inside a 75 cm gravel border, ~25 m² solar: one W–E row of 8 panels on the south side, centred on the roof midpoint x +1.125 (panel size and inset ASSUMED), south gutter, N/E/W timber curb. Foundation: ring 30×110, 4 ring-post widenings, 3 separate east veranda pads + pedestals, shed trench-fill. Head plate underside 2,505 mm, top 2,585 mm. Full locked v9 frame: bevel-cut knee braces, 5° bevelled purlins, Option C staggered rafters (≤ 5.5 m), and all 1,037 HDG steel connectors &amp; bolts (File 03 / File 04). Tap any timber piece or steel joint to inspect its v9 spec and exploded hardware.</p>
+
+      <p id="raiseNote" class="raise-note">v9: 5° roof x −5.75 … +8.00, y ±5.75 (13.75 × 11.50 m). Beam soffit 2 750 S / 3 187 centre / 3 625 N AFF; T&G underside 3 030 S / 3 905 N.</p>
+
+      <h2>Views</h2>
+      <div id="views">
+        <button type="button" data-view="kitchen">Kitchen (wall and high window)</button>
+        <button type="button" data-view="kitchen-person">Kitchen with person</button>
+        <button type="button" data-view="utility-door">Shed from the east</button>
+        <button type="button" data-view="kitchen-peninsula">Kitchen peninsula</button>
+        <button type="button" data-view="utility-ceiling">Utility interior / ceiling</button>
+        <button type="button" data-view="install-wall">Installation wall (outside)</button>
+        <button type="button" data-view="inner-wall">Inner wall and partitions</button>
+        <button type="button" data-view="outside-corner">Outside corner (uniform render)</button>
+        <button type="button" data-view="bathroom-person">Bathroom with person</button>
+        <button type="button" data-view="living">Living room</button>
+        <button type="button" data-view="couch-view">Couch view (ASSUMED)</button>
+        <button type="button" data-view="window-reveal">Window reveal</button>
+        <button type="button" data-view="post-coverage">Post coverage</button>
+        <button type="button" data-view="ceiling">Ceiling</button>
+        <button type="button" data-view="south-window-1">South window 1 (from inside)</button>
+        <button type="button" data-view="south-window-2">South window 2 (from inside)</button>
+        <button type="button" data-view="south-window-24">South window 24 (living SW)</button>
+        <button type="button" data-view="south-window-25">South window 25 (living SSW)</button>
+      </div>
+
+      <h2>Clash checker</h2>
+      <p style="margin:0 0 6px;font-size:12px;color:var(--muted)">Turn clashes on, then open a view. Each view frames one point to review, with labels on screen.</p>
+      <ul id="clashList"></ul>
+      <div id="presets"></div>
+      <div id="acceptedWrap" hidden>
+        <h3 class="accepted-h">Accepted</h3>
+        <ul id="acceptedList"></ul>
+      </div>
+
+      <h2>Confirmed (v9)</h2>
+      <ol id="confirmed">
+        <li>Roof: 13.75 × 11.50 m single-slope 5° green roof sloping to the south (south low eave 3,397 mm AFF, north high eave 4,403 mm AFF, 750 mm overhang on all four sides).</li>
+        <li>Primary roof frame: GL24h glulam — 4 main beams 320 × 160 mm (each 2 × 5,772 mm, butt-jointed on HDG steel saddles SAD-9, no beam scarfs or oak pegs), 9 purlins 280 × 140 mm (M16 splices), 12 roof posts 200 × 200 mm on PB-9 lifted HDG bases (30 mm stand-off, 4 × M16 A4 anchors each, no tenons or oak pegs), and 44 knee braces 120 × 80 mm on KBS-9 HDG shoes.</li>
+        <li>Roof build-up: 26 rafters 80 × 100 GL24h at 546.8 mm c/c, 28 mm T&amp;G ceiling (underside 3,030 S / 3,905 N AFF), Intello + 150 mm insulation over heated house, 18 mm OSB/3, 1.5 mm EPDM, sedum trays inside a 75 cm gravel border, ~25 m² solar array (8 panels on south side), south gutter + drainage trim, and treated Douglas fir 28 mm boeiboorden with metal drip coping on N/E/W.</li>
+        <li>Lower round wall: 160 mm GL24h curved ring on treated 160 × 160 sole plate (top 560 mm AFF); head plate 160 × 80 GL24h (underside 2,505 / top 2,585 mm AFF); sandwich wall (150–160 mm frame + insulation + cob/plaster skins, lime render finish).</li>
+        <li>Openings: typical windows sill 590 / head 2,490 mm AFF; kitchen window (window 15) 900 × 1,100 mm, sill 1,390 / head 2,490 mm AFF, top-hung opening outward; high window N1 1,180 × 995 mm, sill 2,780 / head 3,775 mm AFF.</li>
+        <li>Foundation (preliminary EC2, pending Penamacor structural engineer sign-off): 30 × 110 ring footing, 4 ring-post widenings, 3 east veranda pads + pedestals, shed trench-fill + slab; net concrete C25/30 18.748 m³ (order 20.3 m³), base A500NR rebar 592.4 kg (R1–R9).</li>
+      </ol>
+
+      <h2>Notes &amp; Visualisation Scope</h2>
+      <ol id="assumptions">
+        <li>This 3D model is a lightweight visualisation accompanying the v9 structural engineer package; the issued v9 drawings (File 01) and schedules (Files 02–05) remain the binding reference.</li>
+        <li>Timbers are drawn as plain boxes without steel plates, bolts, or screws modelled in 3D; see File 03 (Connections schedule) for PB-9, SAD-9, and KBS-9 details.</li>
+        <li>Utility shed (east, 2.50 × 2.50 m): fully derived for locked v9 5° geometry (UP1 200 × 200 and UP2 150 × 150 posts 2 200 mm flat under top plates; uninsulated utility roof under continuous green roof; 0 HOLD items).</li>
+        <li>Solar panel layout, interior furniture, and sun path (40.17° N, 7.17° W, Europe/Lisbon) are indicative only.</li>
+      </ol>
+    </aside>
+    <div id="hudLabels"></div>
+    <div id="measureHud">Tap two points</div>
+    <div id="compass" title="North. The rose turns with the view: N points toward world north.">
+      <div class="compass-bezel">
+        <div id="compassRose" class="compass-rose">
+          <span class="tick n">N</span>
+          <span class="tick e">E</span>
+          <span class="tick s">S</span>
+          <span class="tick w">W</span>
+        </div>
+        <div class="compass-view" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div id="hint" title="Tap to hide" onclick="this.style.display='none'">Drag to look, pinch to zoom. Tap a piece or door. <span style="opacity:.7">×</span></div>
+    <script>(function(){var h=document.getElementById("hint");if(!h)return;function bye(){h.style.display="none";}h.addEventListener("click",bye,{once:true});h.addEventListener("touchstart",bye,{once:true,passive:true});window.addEventListener("pointerdown",bye,{once:true,passive:true});window.addEventListener("touchstart",bye,{once:true,passive:true});window.addEventListener("wheel",bye,{once:true,passive:true});setTimeout(bye,4000);})();</script>
+    <div id="joy"><div class="knob"></div></div>
+  </div>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js",
+      "three/addons/postprocessing/EffectComposer.js": "./vendor/addons/postprocessing/EffectComposer.js",
+      "three/addons/postprocessing/RenderPass.js": "./vendor/addons/postprocessing/RenderPass.js",
+      "three/addons/postprocessing/ShaderPass.js": "./vendor/addons/postprocessing/ShaderPass.js",
+      "three/addons/postprocessing/OutputPass.js": "./vendor/addons/postprocessing/OutputPass.js",
+      "three/addons/shaders/FXAAShader.js": "./vendor/addons/shaders/FXAAShader.js",
+      "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/addons/geometries/RoundedBoxGeometry.js"
+    }
+  }
+  </script>
+  <script type="module" src="js/app.js?v=v9-lw15"></script>
+</body>
+</html>
